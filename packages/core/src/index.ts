@@ -1,5 +1,14 @@
 export { CORPUS_VERSION, createRandom, generateWords, WORDS } from "./corpus.js";
 export { fingerFor, HOME_KEYS, KEYBOARD_ROWS } from "./layout.js";
+export {
+  buildLessonStep,
+  knownKeys,
+  LESSONS,
+  type Lesson,
+  PASS_ACCURACY,
+  STEP_NAMES,
+  STEPS_PER_LESSON,
+} from "./lessons.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
   buildDrill,
