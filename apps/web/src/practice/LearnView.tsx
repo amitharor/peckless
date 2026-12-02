@@ -11,7 +11,6 @@ import {
   fingerFor,
   keyName,
   keyProgress,
-  LEVELS,
   lessonScreens,
   lessonTitle,
   levelFor,
@@ -32,9 +31,11 @@ import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } fro
 import { recordRun } from "../account/vault.js";
 import { beatInterval, startBeat, stopBeat } from "./beat.js";
 import { PracticeController } from "./controller.js";
+import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
 import { type LearnState, loadLearn, saveLearn, today } from "./learn.js";
+import { PlayerBar } from "./PlayerBar.js";
 import practice from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { playKey, playMiss, playWin, setSound, soundOn } from "./sound.js";
@@ -49,6 +50,7 @@ type View =
   | { name: "found"; lesson: number; screen: number }
   | { name: "reward"; lesson: number; screen: number; reward: Reward }
   | { name: "placement"; seed: number }
+  | { name: "game"; round: number }
   | { name: "done"; lesson: number; outcome: Outcome };
 
 interface Outcome {
@@ -80,6 +82,7 @@ const CHEERS = [
 interface Tally {
   attempts: number;
   errors: number;
+  ms: number;
   bestStreak: number;
   bestEvenness: number | null;
   kinds: Map<ErrorKind, number>;
@@ -88,6 +91,7 @@ interface Tally {
 const emptyTally = (): Tally => ({
   attempts: 0,
   errors: 0,
+  ms: 0,
   bestStreak: 0,
   bestEvenness: null,
   kinds: new Map(),
@@ -164,7 +168,7 @@ export function LearnView({ revision }: { revision: number }) {
   const firstOpen = PATH.findIndex((_, index) => !passed(index));
   const next = firstOpen >= 0 ? firstOpen : due.indexOf(true);
   const totalStars = Object.values(learn.stars).reduce((sum, value) => sum + value, 0);
-  const streak = dayStreak(learn.days, today());
+  const _streak = dayStreak(learn.days, today());
 
   const begin = (lesson: number) => {
     tally.current = emptyTally();
@@ -230,10 +234,16 @@ export function LearnView({ revision }: { revision: number }) {
     const stars = kind === "find" ? 3 : starsFor(accuracyNow);
     const gained = xpFor(stars);
     const sameDay = learn.daily.date === today();
+    total.ms += summary.elapsedMs;
     const paid = {
       ...learn,
       xp: learn.xp + gained,
       daily: { date: today(), ms: (sameDay ? learn.daily.ms : 0) + summary.elapsedMs },
+      totals: {
+        ms: learn.totals.ms + summary.elapsedMs,
+        keys: learn.totals.keys + summary.positionsAttempted,
+        errors: learn.totals.errors + summary.firstAttemptErrors,
+      },
     };
     setLearn(paid);
     saveLearn(paid);
@@ -271,7 +281,13 @@ export function LearnView({ revision }: { revision: number }) {
         today: today(),
       });
       newBadges = earned.filter((badge) => !learn.badges.includes(badge));
-      nextState = { ...learn, ...progress, badges: [...learn.badges, ...newBadges] };
+      const wpm = total.ms > 0 ? total.attempts / 5 / (total.ms / 60_000) : 0;
+      nextState = {
+        ...learn,
+        ...progress,
+        badges: [...learn.badges, ...newBadges],
+        results: { ...learn.results, [id]: { wpm, accuracy } },
+      };
       setLearn(nextState);
       saveLearn(nextState);
     }
@@ -309,7 +325,24 @@ export function LearnView({ revision }: { revision: number }) {
   };
   const forwardRef = useRef(forward);
   forwardRef.current = forward;
-  const isTyping = view.name === "typing" || view.name === "placement";
+  const isTyping = view.name === "typing" || view.name === "placement" || view.name === "game";
+
+  // The arcade game uses every letter from the lessons already passed.
+  const learnedKeys =
+    PATH.filter((_, index) => passed(index))
+      .join("")
+      .replace(/[^a-z]/g, "") || "fj";
+  const finishGame = (result: { score: number; ms: number }) => {
+    const sameDay = learn.daily.date === today();
+    const nextState = {
+      ...learn,
+      xp: learn.xp + Math.min(600, Math.round(result.score / 2)),
+      gameBest: Math.max(learn.gameBest, result.score),
+      daily: { date: today(), ms: (sameDay ? learn.daily.ms : 0) + result.ms },
+    };
+    setLearn(nextState);
+    saveLearn(nextState);
+  };
   useEffect(() => {
     if (isTyping) return;
     const onKey = (event: KeyboardEvent) => {
@@ -387,6 +420,19 @@ export function LearnView({ revision }: { revision: number }) {
       );
     }
 
+    if (view.name === "game") {
+      return (
+        <Game
+          key={view.round}
+          keys={learnedKeys}
+          best={learn.gameBest}
+          onDone={finishGame}
+          onAgain={() => setView({ name: "game", round: Date.now() })}
+          onExit={() => setView({ name: "map" })}
+        />
+      );
+    }
+
     if (view.name === "found") {
       const key = lessonScreens(view.lesson)[view.screen]?.focus[0] ?? "";
       return (
@@ -409,11 +455,11 @@ export function LearnView({ revision }: { revision: number }) {
     if (view.name === "reward") {
       const { reward } = view;
       const total = lessonScreens(view.lesson).length;
-      const level = levelFor(learn.xp);
-      const toGo = XP_PER_LEVEL - (learn.xp % XP_PER_LEVEL);
+      const _level = levelFor(learn.xp);
+      const _toGo = XP_PER_LEVEL - (learn.xp % XP_PER_LEVEL);
       const dayMs = learn.daily.date === today() ? learn.daily.ms : 0;
-      const dayShare = Math.min(1, dayMs / DAILY_GOAL_MS);
-      const clock = (ms: number) =>
+      const _dayShare = Math.min(1, dayMs / DAILY_GOAL_MS);
+      const _clock = (ms: number) =>
         `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
       return (
         <section data-learn className={styles.reward} aria-live="polite">
@@ -427,33 +473,7 @@ export function LearnView({ revision }: { revision: number }) {
             <strong>{Math.round(reward.accuracy * 100)}%</strong> accuracy.
             {reward.stars < 3 && " Stars are for accuracy: redo it for all three."}
           </p>
-          <div className={styles.meters}>
-            <div className={styles.level}>
-              <div className={styles.levelBar}>
-                <span style={{ transform: `scaleX(${level.into})` }} />
-              </div>
-              <span>
-                <strong>{level.name}</strong>, level {level.index + 1} of {LEVELS.length}
-                {level.index < LEVELS.length - 1 && ` · ${toGo.toLocaleString()} XP to go`}
-              </span>
-            </div>
-            <div className={styles.goal}>
-              <svg viewBox="0 0 44 44" aria-hidden="true">
-                <circle className={styles.ringBack} cx="22" cy="22" r="18" />
-                <circle
-                  className={styles.ringFill}
-                  cx="22"
-                  cy="22"
-                  r="18"
-                  pathLength="1"
-                  strokeDasharray={`${dayShare} 1`}
-                />
-              </svg>
-              <span>
-                <strong>{clock(dayMs)}</strong> of {clock(DAILY_GOAL_MS)} today
-              </span>
-            </div>
-          </div>
+          <PlayerBar learn={learn} />
           <div className={styles.actions}>
             <button type="button" className={styles.primary} onClick={forward}>
               Continue <kbd>Enter</kbd>
@@ -624,15 +644,31 @@ export function LearnView({ revision }: { revision: number }) {
           </div>
           <ul className={styles.tally}>
             <li>
-              <strong>{streak}</strong> day streak
-            </li>
-            <li>
               <strong>{totalStars}</strong> of {MAX_STARS} stars
             </li>
             <li>
               <strong>{learn.badges.length}</strong> of {BADGES.length} badges
             </li>
           </ul>
+        </div>
+        <PlayerBar learn={learn} />
+
+        <div className={styles.arcade}>
+          <div>
+            <h2 className={styles.unitTitle}>Peck Drop</h2>
+            <p className={styles.unitBlurb}>
+              Keys fall. Catch each one before it lands. It only uses the {learnedKeys.length}{" "}
+              letters you have learned, and it keeps speeding up.
+              {learn.gameBest > 0 && ` Your best: ${learn.gameBest}.`}
+            </p>
+          </div>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => setView({ name: "game", round: Date.now() })}
+          >
+            Play
+          </button>
         </div>
 
         {UNITS.map((unit, unitIndex) => (
@@ -659,7 +695,15 @@ export function LearnView({ revision }: { revision: number }) {
                     <span className={styles.tileNumber}>{index + 1}</span>
                     <span className={styles.tileKeys}>{shortTitle(index)}</span>
                     {stars !== undefined ? (
-                      <Stars count={stars} />
+                      <>
+                        <Stars count={stars} />
+                        {learn.results[String(index)] && (
+                          <span className={styles.tileNote}>
+                            {Math.round(learn.results[String(index)]?.wpm ?? 0)} wpm ·{" "}
+                            {Math.round((learn.results[String(index)]?.accuracy ?? 0) * 100)}%
+                          </span>
+                        )}
+                      </>
                     ) : (
                       <span className={styles.tileNote}>
                         {skipped ? "skipped" : open ? "new" : "locked"}

@@ -18,6 +18,12 @@ export interface LearnState {
   readonly xp: number;
   /** Lesson typing time on the most recent day practiced. */
   readonly daily: { readonly date: string; readonly ms: number };
+  /** Lifetime lesson typing: time, keys attempted and first try misses. */
+  readonly totals: { readonly ms: number; readonly keys: number; readonly errors: number };
+  /** Speed and accuracy of each finished lesson, by lesson index. */
+  readonly results: Readonly<Record<string, { wpm: number; accuracy: number }>>;
+  /** Best score in the arcade game. */
+  readonly gameBest: number;
 }
 
 const START: LearnState = {
@@ -28,6 +34,9 @@ const START: LearnState = {
   badges: [],
   xp: 0,
   daily: { date: "", ms: 0 },
+  totals: { ms: 0, keys: 0, errors: 0 },
+  results: {},
+  gameBest: 0,
 };
 
 export function loadLearn(): LearnState {
@@ -44,6 +53,13 @@ export function loadLearn(): LearnState {
       stored.daily && typeof stored.daily.date === "string"
         ? { date: stored.daily.date, ms: Number(stored.daily.ms) || 0 }
         : START.daily,
+    totals: {
+      ms: Number(stored.totals?.ms) || 0,
+      keys: Number(stored.totals?.keys) || 0,
+      errors: Number(stored.totals?.errors) || 0,
+    },
+    results: stored.results && typeof stored.results === "object" ? stored.results : {},
+    gameBest: Number(stored.gameBest) || 0,
   };
 }
 

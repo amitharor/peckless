@@ -679,3 +679,71 @@
   color: #1b1530;
   font-size: inherit;
 }
+
+/* The player bar: who you are in the course, on every screen between runs. */
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  width: 100%;
+  padding: clamp(0.8rem, 2vw, 1.2rem) clamp(1rem, 2.5vw, 1.5rem);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+}
+
+.rank {
+  flex: 1 1 18rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rankBadge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: var(--yolk);
+  color: #1b1530;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.vitals {
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.vitals dt {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.vitals dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.arcade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: clamp(0.9rem, 2.5vw, 1.5rem);
+  border: 2px dashed var(--edge);
+  border-radius: var(--radius);
+}
+
+.arcade > div {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 40rem;
+}

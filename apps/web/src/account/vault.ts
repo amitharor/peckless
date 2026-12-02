@@ -145,6 +145,9 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
     badges?: string[];
     xp?: number;
     daily?: { date: string; ms: number };
+    totals?: { ms: number; keys: number; errors: number };
+    results?: Record<string, { wpm: number; accuracy: number }>;
+    gameBest?: number;
   };
   const a = server as Learn;
   const b = local as Learn;
@@ -161,6 +164,10 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
     days: union(a.days, b.days).sort().slice(-400),
     badges: union(a.badges, b.badges),
     xp: Math.max(a.xp ?? 0, b.xp ?? 0),
+    // Lifetime totals only grow, so the larger copy is the newer one.
+    totals: (a.totals?.keys ?? 0) >= (b.totals?.keys ?? 0) ? a.totals : b.totals,
+    results: { ...a.results, ...b.results },
+    gameBest: Math.max(a.gameBest ?? 0, b.gameBest ?? 0),
     daily: [a.daily, b.daily]
       .filter((day): day is { date: string; ms: number } => day !== undefined)
       .sort((x, y) => y.date.localeCompare(x.date) || y.ms - x.ms)[0] ?? { date: "", ms: 0 },
