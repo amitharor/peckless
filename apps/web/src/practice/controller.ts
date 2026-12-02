@@ -1,9 +1,14 @@
 import {
+  baseKey,
   createSession,
   fingerFor,
   reduceSession,
   type SessionEvent,
   type SessionState,
+  SHIFT_LEFT,
+  SHIFT_RIGHT,
+  type ShiftSide,
+  shiftFor,
 } from "@peckless/core";
 
 /**
@@ -53,6 +58,9 @@ export class PracticeController {
   private readonly spans: HTMLSpanElement[] = [];
   private readonly keys = new Map<string, HTMLElement>();
   private activeKey: HTMLElement | undefined;
+  private activeShift: HTMLElement | undefined;
+  /** The Shift key held right now, when the keyboard says which one. */
+  private shiftSide: ShiftSide | undefined;
   private tickHandle: number | undefined;
   private lineHeight = 0;
   private readonly abort = new AbortController();
@@ -81,6 +89,7 @@ export class PracticeController {
     this.abort.abort();
     window.clearInterval(this.tickHandle);
     this.activeKey?.classList.remove(this.options.classes.nextKey);
+    this.activeShift?.classList.remove(this.options.classes.nextKey);
   }
 
   focus(): void {
@@ -111,7 +120,9 @@ export class PracticeController {
         const at = event.timeStamp;
         switch (event.inputType) {
           case "insertText":
-            if (event.data) this.apply({ type: "insert", char: event.data, at });
+            if (event.data) {
+              this.apply({ type: "insert", char: event.data, at, shift: this.shiftSide });
+            }
             break;
           case "deleteContentBackward":
             this.apply({ type: "backspace", at });
@@ -127,6 +138,12 @@ export class PracticeController {
       },
       { signal },
     );
+    const shiftKey = (event: KeyboardEvent, down: boolean) => {
+      if (event.code === "ShiftLeft") this.shiftSide = down ? "left" : undefined;
+      else if (event.code === "ShiftRight") this.shiftSide = down ? "right" : undefined;
+    };
+    input.addEventListener("keydown", (event) => shiftKey(event, true), { signal });
+    input.addEventListener("keyup", (event) => shiftKey(event, false), { signal });
     input.addEventListener(
       "compositionstart",
       (event) => this.apply({ type: "composition", at: event.timeStamp }),
@@ -224,14 +241,19 @@ export class PracticeController {
     const { nextKey } = this.options.classes;
     this.activeKey?.classList.remove(nextKey);
     const char = this.state.target[this.state.cursor];
-    this.activeKey = char === undefined ? undefined : this.keys.get(char.toLowerCase());
+    this.activeShift?.classList.remove(nextKey);
+    this.activeKey = char === undefined ? undefined : this.keys.get(baseKey(char));
     this.activeKey?.classList.add(nextKey);
+    const side = char === undefined ? null : shiftFor(char);
+    this.activeShift = side ? this.keys.get(side === "left" ? SHIFT_LEFT : SHIFT_RIGHT) : undefined;
+    this.activeShift?.classList.add(nextKey);
 
     const { finger } = this.elements;
     if (!finger) return;
     const name = char === undefined ? null : fingerFor(char);
     const label = char === " " ? "space" : char;
-    finger.textContent = name && label ? `${label} with your ${name}` : "";
+    const press = name && label ? `${label} with your ${name}` : "";
+    finger.textContent = side && press ? `hold ${side} Shift, then ${press}` : press;
   }
 
   /** Timed tests count down; whole text drills count up. */

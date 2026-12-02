@@ -10,6 +10,7 @@ import {
   keyName,
   keyProgress,
   PATH,
+  PATH_KEYS,
   placeKeys,
   planLesson,
   rankTargets,
@@ -142,7 +143,7 @@ export function PracticeView() {
     if (!lesson || !profile) return 0;
     const placed = new Set(learn.placed);
     const now = Date.now();
-    return [...ALL_KEYS].filter((key) => isSolid(keyProgress(profile, key, now, placed))).length;
+    return [...PATH_KEYS].filter((key) => isSolid(keyProgress(profile, key, now, placed))).length;
   }, [lesson, learn]);
   const target = useMemo(() => {
     if (mode === "learn") return lesson?.text ?? buildPlacement();
@@ -396,12 +397,12 @@ export function PracticeView() {
                         : styles.step
                   }
                 >
-                  {[...pair].map(keyName).join(" ")}
+                  {pair === "LR" ? "Shift" : [...pair].map((key) => key.toUpperCase()).join(" ")}
                 </li>
               ))}
             </ol>
             <p className={styles.note}>
-              {solidCount} of {ALL_KEYS.length} keys solid. A key is solid after enough clean,
+              {solidCount} of {PATH_KEYS.length} skills solid. A key is solid after enough clean,
               unhesitating first tries, and comes back for review when that evidence gets old.
             </p>
           </div>

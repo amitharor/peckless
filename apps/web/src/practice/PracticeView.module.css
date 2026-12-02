@@ -433,6 +433,12 @@
   border-color: var(--yolk-deep);
 }
 
+.shiftKey {
+  width: 4.4rem;
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+}
+
 .spaceKey {
   width: 18rem;
   font-family: var(--font-ui);
