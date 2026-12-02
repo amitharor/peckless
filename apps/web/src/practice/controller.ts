@@ -27,6 +27,10 @@ export interface ControllerClasses {
   readonly nextKey: string;
   /** A wrong key that is waiting to be corrected (stop on error). */
   readonly miss: string;
+  /** A letter the typist skipped by pressing space early. */
+  readonly missed: string;
+  /** A letter typed past the end of a word. */
+  readonly extra: string;
 }
 
 export interface ControllerElements {
@@ -68,6 +72,8 @@ export class PracticeController {
   private state: SessionState;
   private readonly spans: HTMLSpanElement[] = [];
   private readonly keys = new Map<string, HTMLElement>();
+  /** Extra letter spans, keyed by the position they pile up in front of. */
+  private readonly extraSpans = new Map<number, HTMLSpanElement[]>();
   private activeKey: HTMLElement | undefined;
   private activeShift: HTMLElement | undefined;
   /** The Shift key held right now, when the keyboard says which one. */
@@ -152,7 +158,7 @@ export class PracticeController {
     this.lineHeight = Number.parseFloat(getComputedStyle(this.elements.text).lineHeight) || 0;
     this.xs = this.spans.map((span) => span.offsetLeft);
     this.ys = this.spans.map((span) => span.offsetTop);
-    const last = this.spans[this.spans.length - 1];
+    const last = this.elements.text.lastElementChild as HTMLElement | null;
     this.endX = last ? last.offsetLeft + last.offsetWidth : 0;
     this.line = -1;
     this.moveCaret();
@@ -215,12 +221,14 @@ export class PracticeController {
       this.tickHandle = window.setInterval(() => this.tick(), TICK_MS);
     }
 
-    if (after.cursor > before.cursor) {
-      this.paint(before.cursor);
-      const clean = after.firstAttempts[before.cursor] === "correct";
-      this.streak = clean ? this.streak + 1 : 0;
-      this.showStreak();
-    } else if (after.cursor < before.cursor) this.clear(after.cursor);
+    if (after.cursor !== before.cursor) {
+      // A key usually moves one place, but space can skip the rest of a word
+      // and backspace can step back into the previous one.
+      const from = Math.min(before.cursor, after.cursor);
+      const to = Math.max(before.cursor, after.cursor);
+      for (let position = from; position < to; position++) this.paint(position);
+    }
+    if (after.extras !== before.extras) this.renderExtras(before.cursor, after.cursor);
     if (after.cursor !== before.cursor) {
       this.moveCaret();
       this.pointGuide();
@@ -254,7 +262,15 @@ export class PracticeController {
     const span = this.spans[position];
     if (!span) return;
     const { classes } = this.options;
-    const standsCorrect = this.state.typed[position] === this.state.target[position];
+    const typed = this.state.typed[position];
+    if (typed === null || typed === undefined) {
+      // Not standing: either still to come, or skipped with an early space.
+      const skipped =
+        position < this.state.cursor && this.state.firstAttempts[position] === "incorrect";
+      span.className = skipped ? classes.missed : "";
+      return;
+    }
+    const standsCorrect = typed === this.state.target[position];
     const firstWasWrong = this.state.firstAttempts[position] === "incorrect";
     span.className = standsCorrect
       ? firstWasWrong
@@ -263,9 +279,26 @@ export class PracticeController {
       : classes.incorrect;
   }
 
-  private clear(position: number): void {
-    const span = this.spans[position];
-    if (span) span.className = "";
+  /** Shows the letters typed past the end of a word, right after that word. */
+  private renderExtras(...positions: number[]): void {
+    for (const position of new Set(positions)) {
+      const wanted = this.state.extras[position] ?? "";
+      const spans = this.extraSpans.get(position) ?? [];
+      if (spans.length === wanted.length) continue;
+      for (const span of spans) span.remove();
+      const fresh = [...wanted].map((char) => {
+        const span = document.createElement("span");
+        span.textContent = char;
+        span.className = this.options.classes.extra;
+        return span;
+      });
+      const anchor = this.spans[position] ?? null;
+      for (const span of fresh) this.elements.text.insertBefore(span, anchor);
+      if (fresh.length > 0) this.extraSpans.set(position, fresh);
+      else this.extraSpans.delete(position);
+    }
+    // Extra letters push the rest of the line along, so positions are read again.
+    this.measure();
   }
 
   private moveCaret(): void {
@@ -273,6 +306,8 @@ export class PracticeController {
     const cursor = this.state.cursor;
     const atEnd = cursor >= this.spans.length;
     const x = atEnd ? this.endX : (this.xs[cursor] ?? 0);
+    // With extra letters on this word the measured position of the cursor
+    // already sits after them, because they are in the text before it.
     const y = this.ys[Math.min(cursor, this.spans.length - 1)] ?? 0;
     const line = this.lineHeight > 0 ? Math.round(y / this.lineHeight) : 0;
 
@@ -325,11 +360,10 @@ export class PracticeController {
     }
   }
 
+  /** The guide slides up from the bottom edge and back down again. */
   private showGuide(visible: boolean): void {
-    const { keyboard } = this.elements;
-    // The keyboard lives in a dock; hiding the dock takes the hint with it.
-    const dock = keyboard?.closest<HTMLElement>("[data-dock]") ?? keyboard;
-    if (dock) dock.hidden = !visible;
+    const dock = this.elements.keyboard?.closest<HTMLElement>("[data-dock]");
+    if (dock) dock.dataset.open = String(visible);
   }
 
   /** Highlights the next key and names the finger that should press it. */
@@ -344,11 +378,9 @@ export class PracticeController {
     this.activeShift = side ? this.keys.get(side === "left" ? SHIFT_LEFT : SHIFT_RIGHT) : undefined;
     this.activeShift?.classList.add(nextKey);
     // The hands light the finger for the key, and the pinky that holds Shift.
-    // The hands reach for whatever is wanted next.
-    const wanted = [this.activeKey?.dataset.key, this.activeShift?.dataset.key].filter(
-      (key): key is string => key !== undefined,
-    );
-    this.elements.keyboard?.dispatchEvent(new CustomEvent("peckless:next", { detail: wanted }));
+    // Light the column of keys that belongs to the finger for this key.
+    const board = this.elements.keyboard;
+    if (board) board.dataset.finger = this.activeKey?.dataset.f ?? "";
 
     const { finger } = this.elements;
     if (!finger) return;

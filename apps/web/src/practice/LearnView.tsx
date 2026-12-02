@@ -22,7 +22,7 @@ import {
   teachKey,
   UNITS,
 } from "@peckless/core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
 import { beatInterval, startBeat, stopBeat } from "./beat.js";
 import { PracticeController } from "./controller.js";
@@ -109,6 +109,8 @@ export function LearnView({ revision }: { revision: number }) {
   const [learn, setLearn] = useState<LearnState>(loadLearn);
   const [beat, setBeat] = useState(() => readFlag(BEAT_KEY));
   const tally = useRef<Tally>(emptyTally());
+  const keyboardRef = useRef<HTMLDivElement>(null);
+  const fingerRef = useRef<HTMLSpanElement>(null);
 
   // Progress can arrive from the account or another device; take it up
   // whenever the typist is not in the middle of a lesson.
@@ -279,265 +281,289 @@ export function LearnView({ revision }: { revision: number }) {
     }
   };
 
-  if (view.name === "typing" || view.name === "placement") {
-    const lesson = view.name === "typing" ? view.lesson : -1;
-    const screens = lesson >= 0 ? lessonScreens(lesson) : [];
-    const screen = view.name === "typing" ? screens[view.screen] : undefined;
-    return (
-      <TypingScreen
-        key={`${view.name}.${lesson}.${view.name === "typing" ? view.screen : 0}.${view.seed}`}
-        target={
-          view.name === "typing"
-            ? buildScreen(view.lesson, view.screen, view.seed)
-            : buildPlacement()
-        }
-        label={
-          screen
-            ? `Lesson ${lesson + 1} · ${screen.title}`
-            : "Placement check · type this once at your normal pace"
-        }
-        tip={screen?.tip ?? "Keys you hit cleanly and without hunting are skipped."}
-        step={view.name === "typing" ? view.screen : 0}
-        steps={screens.length}
-        stopOnError={view.name === "typing"}
-        guideOnMiss={screen?.kind === "checkpoint"}
-        showGuide={view.name === "typing"}
-        beat={beat && view.name === "typing"}
-        onFinish={finishScreen}
-        onExit={() => {
-          stopBeat();
-          setView({ name: "map" });
-        }}
-      />
-    );
-  }
+  // The guide lives outside the screens, so it slides instead of popping:
+  // up for a lesson's intro and its typing screens, down everywhere else.
+  // The checkpoint starts with it down; the controller raises it on a miss.
+  const checkpoint =
+    view.name === "typing" && lessonScreens(view.lesson)[view.screen]?.kind === "checkpoint";
+  const guideUp = view.name === "intro" || (view.name === "typing" && !checkpoint);
+  const dock = (
+    <GuideDock
+      keyboardRef={keyboardRef}
+      fingerRef={fingerRef}
+      hidden={!guideUp}
+      lit={view.name === "intro" ? (PATH[view.lesson] ?? "") : ""}
+    />
+  );
+  const screen = (() => {
+    if (view.name === "typing" || view.name === "placement") {
+      const lesson = view.name === "typing" ? view.lesson : -1;
+      const screens = lesson >= 0 ? lessonScreens(lesson) : [];
+      const screen = view.name === "typing" ? screens[view.screen] : undefined;
+      return (
+        <TypingScreen
+          key={`${view.name}.${lesson}.${view.name === "typing" ? view.screen : 0}.${view.seed}`}
+          target={
+            view.name === "typing"
+              ? buildScreen(view.lesson, view.screen, view.seed)
+              : buildPlacement()
+          }
+          label={
+            screen
+              ? `Lesson ${lesson + 1} · ${screen.title}`
+              : "Placement check · type this once at your normal pace"
+          }
+          tip={screen?.tip ?? "Keys you hit cleanly and without hunting are skipped."}
+          step={view.name === "typing" ? view.screen : 0}
+          steps={screens.length}
+          stopOnError={view.name === "typing"}
+          guideOnMiss={screen?.kind === "checkpoint"}
+          showGuide={view.name === "typing"}
+          keyboardRef={keyboardRef}
+          fingerRef={fingerRef}
+          beat={beat && view.name === "typing"}
+          onFinish={finishScreen}
+          onExit={() => {
+            stopBeat();
+            setView({ name: "map" });
+          }}
+        />
+      );
+    }
 
-  if (view.name === "intro") {
-    const pair = PATH[view.lesson] ?? "";
-    return (
-      <section data-learn className={styles.intro}>
-        <p className={styles.kicker}>
-          Lesson {view.lesson + 1} of {PATH.length}
-        </p>
-        <h1 className={styles.title}>{lessonTitle(view.lesson)}</h1>
-        {[...pair].map((key) => (
-          <p key={key} className={styles.teach}>
-            {teachKey(key)}
-          </p>
-        ))}
-        <GuideDock hidden={false} lit={pair} />
-        <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={forward}>
-            Start <kbd>Enter</kbd>
-          </button>
-          <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
-            Back to the course
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  if (view.name === "done") {
-    const { outcome } = view;
-    const placement = outcome.skipped !== null;
-    const passedNow = outcome.stars > 0;
-    const pair = PATH[view.lesson] ?? "";
-    const profile = loadProfile();
-    return (
-      <section data-learn className={styles.done} aria-live="polite">
-        <p className={styles.kicker}>
-          {placement
-            ? "Placement check"
-            : `Lesson ${view.lesson + 1} · ${lessonTitle(view.lesson)}`}
-        </p>
-        <h1 className={styles.title}>
-          {placement
-            ? `${outcome.skipped} of ${PATH.length} lessons skipped`
-            : passedNow
-              ? "Lesson complete"
-              : "Not yet"}
-        </h1>
-        {!placement && <Stars count={outcome.stars} big />}
-        <dl className={styles.figures}>
-          <div>
-            <dt>first try accuracy</dt>
-            <dd>{Math.round(outcome.accuracy * 100)}%</dd>
-          </div>
-          {outcome.evenness !== null && (
-            <div>
-              <dt>evenness</dt>
-              <dd>{Math.round(outcome.evenness * 100)}%</dd>
-            </div>
-          )}
-        </dl>
-        {placement && (
-          <p className={styles.teach}>
-            The course now starts at the first lesson that needs work. A keyboard can not see which
-            finger you used, so if you are fast with the wrong fingers, start from lesson 1 anyway.
-          </p>
-        )}
-        {!placement && !passedNow && (
-          <p className={styles.teach}>
-            A lesson needs 88% on the first try. Go slower than feels natural; speed comes later.
-          </p>
-        )}
-        {!placement &&
-          [...pair].map((key) => {
-            const needs = keyProgress(profile, key, Date.now(), placed).needs;
-            return (
-              <p key={key} className={styles.line}>
-                <strong>{keyName(key)}</strong> {needs === null ? "is solid." : `needs ${needs}.`}
-              </p>
-            );
-          })}
-        {outcome.miss && (
-          <p className={styles.line}>
-            <strong>Most common miss: {ERROR_HELP[outcome.miss.kind].title}.</strong>{" "}
-            {ERROR_HELP[outcome.miss.kind].fix}
-          </p>
-        )}
-        {outcome.newBadges.map((id) => {
-          const badge = BADGES.find((item) => item.id === id);
-          return badge ? (
-            <p key={id} className={styles.earned}>
-              New badge: <strong>{badge.title}</strong>
-            </p>
-          ) : null;
-        })}
-        <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={forward}>
-            {placement || (passedNow && view.lesson + 1 >= PATH.length)
-              ? "See the course"
-              : passedNow
-                ? "Next lesson"
-                : "Try again"}{" "}
-            <kbd>Enter</kbd>
-          </button>
-          {!placement && passedNow && (
-            <button type="button" className={styles.quiet} onClick={() => begin(view.lesson)}>
-              Repeat for more stars
-            </button>
-          )}
-          <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
-            Back to the course
-          </button>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section data-learn className={styles.map}>
-      <div className={styles.hero}>
-        <div>
+    if (view.name === "intro") {
+      const pair = PATH[view.lesson] ?? "";
+      return (
+        <section data-learn className={styles.intro}>
           <p className={styles.kicker}>
-            {next < 0 ? "Course complete" : passed(next) ? "Due for review" : "Up next"}
+            Lesson {view.lesson + 1} of {PATH.length}
+          </p>
+          <h1 className={styles.title}>{lessonTitle(view.lesson)}</h1>
+          {[...pair].map((key) => (
+            <p key={key} className={styles.teach}>
+              {teachKey(key)}
+            </p>
+          ))}
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} onClick={forward}>
+              Start <kbd>Enter</kbd>
+            </button>
+            <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
+              Back to the course
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    if (view.name === "done") {
+      const { outcome } = view;
+      const placement = outcome.skipped !== null;
+      const passedNow = outcome.stars > 0;
+      const pair = PATH[view.lesson] ?? "";
+      const profile = loadProfile();
+      return (
+        <section data-learn className={styles.done} aria-live="polite">
+          <p className={styles.kicker}>
+            {placement
+              ? "Placement check"
+              : `Lesson ${view.lesson + 1} · ${lessonTitle(view.lesson)}`}
           </p>
           <h1 className={styles.title}>
-            {next < 0 ? "Every lesson is done" : `Lesson ${next + 1}: ${lessonTitle(next)}`}
+            {placement
+              ? `${outcome.skipped} of ${PATH.length} lessons skipped`
+              : passedNow
+                ? "Lesson complete"
+                : "Not yet"}
           </h1>
-          {next >= 0 && (
-            <button type="button" className={styles.primary} onClick={() => begin(next)}>
-              {Object.keys(learn.stars).length === 0 ? "Start" : "Continue"} <kbd>Enter</kbd>
-            </button>
+          {!placement && <Stars count={outcome.stars} big />}
+          <dl className={styles.figures}>
+            <div>
+              <dt>first try accuracy</dt>
+              <dd>{Math.round(outcome.accuracy * 100)}%</dd>
+            </div>
+            {outcome.evenness !== null && (
+              <div>
+                <dt>evenness</dt>
+                <dd>{Math.round(outcome.evenness * 100)}%</dd>
+              </div>
+            )}
+          </dl>
+          {placement && (
+            <p className={styles.teach}>
+              The course now starts at the first lesson that needs work. A keyboard can not see
+              which finger you used, so if you are fast with the wrong fingers, start from lesson 1
+              anyway.
+            </p>
           )}
-        </div>
-        <ul className={styles.tally}>
-          <li>
-            <strong>{streak}</strong> day streak
-          </li>
-          <li>
-            <strong>{totalStars}</strong> of {MAX_STARS} stars
-          </li>
-          <li>
-            <strong>{learn.badges.length}</strong> of {BADGES.length} badges
-          </li>
-        </ul>
-      </div>
-
-      {UNITS.map((unit, unitIndex) => (
-        <div key={unit.title} className={styles.unit}>
-          <h2 className={styles.unitTitle}>
-            <span>{unitIndex + 1}</span> {unit.title}
-          </h2>
-          <p className={styles.unitBlurb}>{unit.blurb}</p>
-          <div className={styles.tiles}>
-            {unit.lessons.map((index) => {
-              const open = unlocked(index);
-              const stars = learn.stars[String(index)];
-              const skipped = stars === undefined && passed(index);
+          {!placement && !passedNow && (
+            <p className={styles.teach}>
+              A lesson needs 88% on the first try. Go slower than feels natural; speed comes later.
+            </p>
+          )}
+          {!placement &&
+            [...pair].map((key) => {
+              const needs = keyProgress(profile, key, Date.now(), placed).needs;
               return (
-                <button
-                  key={index}
-                  type="button"
-                  className={
-                    index === next ? styles.tileNext : open ? styles.tile : styles.tileLocked
-                  }
-                  disabled={!open}
-                  onClick={() => begin(index)}
-                >
-                  <span className={styles.tileNumber}>{index + 1}</span>
-                  <span className={styles.tileKeys}>{shortTitle(index)}</span>
-                  {stars !== undefined ? (
-                    <Stars count={stars} />
-                  ) : (
-                    <span className={styles.tileNote}>
-                      {skipped ? "skipped" : open ? "new" : "locked"}
-                    </span>
-                  )}
-                  {due[index] && <span className={styles.tileDue}>review</span>}
-                </button>
+                <p key={key} className={styles.line}>
+                  <strong>{keyName(key)}</strong> {needs === null ? "is solid." : `needs ${needs}.`}
+                </p>
               );
             })}
+          {outcome.miss && (
+            <p className={styles.line}>
+              <strong>Most common miss: {ERROR_HELP[outcome.miss.kind].title}.</strong>{" "}
+              {ERROR_HELP[outcome.miss.kind].fix}
+            </p>
+          )}
+          {outcome.newBadges.map((id) => {
+            const badge = BADGES.find((item) => item.id === id);
+            return badge ? (
+              <p key={id} className={styles.earned}>
+                New badge: <strong>{badge.title}</strong>
+              </p>
+            ) : null;
+          })}
+          <div className={styles.actions}>
+            <button type="button" className={styles.primary} onClick={forward}>
+              {placement || (passedNow && view.lesson + 1 >= PATH.length)
+                ? "See the course"
+                : passedNow
+                  ? "Next lesson"
+                  : "Try again"}{" "}
+              <kbd>Enter</kbd>
+            </button>
+            {!placement && passedNow && (
+              <button type="button" className={styles.quiet} onClick={() => begin(view.lesson)}>
+                Repeat for more stars
+              </button>
+            )}
+            <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
+              Back to the course
+            </button>
           </div>
-        </div>
-      ))}
+        </section>
+      );
+    }
 
-      <div className={styles.unit}>
-        <h2 className={styles.unitTitle}>Badges</h2>
-        <ul className={styles.badges}>
-          {BADGES.map((badge) => (
-            <li
-              key={badge.id}
-              className={learn.badges.includes(badge.id) ? styles.badgeOn : styles.badge}
-            >
-              <strong>{badge.title}</strong>
-              <span>{badge.how}</span>
+    return (
+      <section data-learn className={styles.map}>
+        <div className={styles.hero}>
+          <div>
+            <p className={styles.kicker}>
+              {next < 0 ? "Course complete" : passed(next) ? "Due for review" : "Up next"}
+            </p>
+            <h1 className={styles.title}>
+              {next < 0 ? "Every lesson is done" : `Lesson ${next + 1}: ${lessonTitle(next)}`}
+            </h1>
+            {next >= 0 && (
+              <button type="button" className={styles.primary} onClick={() => begin(next)}>
+                {Object.keys(learn.stars).length === 0 ? "Start" : "Continue"} <kbd>Enter</kbd>
+              </button>
+            )}
+          </div>
+          <ul className={styles.tally}>
+            <li>
+              <strong>{streak}</strong> day streak
             </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className={styles.unit}>
-        <h2 className={styles.unitTitle}>Options</h2>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.quiet}
-            onClick={() => setView({ name: "placement", seed: Date.now() })}
-          >
-            {learn.checked
-              ? "Retake the placement check"
-              : "Already type? Take the placement check"}
-          </button>
+            <li>
+              <strong>{totalStars}</strong> of {MAX_STARS} stars
+            </li>
+            <li>
+              <strong>{learn.badges.length}</strong> of {BADGES.length} badges
+            </li>
+          </ul>
         </div>
-        <label className={styles.option}>
-          <input
-            type="checkbox"
-            checked={beat}
-            onChange={(event) => toggleBeat(event.target.checked)}
-          />
-          <span>
-            Metronome
-            <small>
-              Plays a soft tick for each key during lessons, a little slower than your own pace, to
-              train an even rhythm. Off by default.
-            </small>
-          </span>
-        </label>
-      </div>
-    </section>
+
+        {UNITS.map((unit, unitIndex) => (
+          <div key={unit.title} className={styles.unit}>
+            <h2 className={styles.unitTitle}>
+              <span>{unitIndex + 1}</span> {unit.title}
+            </h2>
+            <p className={styles.unitBlurb}>{unit.blurb}</p>
+            <div className={styles.tiles}>
+              {unit.lessons.map((index) => {
+                const open = unlocked(index);
+                const stars = learn.stars[String(index)];
+                const skipped = stars === undefined && passed(index);
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    className={
+                      index === next ? styles.tileNext : open ? styles.tile : styles.tileLocked
+                    }
+                    disabled={!open}
+                    onClick={() => begin(index)}
+                  >
+                    <span className={styles.tileNumber}>{index + 1}</span>
+                    <span className={styles.tileKeys}>{shortTitle(index)}</span>
+                    {stars !== undefined ? (
+                      <Stars count={stars} />
+                    ) : (
+                      <span className={styles.tileNote}>
+                        {skipped ? "skipped" : open ? "new" : "locked"}
+                      </span>
+                    )}
+                    {due[index] && <span className={styles.tileDue}>review</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        <div className={styles.unit}>
+          <h2 className={styles.unitTitle}>Badges</h2>
+          <ul className={styles.badges}>
+            {BADGES.map((badge) => (
+              <li
+                key={badge.id}
+                className={learn.badges.includes(badge.id) ? styles.badgeOn : styles.badge}
+              >
+                <strong>{badge.title}</strong>
+                <span>{badge.how}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className={styles.unit}>
+          <h2 className={styles.unitTitle}>Options</h2>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={styles.quiet}
+              onClick={() => setView({ name: "placement", seed: Date.now() })}
+            >
+              {learn.checked
+                ? "Retake the placement check"
+                : "Already type? Take the placement check"}
+            </button>
+          </div>
+          <label className={styles.option}>
+            <input
+              type="checkbox"
+              checked={beat}
+              onChange={(event) => toggleBeat(event.target.checked)}
+            />
+            <span>
+              Metronome
+              <small>
+                Plays a soft tick for each key during lessons, a little slower than your own pace,
+                to train an even rhythm. Off by default.
+              </small>
+            </span>
+          </label>
+        </div>
+      </section>
+    );
+  })();
+  return (
+    <>
+      {screen}
+      {dock}
+    </>
   );
 }
 
@@ -550,6 +576,8 @@ interface TypingProps {
   readonly stopOnError: boolean;
   readonly guideOnMiss: boolean;
   readonly showGuide: boolean;
+  readonly keyboardRef: RefObject<HTMLDivElement | null>;
+  readonly fingerRef: RefObject<HTMLSpanElement | null>;
   readonly beat: boolean;
   readonly onFinish: (state: SessionState) => void;
   readonly onExit: () => void;
@@ -561,8 +589,7 @@ function TypingScreen(props: TypingProps) {
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<HTMLSpanElement>(null);
-  const keyboardRef = useRef<HTMLDivElement>(null);
-  const fingerRef = useRef<HTMLSpanElement>(null);
+  const { keyboardRef, fingerRef } = props;
   const propsRef = useRef(props);
   propsRef.current = props;
 
@@ -574,7 +601,14 @@ function TypingScreen(props: TypingProps) {
     const timer = timerRef.current;
     if (!input || !text || !caret || !timer) return;
     const controller = new PracticeController(
-      { input, text, caret, timer, keyboard: keyboardRef.current, finger: fingerRef.current },
+      {
+        input,
+        text,
+        caret,
+        timer,
+        keyboard: propsRef.current.showGuide ? keyboardRef.current : null,
+        finger: propsRef.current.showGuide ? fingerRef.current : null,
+      },
       {
         target: props.target,
         durationMs: null,
@@ -586,6 +620,8 @@ function TypingScreen(props: TypingProps) {
           fixed: practice.fixed ?? "",
           nextKey: practice.nextKey ?? "",
           miss: practice.miss ?? "",
+          missed: practice.missed ?? "",
+          extra: practice.extra ?? "",
         },
         onStart: () => {
           document.documentElement.dataset.typing = "true";
@@ -657,9 +693,6 @@ function TypingScreen(props: TypingProps) {
         </div>
       </div>
       <p className={styles.tip}>{props.tip}</p>
-      {props.showGuide && (
-        <GuideDock keyboardRef={keyboardRef} fingerRef={fingerRef} hidden={props.guideOnMiss} />
-      )}
       <p className={styles.esc}>
         <kbd>Esc</kbd> back to the course
       </p>

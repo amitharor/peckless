@@ -43,7 +43,7 @@
   --kh: clamp(1.5rem, 5vh, 3.6rem);
   --kg: calc(var(--kh) * 0.14);
   --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
-  --dock: calc(var(--kh) * 6.5 + 5 * var(--kg) + 3.4rem);
+  --dock: calc(var(--kh) * 5 + 4 * var(--kg) + 4.2rem);
 }
 
 /*

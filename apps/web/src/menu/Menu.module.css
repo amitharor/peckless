@@ -125,3 +125,80 @@
   background: var(--yolk);
   color: #1b1530;
 }
+
+/* Trend charts: one quiet line, one accent, text in the text colors. */
+.trend {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.9rem 0.9rem 0.4rem;
+  border: 2px solid var(--rule);
+  border-radius: 1rem;
+}
+
+.trendCaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.2rem var(--space-2);
+  font-size: 1rem;
+}
+
+.trendNow {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.trendSvg {
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--ink-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  fill: var(--pending);
+  opacity: 0.55;
+}
+
+.line {
+  fill: none;
+  stroke: var(--yolk-deep);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cross {
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+
+.marker {
+  fill: var(--yolk-deep);
+  stroke: var(--paper-raised);
+  stroke-width: 2;
+}
+
+.value {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.insight {
+  margin: 0;
+  padding-left: 0.9rem;
+  border-left: 4px solid var(--yolk-deep);
+  font-weight: 600;
+}

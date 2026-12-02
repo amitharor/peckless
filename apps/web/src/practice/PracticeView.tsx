@@ -3,6 +3,7 @@ import {
   applySession,
   buildDrill,
   buildPlacement,
+  COMMON_WORDS,
   ERROR_HELP,
   type ErrorKind,
   generateWords,
@@ -175,7 +176,7 @@ export function PracticeView() {
   }, [lesson, learn]);
   const target = useMemo(() => {
     if (mode === "learn") return lesson?.text ?? buildPlacement();
-    return plan?.text ?? generateWords(FLOW_WORDS, round);
+    return plan?.text ?? generateWords(FLOW_WORDS, round, COMMON_WORDS);
   }, [mode, plan, lesson, round]);
 
   const start = useCallback((next: Mode, placement = false) => {
@@ -215,6 +216,8 @@ export function PracticeView() {
           fixed: styles.fixed ?? "",
           nextKey: styles.nextKey ?? "",
           miss: styles.miss ?? "",
+          missed: styles.missed ?? "",
+          extra: styles.extra ?? "",
         },
         stopOnError: lesson !== null,
         guideOnMiss: lesson?.guide === "onMiss",

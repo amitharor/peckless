@@ -12,6 +12,7 @@ import {
 } from "../account/vault.js";
 import { loadLearn } from "../practice/learn.js";
 import styles from "./Menu.module.css";
+import { movingAverage, TrendChart, type TrendPoint } from "./TrendChart.js";
 import { applyTheme, loadTheme, type Theme } from "./theme.js";
 
 const BEAT_KEY = "peckless.beat.v1";
@@ -36,7 +37,7 @@ interface Summary {
 }
 
 const PAGE = 200;
-const MAX_BARS = 120;
+const _MAX_BARS = 120;
 
 function duration(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -82,14 +83,47 @@ function History() {
     ...flow.filter((item) => item.comparable !== false).map((item) => item.wpm ?? 0),
   );
 
-  // One bar per run, or per group of runs once there are too many to draw.
-  const group = Math.max(1, Math.ceil(shown.length / MAX_BARS));
-  const bars: number[] = [];
-  for (let index = 0; index < shown.length; index += group) {
-    const slice = summaries.slice(index, index + group);
-    bars.push(slice.reduce((total, item) => total + (item.wpm ?? 0), 0) / slice.length);
+  // Trends are drawn for Flow only: it is the one mode where every run is
+  // the same task, so its numbers can be compared over time.
+  const flowRuns = all.filter((run) => run.mode === "flow");
+  const speed: TrendPoint[] = flowRuns.map((run) => ({
+    at: new Date(run.finishedAt).getTime(),
+    value: (run.summary as Summary).wpm ?? 0,
+  }));
+  const accuracy: TrendPoint[] = flowRuns
+    .filter((run) => typeof (run.summary as Summary).firstAttemptAccuracy === "number")
+    .map((run) => ({
+      at: new Date(run.finishedAt).getTime(),
+      value: ((run.summary as Summary).firstAttemptAccuracy ?? 0) * 100,
+    }));
+  const insights: string[] = [];
+  if (speed.length >= 6) {
+    const trend = movingAverage(speed.map((point) => point.value));
+    const change = Math.round(
+      (trend[trend.length - 1] ?? 0) - (trend[Math.min(4, trend.length - 1)] ?? 0),
+    );
+    insights.push(
+      change > 0
+        ? `Your speed trend is up ${change} wpm since your first five Flow runs.`
+        : change < 0
+          ? `Your speed trend is down ${-change} wpm since your first five Flow runs.`
+          : "Your speed trend is level with your first five Flow runs.",
+    );
+    const recent = speed.slice(-10).map((point) => point.value);
+    const spread = Math.round(Math.max(...recent) - Math.min(...recent));
+    insights.push(
+      `Your last ${recent.length} runs range over ${spread} wpm; a narrower range means steadier typing.`,
+    );
   }
-  const top = Math.max(1, ...bars);
+  if (accuracy.length >= 6) {
+    const trend = movingAverage(accuracy.map((point) => point.value));
+    const now = trend[trend.length - 1] ?? 0;
+    insights.push(
+      now >= 96
+        ? `Accuracy is holding at ${Math.round(now)}%, so pushing speed is reasonable.`
+        : `Accuracy is at ${Math.round(now)}%. Under 96%, slowing down usually raises speed later.`,
+    );
+  }
   const newestFirst = [...shown].reverse();
 
   return (
@@ -166,20 +200,33 @@ function History() {
 
       {shown.length > 0 && (
         <>
-          <h3 className={panel.subtitle}>
-            Speed over time{group > 1 ? `, averaged ${group} runs per bar` : ""}
-          </h3>
-          <div className={styles.chart} role="img" aria-label="Words per minute, oldest to newest">
-            {bars.map((value, index) => (
-              <span
-                // biome-ignore lint/suspicious/noArrayIndexKey: bars are a fixed positional series
-                key={index}
-                className={styles.bar}
-                style={{ height: `${Math.max(4, (value / top) * 100)}%` }}
-                title={`${Math.round(value)} wpm`}
-              />
-            ))}
-          </div>
+          {speed.length >= 2 ? (
+            <>
+              {insights.map((line) => (
+                <p key={line} className={styles.insight}>
+                  {line}
+                </p>
+              ))}
+              <TrendChart points={speed} unit="wpm" label="Flow speed" />
+              {accuracy.length >= 2 && (
+                <TrendChart
+                  points={accuracy}
+                  unit="%"
+                  label="Flow accuracy on the first try"
+                  format={(value) => `${Math.round(value)}`}
+                />
+              )}
+              <p className={panel.soft}>
+                Each dot is one 30 second Flow run. The line is the average of that run and the four
+                before it. Move over a chart to read any run.
+              </p>
+            </>
+          ) : (
+            <p className={panel.soft}>
+              Trends appear after two Flow runs. Flow is the only mode charted, because every run is
+              the same 30 second task.
+            </p>
+          )}
 
           <h3 className={panel.subtitle}>
             All {shown.length} {shown.length === 1 ? "run" : "runs"}, newest first
