@@ -1,0 +1,68 @@
+# First release: M0 and M1
+
+Seven scoped issues that take Peckless from an empty repo to a usable 30 second
+Flow test on a live URL. Each has a user outcome, acceptance criteria and the
+evidence it must produce.
+
+| #   | Issue                                                                       | Status                    |
+| --- | --------------------------------------------------------------------------- | ------------------------- |
+| 1   | Define the scoring, timing, interruption and input scope contracts          | Done                      |
+| 2   | Bootstrap the repo and pin the toolchain                                    | Done                      |
+| 3   | Implement the pure session reducer with error and correction fixtures       | Done                      |
+| 4   | Connect the minimal practice view                                           | Done, input trace pending |
+| 5   | Publish a static preview from CI                                            | To do                     |
+| 6   | Harden input: reconcile `beforeinput` with `input`, measure timer precision | To do                     |
+| 7   | Measure and record input latency                                            | To do                     |
+
+## 1. Scoring contract
+
+- **Outcome:** a number on the results screen always means the same thing.
+- **Accepted when:** `docs/data_and_metrics.md` defines first attempts,
+  corrections, timing, metrics and comparability.
+- **Evidence:** the document, linked from the README.
+
+## 2. Repo and toolchain
+
+- **Outcome:** a fresh machine can install and pass every check with two commands.
+- **Accepted when:** `pnpm install && pnpm check` passes; Node and pnpm are
+  pinned; the lockfile is committed; commit messages are validated.
+- **Evidence:** a green CI run.
+
+## 3. Session reducer
+
+- **Outcome:** mistakes, corrections and timing are scored exactly as the
+  contract says.
+- **Accepted when:** fixtures cover a clean run, a corrected error, an
+  uncorrected error, the deadline, pauses, paste, composition, blur and replay.
+- **Evidence:** `packages/core/test/session.test.ts`, 17 tests.
+
+## 4. Practice view
+
+- **Outcome:** open the app, type, see an honest result, press Enter to go again.
+- **Accepted when:** the clock starts on the first key; errors show without
+  relying on color alone; results save locally; Esc restarts.
+- **Evidence:** `docs/media/typing.png` and `docs/media/results.png`. Still
+  owed: a recorded input trace.
+
+## 5. Static preview from CI
+
+- **Outcome:** every change has a live link.
+- **Accepted when:** a push to `main` deploys the built app to Cloudflare, and
+  a fresh cloud workspace can reproduce it.
+- **Evidence:** the live URL in the README.
+
+## 6. Input hardening
+
+- **Outcome:** extensions, autocorrect and odd browsers can not corrupt a score.
+- **Accepted when:** `input` events that arrive without a matching
+  `beforeinput` are reconciled or flagged; timer precision is measured and
+  saved with each session; Caps Lock and dead keys have fixtures or a clear
+  message.
+- **Evidence:** new fixtures and a note in `docs/data_and_metrics.md`.
+
+## 7. Input latency
+
+- **Outcome:** "it feels instant" becomes a number.
+- **Accepted when:** handler CPU time and input to paint are measured on a
+  stated reference machine, with the method written down.
+- **Evidence:** `docs/performance.md` with measured values, not targets.

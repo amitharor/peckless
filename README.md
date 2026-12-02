@@ -1,0 +1,91 @@
+# Peckless
+
+**Stop pecking, start flowing.** Peckless is an adaptive touch typing coach
+that will explain what you should practice next and why.
+
+The name comes from "hunt and peck" typing, the habit it helps you leave behind.
+
+![A 30 second test in progress, with one corrected and one uncorrected mistake](docs/media/typing.png)
+
+## Status
+
+Early development. Every capability is labeled so the README never claims
+more than the code does.
+
+| Capability                                                      | Status       |
+| --------------------------------------------------------------- | ------------ |
+| 30 second Flow test with corrections, results and local history | Implemented  |
+| Scoring contract with replayable fixtures                       | Implemented  |
+| CI: lint, types, tests, build, bundle budget, commit convention | Implemented  |
+| Live deployment                                                 | Planned (M0) |
+| Accounts and reliable sync                                      | Planned (M2) |
+| Explainable adaptive Drill                                      | Planned (M3) |
+| MCP insights for AI assistants                                  | Planned (M4) |
+| Reproducible ML experiment                                      | Planned (M5) |
+
+![Results after a test](docs/media/results.png)
+
+Captures are real renders of the production build, typed by a script.
+
+## What makes it different
+
+Adaptive practice is not new; Keybr already adapts to weak keys. Peckless aims
+for the combination: explained practice, trustworthy progress, insights you can
+connect to your own AI assistants, and a reproducible ML experiment.
+
+## How it works today
+
+```mermaid
+flowchart LR
+  K[Keypress] --> C[Controller]
+  C --> R[Pure reducer in packages/core]
+  R --> C
+  C --> D[One class change and a caret move]
+  R -. on finish .-> S[Summary and local history]
+```
+
+- **The reducer is pure.** `packages/core` has no DOM, clock or storage access.
+  Events carry their own timestamps, so any recorded session replays to the
+  same result. That is what makes scoring testable.
+- **React stays off the hot path.** React renders the screen once. A keystroke
+  runs the reducer, changes one character's class and moves the caret. No
+  React state, storage or network is touched while you type.
+- **Scoring is a written contract.** See
+  [docs/data_and_metrics.md](docs/data_and_metrics.md).
+
+## Measured so far
+
+| Metric                 | Budget                 | Measured         | How                                    |
+| ---------------------- | ---------------------- | ---------------- | -------------------------------------- |
+| First route JavaScript | 200 KB gzip            | 71 KB            | `node scripts/bundle_budget.mjs` in CI |
+| Input latency          | p95 handler under 4 ms | Not measured yet | Planned for M1                         |
+
+## Develop
+
+Requires Node 22 and pnpm 10.
+
+```sh
+pnpm install
+pnpm dev        # start the app
+pnpm check      # lint, typecheck, test, build
+```
+
+## Repository
+
+```text
+apps/web          React app and the practice screen
+packages/core     scoring reducer, metrics and seed corpus
+docs              contracts, decisions and captures
+scripts           CI helpers
+```
+
+## Docs
+
+- [Scoring and metrics contract](docs/data_and_metrics.md)
+- [First release issues](docs/first_release.md)
+- [Design decisions](docs/adr)
+- [Contributing and commit convention](CONTRIBUTING.md)
+
+## License
+
+MIT
