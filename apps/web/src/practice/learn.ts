@@ -1,26 +1,42 @@
 import { read, write } from "../account/vault.js";
 
 /**
- * What Learn keeps besides the skill profile: which keys the placement
- * check let the typist skip. Position in the path is never stored; it is
- * worked out from the evidence every time.
+ * What Learn keeps besides the skill profile: the stars earned per lesson,
+ * the days practiced, the badges, and which keys the placement check let the
+ * typist skip.
  */
 export interface LearnState {
   readonly placed: ReadonlyArray<string>;
   /** Whether the placement check has been taken. */
   readonly checked: boolean;
+  /** Best stars per lesson index. */
+  readonly stars: Readonly<Record<string, number>>;
+  /** Local dates (YYYY-MM-DD) on which a lesson was finished. */
+  readonly days: ReadonlyArray<string>;
+  readonly badges: ReadonlyArray<string>;
 }
 
-const START: LearnState = { placed: [], checked: false };
+const START: LearnState = { placed: [], checked: false, stars: {}, days: [], badges: [] };
 
 export function loadLearn(): LearnState {
   const stored = read<Partial<LearnState>>("learn");
-  if (stored && Array.isArray(stored.placed)) {
-    return { placed: stored.placed.map(String), checked: stored.checked === true };
-  }
-  return START;
+  if (!stored) return START;
+  return {
+    placed: Array.isArray(stored.placed) ? stored.placed.map(String) : [],
+    checked: stored.checked === true,
+    stars: stored.stars && typeof stored.stars === "object" ? stored.stars : {},
+    days: Array.isArray(stored.days) ? stored.days.map(String) : [],
+    badges: Array.isArray(stored.badges) ? stored.badges.map(String) : [],
+  };
 }
 
 export function saveLearn(state: LearnState): void {
   write("learn", state);
+}
+
+/** Today as a local calendar date. */
+export function today(): string {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }

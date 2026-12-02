@@ -11,14 +11,12 @@ import {
   keyProgress,
   PATH,
   PATH_KEYS,
-  placeKeys,
   planLesson,
   type Rhythm,
   rankTargets,
   rhythmOf,
   type SessionSummary,
   type SkillProfile,
-  summarizeErrors,
   summarizeSession,
   type Target,
   teachKey,
@@ -34,11 +32,11 @@ import {
 } from "react";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
-import { beatInterval, startBeat, stopBeat } from "./beat.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
-import { type LearnState, loadLearn, saveLearn } from "./learn.js";
+import { LearnView } from "./LearnView.js";
+import { type LearnState, loadLearn } from "./learn.js";
 import { Mascot } from "./Mascot.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
@@ -86,10 +84,10 @@ function evidence(target: Target): string {
   return `${errors} first try ${errors === 1 ? "error" : "errors"} in your last ${attempts} attempts`;
 }
 
-const BEAT_KEY = "peckless.beat.v1";
+const _BEAT_KEY = "peckless.beat.v1";
 const PACE_KEY = "peckless.pace.v1";
 
-function loadFlag(key: string): boolean {
+function _loadFlag(key: string): boolean {
   try {
     return window.localStorage.getItem(key) === "on";
   } catch {
@@ -97,7 +95,7 @@ function loadFlag(key: string): boolean {
   }
 }
 
-function loadPace(): number | null {
+function _loadPace(): number | null {
   try {
     const stored = Number(window.localStorage.getItem(PACE_KEY));
     return stored > 0 ? stored : null;
@@ -123,13 +121,6 @@ export function PracticeView() {
   const [guide, setGuide] = useState(loadGuide);
   const [learn, setLearn] = useState<LearnState>(loadLearn);
   const [placing, setPlacing] = useState(false);
-  const [beat, setBeat] = useState(() => loadFlag(BEAT_KEY));
-  const beatRef = useRef(beat);
-  beatRef.current = beat;
-  // Read through a ref when a run finishes, so saving the placement result
-  // never rebuilds the controller under a finished run.
-  const learnRef = useRef(learn);
-  learnRef.current = learn;
 
   // The profile lives in a ref so that learning from a finished session
   // never rebuilds the text that is on screen.
@@ -148,6 +139,13 @@ export function PracticeView() {
     setLearn(loadLearn());
     if (phase === "ready") setRound(Date.now());
   }, [vault.revision, phase]);
+
+  // While a run is in progress the page steps back: only the text stays loud.
+  useEffect(() => {
+    if (mode === "learn") return;
+    if (phase === "running") document.documentElement.dataset.typing = "true";
+    else delete document.documentElement.dataset.typing;
+  }, [phase, mode]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -188,6 +186,8 @@ export function PracticeView() {
   }, []);
 
   useEffect(() => {
+    // Learn has its own screen and its own typing surface.
+    if (mode === "learn") return;
     const input = inputRef.current;
     const text = textRef.current;
     const caret = caretRef.current;
@@ -217,13 +217,9 @@ export function PracticeView() {
         },
         stopOnError: lesson !== null,
         guideOnMiss: lesson?.guide === "onMiss",
-        onStart: () => {
-          setPhase("running");
-          if (mode === "learn" && lesson && beatRef.current) startBeat(beatInterval(loadPace()));
-        },
+        onStart: () => setPhase("running"),
         onFinish: (state) => {
           const now = Date.now();
-          stopBeat();
           const summary = summarizeSession(state);
           const rhythm = rhythmOf(state);
           if (rhythm.medianMs !== null) {
@@ -244,25 +240,7 @@ export function PracticeView() {
             saved = saved && recorded.saved;
           }
           recordRun({ finishedAt: new Date(now).toISOString(), mode, summary });
-          let learnResult: LearnResult | null = null;
-          if (mode === "learn") {
-            let learnState = learnRef.current;
-            if (!lesson) {
-              learnState = { placed: placeKeys(state), checked: true };
-              setLearn(learnState);
-              saveLearn(learnState);
-            }
-            const placed = new Set(learnState.placed);
-            const focus = (lesson?.focus ?? []).map((key) =>
-              keyProgress(learned, key, now, placed),
-            );
-            learnResult = {
-              focus,
-              kinds: summarizeErrors(state),
-              placed: lesson ? null : learnState.placed.length,
-              nextPair: lesson && focus.every(isSolid) ? (PATH[lesson.unit + 1] ?? null) : null,
-            };
-          }
+          const learnResult: LearnResult | null = null;
           const next = rankTargets(learned, now)[0] ?? null;
           setResult({ mode, summary, saved, previousBest, next, learn: learnResult, rhythm });
           setPhase("done");
@@ -270,10 +248,7 @@ export function PracticeView() {
       },
     );
     controller.focus();
-    return () => {
-      stopBeat();
-      controller.destroy();
-    };
+    return () => controller.destroy();
   }, [target, mode, lesson]);
 
   /** What Enter and the main button do once a run is finished. */
@@ -287,18 +262,6 @@ export function PracticeView() {
       event.preventDefault();
       proceed();
     }
-  };
-
-  const toggleBeat = () => {
-    const next = !beat;
-    setBeat(next);
-    if (!next) stopBeat();
-    try {
-      window.localStorage.setItem(BEAT_KEY, next ? "on" : "off");
-    } catch {
-      // The beat still works for this visit.
-    }
-    inputRef.current?.focus();
   };
 
   const toggleGuide = () => {
@@ -349,15 +312,6 @@ export function PracticeView() {
           </button>
           <button
             type="button"
-            hidden={mode !== "learn"}
-            className={beat ? styles.guideOn : styles.guide}
-            aria-pressed={beat}
-            onClick={toggleBeat}
-          >
-            Beat {beat ? "on" : "off"}
-          </button>
-          <button
-            type="button"
             hidden={mode === "learn"}
             className={guide ? styles.guideOn : styles.guide}
             aria-pressed={guide}
@@ -388,7 +342,7 @@ export function PracticeView() {
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key */}
       <section
         className={styles.stage}
-        hidden={phase === "done"}
+        hidden={phase === "done" || mode === "learn"}
         onClick={() => inputRef.current?.focus()}
       >
         {mode === "drill" && (
@@ -504,7 +458,6 @@ export function PracticeView() {
         <div className={styles.viewport}>
           <div className={styles.scroller}>
             <span ref={caretRef} className={styles.caret}>
-              <Mascot className={styles.rider} />
               <span
                 className={phase === "running" ? styles.bar : `${styles.bar} ${styles.blink}`}
               />
@@ -530,7 +483,9 @@ export function PracticeView() {
         </p>
       </section>
 
-      {phase === "done" && result && (
+      {mode === "learn" && <LearnView revision={vault.revision} />}
+
+      {mode !== "learn" && phase === "done" && result && (
         <section className={styles.results} aria-live="polite">
           <div className={styles.headline}>
             <span className={styles.bigNumber}>

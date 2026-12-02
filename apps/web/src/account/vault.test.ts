@@ -45,10 +45,17 @@ describe("merging two devices", () => {
       checked: true,
     });
     expect(
-      merge("learn", { placed: ["a"], checked: false }, { placed: ["b"], checked: true }),
+      merge(
+        "learn",
+        { placed: ["a"], stars: { "0": 3, "1": 1 }, days: ["2026-12-01"], badges: ["x"] },
+        { placed: ["b"], checked: true, stars: { "1": 2 }, days: ["2026-12-02"], badges: ["y"] },
+      ),
     ).toEqual({
       placed: ["a", "b"],
       checked: true,
+      stars: { "0": 3, "1": 2 },
+      days: ["2026-12-01", "2026-12-02"],
+      badges: ["x", "y"],
     });
   });
 });

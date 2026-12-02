@@ -55,9 +55,14 @@ export interface ControllerOptions {
 }
 
 const TICK_MS = 100;
+/**
+ * How quickly the caret closes the gap to its target, in milliseconds. Each
+ * frame it covers a fixed share of the remaining distance, so its speed
+ * never jumps: it accelerates into a burst of keys and settles as you slow.
+ */
+const CARET_EASE_MS = 55;
 /** A clean streak this long fills the streak bar. */
 const FULL_STREAK = 40;
-const CALM = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 export class PracticeController {
   private state: SessionState;
@@ -77,8 +82,13 @@ export class PracticeController {
   private line = -1;
   private shift = 0;
   private streak = 0;
+  private caretX = 0;
+  private caretY = 0;
+  private targetX = 0;
+  private targetY = 0;
+  private caretFrame = 0;
+  private caretTime = 0;
   private measureFrame = 0;
-  private readonly rider: Element | null;
   private readonly resize: ResizeObserver;
   private readonly abort = new AbortController();
 
@@ -94,7 +104,6 @@ export class PracticeController {
     for (const key of elements.keyboard?.querySelectorAll<HTMLElement>("[data-key]") ?? []) {
       this.keys.set(key.dataset.key ?? "", key);
     }
-    this.rider = elements.caret.firstElementChild;
     this.renderTarget();
     this.listen();
     this.renderClock(0);
@@ -117,6 +126,7 @@ export class PracticeController {
     this.abort.abort();
     this.resize.disconnect();
     cancelAnimationFrame(this.measureFrame);
+    cancelAnimationFrame(this.caretFrame);
     window.clearInterval(this.tickHandle);
     this.activeKey?.classList.remove(this.options.classes.nextKey);
     this.activeShift?.classList.remove(this.options.classes.nextKey);
@@ -210,7 +220,6 @@ export class PracticeController {
       const clean = after.firstAttempts[before.cursor] === "correct";
       this.streak = clean ? this.streak + 1 : 0;
       this.showStreak();
-      this.react(clean);
     } else if (after.cursor < before.cursor) this.clear(after.cursor);
     if (after.cursor !== before.cursor) {
       this.moveCaret();
@@ -222,7 +231,6 @@ export class PracticeController {
       if (this.options.guideOnMiss) this.showGuide(true);
       this.streak = 0;
       this.showStreak();
-      this.react(false);
     }
 
     if (after.status === "finished") this.finish();
@@ -268,12 +276,8 @@ export class PracticeController {
     const y = this.ys[Math.min(cursor, this.spans.length - 1)] ?? 0;
     const line = this.lineHeight > 0 ? Math.round(y / this.lineHeight) : 0;
 
-    // The caret glides along a line but snaps to the start of the next one.
-    if (line !== this.line) {
-      caret.style.transitionDuration = "0ms";
-      requestAnimationFrame(() => {
-        caret.style.transitionDuration = "";
-      });
+    const newLine = line !== this.line;
+    if (newLine) {
       // Keep the active line second from the top once the typist moves down.
       const shift = Math.max(0, line - 1) * this.lineHeight;
       if (shift !== this.shift) {
@@ -282,7 +286,35 @@ export class PracticeController {
       }
       this.line = line;
     }
-    caret.style.transform = `translate(${x}px, ${y}px)`;
+    this.targetX = x;
+    this.targetY = y;
+    if (newLine || this.state.status === "idle") {
+      // A new line is a jump, not a journey across the page.
+      this.caretX = x;
+      this.caretY = y;
+      caret.style.transform = `translate(${x}px, ${y}px)`;
+      return;
+    }
+    if (this.caretFrame === 0) {
+      this.caretTime = performance.now();
+      this.caretFrame = requestAnimationFrame((now) => this.flow(now));
+    }
+  }
+
+  /** One frame of caret motion: cover a share of what is left, then repeat. */
+  private flow(now: number): void {
+    const share = 1 - Math.exp(-(now - this.caretTime) / CARET_EASE_MS);
+    this.caretTime = now;
+    this.caretX += (this.targetX - this.caretX) * share;
+    this.caretY += (this.targetY - this.caretY) * share;
+    const settled =
+      Math.abs(this.targetX - this.caretX) < 0.25 && Math.abs(this.targetY - this.caretY) < 0.25;
+    if (settled) {
+      this.caretX = this.targetX;
+      this.caretY = this.targetY;
+    }
+    this.elements.caret.style.transform = `translate(${this.caretX}px, ${this.caretY}px)`;
+    this.caretFrame = settled ? 0 : requestAnimationFrame((time) => this.flow(time));
   }
 
   private showStreak(): void {
@@ -291,26 +323,6 @@ export class PracticeController {
     if (streakBar) {
       streakBar.style.transform = `scaleX(${Math.min(1, this.streak / FULL_STREAK)})`;
     }
-  }
-
-  /** Peck hops on a clean key and shakes on a miss. Runs off the main path. */
-  private react(clean: boolean): void {
-    if (CALM || !this.rider) return;
-    this.rider.animate(
-      clean
-        ? [
-            { transform: "translate(-50%, 0)" },
-            { transform: "translate(-50%, -0.22em) rotate(-6deg)" },
-            { transform: "translate(-50%, 0)" },
-          ]
-        : [
-            { transform: "translate(-50%, 0)" },
-            { transform: "translate(-68%, 0) rotate(-12deg)" },
-            { transform: "translate(-32%, 0) rotate(12deg)" },
-            { transform: "translate(-50%, 0)" },
-          ],
-      { duration: clean ? 130 : 220, easing: "ease-out" },
-    );
   }
 
   private showGuide(visible: boolean): void {
@@ -331,6 +343,12 @@ export class PracticeController {
     const side = char === undefined ? null : shiftFor(char);
     this.activeShift = side ? this.keys.get(side === "left" ? SHIFT_LEFT : SHIFT_RIGHT) : undefined;
     this.activeShift?.classList.add(nextKey);
+    // The hands light the finger for the key, and the pinky that holds Shift.
+    const board = this.elements.keyboard;
+    if (board) {
+      board.dataset.finger = this.activeKey?.dataset.f ?? "";
+      board.dataset.shift = this.activeShift?.dataset.f ?? "";
+    }
 
     const { finger } = this.elements;
     if (!finger) return;

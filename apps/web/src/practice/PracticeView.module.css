@@ -947,3 +947,144 @@
     display: none;
   }
 }
+
+/* ==========================================================================
+   Calm typing. Lively screens live between runs; while typing, the page is
+   the text, the caret and (when asked for) the keyboard.
+   ========================================================================== */
+.viewport {
+  padding-top: 0;
+}
+
+.streak {
+  display: none;
+}
+
+.timer {
+  font-size: clamp(1.75rem, min(5vw, 6vh), 3rem);
+  color: var(--ink-soft);
+}
+
+.page::before {
+  transition: opacity 400ms ease;
+}
+
+:global(html[data-typing="true"]) .page::before {
+  opacity: 0;
+}
+
+.header,
+.why,
+.footer,
+.stage > .hint:last-child {
+  transition: opacity 240ms ease;
+}
+
+:global(html[data-typing="true"]) .header,
+:global(html[data-typing="true"]) .why,
+:global(html[data-typing="true"]) .footer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The header returns the moment the pointer moves over it or focus enters. */
+:global(html[data-typing="true"]) .header:hover,
+:global(html[data-typing="true"]) .header:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Finger colors: every key is tinted by the finger that owns it. */
+.key[data-f$="p"],
+.finger[data-f$="p"] {
+  --f: var(--f-pinky);
+}
+
+.key[data-f$="r"],
+.finger[data-f$="r"] {
+  --f: var(--f-ring);
+}
+
+.key[data-f$="m"],
+.finger[data-f$="m"] {
+  --f: var(--f-middle);
+}
+
+.key[data-f$="i"],
+.finger[data-f$="i"] {
+  --f: var(--f-index);
+}
+
+.key[data-f="th"],
+.finger[data-f="th"] {
+  --f: var(--pending);
+}
+
+.key {
+  background: color-mix(in srgb, var(--f, transparent) 14%, var(--paper-raised));
+  border-color: color-mix(in srgb, var(--f, var(--rule)) 45%, var(--rule));
+  color: var(--ink);
+}
+
+.homeKey {
+  border-color: var(--f, var(--yolk-deep));
+  border-width: 3px;
+}
+
+.nextKey {
+  background: var(--f, var(--ink));
+  border-color: var(--ink);
+  color: #1b1530;
+  box-shadow: 0 calc(var(--k) * 0.09) 0 var(--ink);
+}
+
+.hands {
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--k) * 1.6);
+  margin-top: calc(var(--k) * 0.25);
+}
+
+.hand {
+  width: calc(var(--k) * 3.6);
+  height: auto;
+  overflow: visible;
+}
+
+.palm {
+  fill: var(--paper-raised);
+  stroke: var(--rule);
+  stroke-width: 2.5;
+}
+
+.finger {
+  fill: color-mix(in srgb, var(--f) 22%, var(--paper-raised));
+  stroke: color-mix(in srgb, var(--f) 60%, var(--rule));
+  stroke-width: 2.5;
+}
+
+.keyboard[data-finger="lp"] .finger[data-f="lp"],
+.keyboard[data-finger="lr"] .finger[data-f="lr"],
+.keyboard[data-finger="lm"] .finger[data-f="lm"],
+.keyboard[data-finger="li"] .finger[data-f="li"],
+.keyboard[data-finger="ri"] .finger[data-f="ri"],
+.keyboard[data-finger="rm"] .finger[data-f="rm"],
+.keyboard[data-finger="rr"] .finger[data-f="rr"],
+.keyboard[data-finger="rp"] .finger[data-f="rp"],
+.keyboard[data-finger="th"] .finger[data-f="th"],
+.keyboard[data-shift="lp"] .finger[data-f="lp"],
+.keyboard[data-shift="rp"] .finger[data-f="rp"] {
+  fill: var(--f);
+  stroke: var(--ink);
+}
+
+/* The caret is moved frame by frame from script, so no CSS easing fights it. */
+.caret {
+  transition: none;
+}
+
+.bar {
+  width: 0.13em;
+  left: -0.065em;
+  box-shadow: 0 0 0.7em color-mix(in srgb, var(--yolk) 70%, transparent);
+}

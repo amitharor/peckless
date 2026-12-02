@@ -137,11 +137,27 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
   }
   // Settings are a choice, not evidence: the copy just changed here wins.
   if (kind === "settings") return local;
-  const a = server as { placed?: string[]; checked?: boolean };
-  const b = local as { placed?: string[]; checked?: boolean };
+  type Learn = {
+    placed?: string[];
+    checked?: boolean;
+    stars?: Record<string, number>;
+    days?: string[];
+    badges?: string[];
+  };
+  const a = server as Learn;
+  const b = local as Learn;
+  const union = (x: string[] = [], y: string[] = []) => [...new Set([...x, ...y])];
+  // Progress only ever grows: the best stars, every day and every badge.
+  const stars: Record<string, number> = { ...a.stars };
+  for (const [lesson, value] of Object.entries(b.stars ?? {})) {
+    stars[lesson] = Math.max(stars[lesson] ?? 0, value);
+  }
   return {
-    placed: [...new Set([...(a.placed ?? []), ...(b.placed ?? [])])],
+    placed: union(a.placed, b.placed),
     checked: Boolean(a.checked || b.checked),
+    stars,
+    days: union(a.days, b.days).sort().slice(-400),
+    badges: union(a.badges, b.badges),
   };
 }
 

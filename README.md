@@ -12,23 +12,23 @@ The name comes from "hunt and peck" typing, the habit it helps you leave behind.
 Early development. Every capability is labeled so the README never claims
 more than the code does.
 
-| Capability                                                      | Status       |
-| --------------------------------------------------------------- | ------------ |
-| 30 second Flow test with corrections, results and local history | Implemented  |
-| Scoring contract with replayable fixtures                       | Implemented  |
-| CI: lint, types, tests, build, bundle budget, commit convention | Implemented  |
-| Live deployment on Vercel, redeployed on every push             | Implemented  |
-| Adaptive Drill that explains its choice, on this device         | Implemented  |
-| Learn: mastery per key, placement check, stop on error          | Implemented  |
-| Learn: named mistakes and a guide that fades                    | Implemented  |
-| Learn: capitals with Shift side detection, numbers, symbols     | Implemented  |
-| Rhythm: evenness score, hesitation feedback, optional beat      | Implemented  |
-| Accounts: Google or GitHub signup, passkey sign in, guest mode  | Implemented  |
-| Automatic sync across devices with conflict safe writes         | Implemented  |
-| Live push between open devices (Neon Realtime)                  | Implemented  |
-| Data controls: complete history, export, reset, delete account  | Implemented  |
-| MCP insights for AI assistants                                  | Planned (M4) |
-| Reproducible ML experiment                                      | Planned (M5) |
+| Capability                                                              | Status       |
+| ----------------------------------------------------------------------- | ------------ |
+| 30 second Flow test with corrections, results and local history         | Implemented  |
+| Scoring contract with replayable fixtures                               | Implemented  |
+| CI: lint, types, tests, build, bundle budget, commit convention         | Implemented  |
+| Live deployment on Vercel, redeployed on every push                     | Implemented  |
+| Adaptive Drill that explains its choice, on this device                 | Implemented  |
+| Learn: a course map, guided lessons, stars, badges and a hands keyboard | Implemented  |
+| Learn: named mistakes and a guide that fades                            | Implemented  |
+| Learn: capitals with Shift side detection, numbers, symbols             | Implemented  |
+| Rhythm: evenness score, hesitation feedback, optional beat              | Implemented  |
+| Accounts: Google or GitHub signup, passkey sign in, guest mode          | Implemented  |
+| Automatic sync across devices with conflict safe writes                 | Implemented  |
+| Live push between open devices (Neon Realtime)                          | Implemented  |
+| Data controls: complete history, export, reset, delete account          | Implemented  |
+| MCP insights for AI assistants                                          | Planned (M4) |
+| Reproducible ML experiment                                              | Planned (M5) |
 
 ![Learn teaches each key as a finger and a reach, and tracks mastery per key](docs/media/learn.png)
 

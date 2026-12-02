@@ -1,0 +1,430 @@
+/* Learn: lively between lessons, silent while typing. */
+.map,
+.intro,
+.done,
+.typing {
+  --k: clamp(1.5rem, min(6vw, 5.2vh), 3.6rem);
+  align-self: start;
+  display: grid;
+  gap: clamp(0.9rem, 2.4vh, 1.75rem);
+  min-width: 0;
+}
+
+.intro,
+.done,
+.typing {
+  align-self: center;
+}
+
+.kicker {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.9rem, min(6vw, 7vh), 3.75rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.teach,
+.line {
+  margin: 0;
+  max-width: 44rem;
+  font-size: clamp(1.05rem, min(2.6vw, 2.8vh), 1.35rem);
+  line-height: 1.4;
+}
+
+.line {
+  color: var(--ink-soft);
+}
+
+.line strong {
+  color: var(--ink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.primary,
+.quiet {
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  border-radius: 99em;
+  border: 2px solid var(--ink);
+  font-size: 1.2rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--yolk);
+  color: #1b1530;
+  box-shadow: 0.25rem 0.25rem 0 var(--ink);
+}
+
+.quiet {
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.primary kbd {
+  margin-left: 0.4em;
+  padding: 0.1em 0.5em;
+  border-radius: 0.4em;
+  background: color-mix(in srgb, #1b1530 14%, transparent);
+  font: inherit;
+  font-size: 0.8em;
+}
+
+/* Course map */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: 0.4rem 0.4rem 0 var(--ink);
+}
+
+.hero > div {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: var(--size-body);
+}
+
+.tally strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.unit {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.unitTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: var(--space-1) 0 0;
+  font-size: clamp(1.3rem, 3.4vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.unitTitle span {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1.1rem;
+}
+
+.unitBlurb {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--space-1);
+}
+
+.tile,
+.tileNext,
+.tileLocked {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--rule);
+  border-radius: 1.1rem;
+  background: var(--paper-raised);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tileNext {
+  border-color: var(--ink);
+  background: var(--yolk);
+  color: #1b1530;
+  box-shadow: 0.25rem 0.25rem 0 var(--ink);
+}
+
+.tileLocked {
+  background: none;
+  color: var(--pending);
+  cursor: not-allowed;
+}
+
+.tileNumber {
+  font-size: 1rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.tileKeys {
+  font-family: var(--font-type);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tileNote {
+  font-size: 1rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.tileDue {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 99em;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.stars,
+.starsBig {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.stars svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.starsBig svg {
+  width: clamp(3rem, 12vw, 5rem);
+  height: clamp(3rem, 12vw, 5rem);
+}
+
+.star {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  opacity: 0.35;
+}
+
+.starOn {
+  fill: var(--yolk-deep);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.tileNext .starOn {
+  fill: var(--ink);
+}
+
+.badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge,
+.badgeOn {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.8rem 1rem;
+  border: 2px dashed var(--rule);
+  border-radius: 1.1rem;
+  color: var(--ink-soft);
+}
+
+.badgeOn {
+  border: 2px solid var(--ink);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.badge span,
+.badgeOn span {
+  font-size: 1rem;
+}
+
+.earned {
+  margin: 0;
+  justify-self: start;
+  padding: 0.5rem 1.1rem;
+  border: 2px solid var(--ink);
+  border-radius: 99em;
+  background: var(--yolk);
+  color: #1b1530;
+  font-size: var(--size-body);
+}
+
+.option {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  max-width: 40rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.option input {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.15rem;
+  accent-color: var(--yolk-deep);
+}
+
+.option small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Finish screen */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.figures dt {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.figures dd {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.board {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+}
+
+/* The typing screen: a line, a keyboard, nothing that moves or counts. */
+.typing {
+  cursor: text;
+}
+
+.quietHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+  font-weight: 600;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.dot,
+.dotOn {
+  width: 1.5rem;
+  height: 0.4rem;
+  border-radius: 99em;
+  background: var(--rule);
+}
+
+.dotOn {
+  background: var(--ink);
+}
+
+.lines {
+  height: calc(var(--line) * 2);
+  padding-top: 0;
+}
+
+.tip,
+.esc {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.nextUp {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: clamp(1rem, 2.6vw, 1.25rem);
+  font-weight: 700;
+}
+
+.esc kbd {
+  margin-right: 0.4em;
+  padding: 0.05em 0.45em;
+  border: 2px solid var(--rule);
+  border-radius: 0.4em;
+  font: inherit;
+  font-size: 0.85em;
+}
+
+/* These fade once typing starts; see the rule below. */
+.quietHead,
+.tip,
+.esc {
+  transition: opacity 240ms ease;
+}
+
+/* Once typing starts, everything but the line and the keyboard goes quiet. */
+:global(html[data-typing="true"]) .quietHead,
+:global(html[data-typing="true"]) .tip,
+:global(html[data-typing="true"]) .esc {
+  opacity: 0;
+}
+
+@media (max-height: 44rem) {
+  .tip,
+  .esc {
+    display: none;
+  }
+}
