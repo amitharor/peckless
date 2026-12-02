@@ -69,8 +69,22 @@ sequenceDiagram
 - Writes must come from the app's own origin.
 - Signing out removes the cached copy from the device.
 
+## Your data, your controls
+
+All of these are in the account panel.
+
+| Control                  | What it does                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep my complete history | On by default. Every finished run (Flow, Drill, Learn) is stored in the `run` table. Off keeps only the 200 most recent Flow results. |
+| Download my history      | Saves every stored run as a JSON file.                                                                                                |
+| Reset progress           | Erases progress and history on every device. The account and its passkeys stay.                                                       |
+| Delete account           | Removes the account, passkeys, progress and history. Database cascades guarantee nothing is left behind.                              |
+
+Reset and delete ask for a second confirmation and can not be undone. Runs
+finished while offline wait in a small outbox on the device and are sent
+with the next sync; sending a run twice is harmless.
+
 ## Not built yet
 
 - Live push between two devices that are open at the same time. Today the
   second device catches up when it regains focus.
-- Data controls: full history export, reset and account deletion.

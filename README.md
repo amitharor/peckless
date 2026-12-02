@@ -24,7 +24,7 @@ more than the code does.
 | Learn: Shift, numbers, symbols and rhythm training              | Planned      |
 | Accounts: Google or GitHub signup, passkey sign in, guest mode  | Implemented  |
 | Automatic sync across devices with conflict safe writes         | Implemented  |
-| Data controls: full history, reset, delete account              | Planned      |
+| Data controls: complete history, export, reset, delete account  | Implemented  |
 | MCP insights for AI assistants                                  | Planned (M4) |
 | Reproducible ML experiment                                      | Planned (M5) |
 
