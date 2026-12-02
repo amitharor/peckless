@@ -38,6 +38,7 @@ export {
   rankTargets,
   type Target,
 } from "./recommend.js";
+export { type Rhythm, rhythmOf } from "./rhythm.js";
 export {
   type AttemptRecord,
   createSession,
