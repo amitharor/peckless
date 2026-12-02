@@ -79,22 +79,60 @@ Every drill and every results screen states the evidence in counts, for
 example "7 first try errors in your last 22 attempts", and adds that it is an
 estimate. Peckless never shows a mastery percentage.
 
-## Learn mode: teaching the keys
+## Learn mode: mastery per key
 
-Drill and Flow assume you know where your fingers go. Learn teaches it.
+Learn teaches where each finger goes. It is not a fixed list of lessons:
+it works on the first key you do not own yet, for as long as that takes.
 
-- **18 lessons**, starting with the F and J bumps, then the rest of the home
-  row, the top row and the bottom row. Review lessons sit between rows.
-- Each lesson introduces two keys, one per hand where possible, and says in
-  plain words which finger presses them and where it rests.
-- Each lesson has **three steps**: meet the keys alone, mix them with keys
-  already learned, then type real words that use only known keys.
-- A step is passed at **90% first try accuracy**. There is no clock in Learn,
-  because accuracy comes before speed.
-- The finger guide is always on in Learn.
-- Lessons never ask for a key that has not been taught, which a test enforces.
-- Everything typed in Learn also feeds the evidence above, so Drill already
-  knows your weak keys when you finish the lessons.
+**The path.** Keys come in 15 pairs, one key per hand where possible. F and
+J come first because their bumps anchor both hands. After that the order
+follows usefulness (E I, A O, T N and so on), so real words arrive by the
+fourth pair instead of after a whole row.
+
+**What "solid" means.** A key is solid when all three hold:
+
+| Rule                            | Value          | Why                                 |
+| ------------------------------- | -------------- | ----------------------------------- |
+| Enough recent first tries       | 24             | A few lucky presses prove nothing   |
+| Smoothed first try error rate   | 8% or less     | Accuracy before speed               |
+| Average clean time into the key | 700 ms or less | Hunting for a key is not knowing it |
+
+A key practiced on two separate days is marked **proven**. One good sitting
+is not retention.
+
+**Review happens on its own.** Evidence fades with the 14 day half life
+above. When a solid key has not been typed for long enough, it stops being
+solid and Learn returns to it. There is no separate review schedule to
+maintain.
+
+**Placement check.** A typist who already knows some keys can type one
+short text (about 34 words, every key at least four times). Keys typed with
+almost no misses and a median gap of 450 ms or less are skipped. Skipped
+keys still need a little fresh evidence and return if you start missing them.
+
+**Stop on error.** In Learn a wrong key is scored as a first try miss, but
+the cursor waits for the right key. Typing on past a mistake rehearses the
+wrong motion.
+
+**Named mistakes.** Each miss is sorted by which key was hit instead:
+ran ahead, stuck on the last key, wrong hand, wrong row, neighbor key,
+spacing, or lost your place. The results name the most common kind and its
+fix. This is a best guess from the key pressed.
+
+**Fading guide.** The keyboard guide is fully visible until a key has 12
+tries. After that it hides, and reappears only while a missed key is waiting
+to be corrected. Help shows up when it is needed and never becomes a crutch.
+
+**First contact.** A new key starts with three short reach groups, then
+moves straight to words. Before the fourth pair there are too few real words,
+so those early rounds use short letter groups.
+
+### What Learn can not do
+
+- It can not see which finger pressed a key. No keyboard reports that. The
+  placement check and "solid" measure accuracy and fluency only.
+- It does not teach Shift, numbers or symbols yet.
+- It does not train rhythm yet.
 
 ## The finger guide
 

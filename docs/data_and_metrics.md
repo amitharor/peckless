@@ -84,3 +84,10 @@ always be traced to the rules and the text that produced it.
 - Timer precision differs by browser and privacy settings. Measuring and
   recording it per session is planned for M1.
 - Caps Lock, dead keys and the number pad have no fixtures yet.
+
+## Stop on error sessions
+
+Learn runs its sessions with `stopOnError`. The first key pressed at a
+position is still the scored first attempt. A wrong key does not advance the
+cursor and further wrong keys at that position are not scored again. This
+adds a session option and changes no existing rule, so `scorer_1` stands.
