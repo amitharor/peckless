@@ -1,7 +1,7 @@
 # Peckless
 
-**Stop pecking, start flowing.** Peckless is an adaptive touch typing coach
-that will explain what you should practice next and why.
+**Stop pecking, start flowing.** Peckless teaches touch typing and adapts as
+you learn: it watches where you slip, drills exactly that, and tells you why.
 
 The name comes from "hunt and peck" typing, the habit it helps you leave behind.
 
@@ -22,6 +22,8 @@ more than the code does.
 | Explainable adaptive Drill                                      | Planned (M3) |
 | MCP insights for AI assistants                                  | Planned (M4) |
 | Reproducible ML experiment                                      | Planned (M5) |
+
+![A drill built from real mistakes, with its reason and the finger guide](docs/media/drill.png)
 
 ![Results after a test](docs/media/results.png)
 
@@ -74,7 +76,7 @@ pnpm check      # lint, typecheck, test, build
 
 ```text
 apps/web          React app and the practice screen
-packages/core     scoring reducer, metrics and seed corpus
+packages/core     scoring, skill evidence, drill builder and word list
 docs              contracts, decisions and captures
 scripts           CI helpers
 ```
