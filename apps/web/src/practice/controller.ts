@@ -1,17 +1,25 @@
-import { createSession, reduceSession, type SessionEvent, type SessionState } from "@peckless/core";
+import {
+  createSession,
+  fingerFor,
+  reduceSession,
+  type SessionEvent,
+  type SessionState,
+} from "@peckless/core";
 
 /**
  * The imperative typing controller.
  *
  * React renders the practice screen once; this class then owns the hot path.
- * A keystroke runs the pure reducer, changes one character's class and moves
- * the caret. It never touches React state, storage or the network.
+ * A keystroke runs the pure reducer, changes one character's class, moves
+ * the caret and points the finger guide at the next key. It never touches
+ * React state, storage or the network.
  */
 
 export interface ControllerClasses {
   readonly correct: string;
   readonly incorrect: string;
   readonly fixed: string;
+  readonly nextKey: string;
 }
 
 export interface ControllerElements {
@@ -19,11 +27,14 @@ export interface ControllerElements {
   readonly text: HTMLElement;
   readonly caret: HTMLElement;
   readonly timer: HTMLElement;
+  readonly keyboard: HTMLElement | null;
+  readonly finger: HTMLElement | null;
 }
 
 export interface ControllerOptions {
   readonly target: string;
-  readonly durationMs: number;
+  /** Length of a timed test, or null to type the whole text. */
+  readonly durationMs: number | null;
   readonly classes: ControllerClasses;
   readonly onStart: () => void;
   readonly onFinish: (state: SessionState) => void;
@@ -34,6 +45,8 @@ const TICK_MS = 100;
 export class PracticeController {
   private state: SessionState;
   private readonly spans: HTMLSpanElement[] = [];
+  private readonly keys = new Map<string, HTMLElement>();
+  private activeKey: HTMLElement | undefined;
   private tickHandle: number | undefined;
   private lineHeight = 0;
   private readonly abort = new AbortController();
@@ -43,15 +56,20 @@ export class PracticeController {
     private readonly options: ControllerOptions,
   ) {
     this.state = createSession({ target: options.target, durationMs: options.durationMs });
+    for (const key of elements.keyboard?.querySelectorAll<HTMLElement>("[data-key]") ?? []) {
+      this.keys.set(key.dataset.key ?? "", key);
+    }
     this.renderTarget();
     this.listen();
-    this.renderTimer(options.durationMs);
+    this.renderClock(0);
     this.moveCaret();
+    this.pointGuide();
   }
 
   destroy(): void {
     this.abort.abort();
     window.clearInterval(this.tickHandle);
+    this.activeKey?.classList.remove(this.options.classes.nextKey);
   }
 
   focus(): void {
@@ -121,7 +139,10 @@ export class PracticeController {
 
     if (after.cursor > before.cursor) this.paint(before.cursor);
     else if (after.cursor < before.cursor) this.clear(after.cursor);
-    if (after.cursor !== before.cursor) this.moveCaret();
+    if (after.cursor !== before.cursor) {
+      this.moveCaret();
+      this.pointGuide();
+    }
 
     if (after.status === "finished") this.finish();
   }
@@ -129,13 +150,14 @@ export class PracticeController {
   private tick(): void {
     const now = performance.now();
     this.apply({ type: "tick", at: now });
-    if (this.state.status !== "running" || this.state.startedAt === null) return;
-    this.renderTimer(this.options.durationMs - (now - this.state.startedAt));
+    if (this.state.status === "running" && this.state.startedAt !== null) {
+      this.renderClock(now - this.state.startedAt);
+    }
   }
 
   private finish(): void {
     window.clearInterval(this.tickHandle);
-    this.renderTimer(0);
+    if (this.options.durationMs !== null) this.renderClock(this.options.durationMs);
     this.options.onFinish(this.state);
   }
 
@@ -174,8 +196,28 @@ export class PracticeController {
     }
   }
 
-  private renderTimer(remainingMs: number): void {
-    const seconds = Math.max(0, Math.ceil(remainingMs / 1000));
+  /** Highlights the next key and names the finger that should press it. */
+  private pointGuide(): void {
+    const { nextKey } = this.options.classes;
+    this.activeKey?.classList.remove(nextKey);
+    const char = this.state.target[this.state.cursor];
+    this.activeKey = char === undefined ? undefined : this.keys.get(char.toLowerCase());
+    this.activeKey?.classList.add(nextKey);
+
+    const { finger } = this.elements;
+    if (!finger) return;
+    const name = char === undefined ? null : fingerFor(char);
+    const label = char === " " ? "space" : char;
+    finger.textContent = name && label ? `${label} with your ${name}` : "";
+  }
+
+  /** Timed tests count down; whole text drills count up. */
+  private renderClock(elapsedMs: number): void {
+    const { durationMs } = this.options;
+    const seconds =
+      durationMs === null
+        ? Math.floor(elapsedMs / 1000)
+        : Math.max(0, Math.ceil((durationMs - elapsedMs) / 1000));
     const label = String(seconds);
     if (this.elements.timer.textContent !== label) this.elements.timer.textContent = label;
   }
