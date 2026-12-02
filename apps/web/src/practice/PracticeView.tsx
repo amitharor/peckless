@@ -155,6 +155,8 @@ export function PracticeView() {
   const timerRef = useRef<HTMLOutputElement>(null);
   const keyboardRef = useRef<HTMLDivElement>(null);
   const fingerRef = useRef<HTMLSpanElement>(null);
+  const streakRef = useRef<HTMLSpanElement>(null);
+  const streakBarRef = useRef<HTMLSpanElement>(null);
 
   const plan = useMemo(() => {
     const profile = profileRef.current;
@@ -193,7 +195,16 @@ export function PracticeView() {
     if (!input || !text || !caret || !timer) return;
 
     const controller = new PracticeController(
-      { input, text, caret, timer, keyboard: keyboardRef.current, finger: fingerRef.current },
+      {
+        input,
+        text,
+        caret,
+        timer,
+        keyboard: keyboardRef.current,
+        finger: fingerRef.current,
+        streak: streakRef.current,
+        streakBar: streakBarRef.current,
+      },
       {
         target,
         durationMs: mode === "flow" ? FLOW_MS : null,
@@ -311,33 +322,7 @@ export function PracticeView() {
       <header className={styles.header}>
         <Mascot className={phase === "done" ? `${styles.mascot} ${styles.hop}` : styles.mascot} />
         <span className={styles.wordmark}>peckless</span>
-        <span className={styles.tagline}>stop pecking, start flowing</span>
-        <AccountPanel onClose={() => inputRef.current?.focus()} />
-      </header>
-
-      {/* The input stays mounted and empty; the controller turns edits into events. */}
-      <input
-        ref={inputRef}
-        className={styles.input}
-        type="text"
-        aria-label="Typing input"
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        data-gramm="false"
-        data-1p-ignore="true"
-        onKeyDown={onKeyDown}
-      />
-
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the text only moves focus to the real input */}
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key */}
-      <section
-        className={styles.stage}
-        hidden={phase === "done"}
-        onClick={() => inputRef.current?.focus()}
-      >
-        <div className={styles.modes}>
+        <nav className={styles.modes} aria-label="Practice mode">
           <button
             type="button"
             className={mode === "flow" ? styles.modeOn : styles.mode}
@@ -380,8 +365,32 @@ export function PracticeView() {
           >
             Finger guide {guide ? "on" : "off"}
           </button>
-        </div>
+        </nav>
+        <AccountPanel onClose={() => inputRef.current?.focus()} />
+      </header>
 
+      {/* The input stays mounted and empty; the controller turns edits into events. */}
+      <input
+        ref={inputRef}
+        className={styles.input}
+        type="text"
+        aria-label="Typing input"
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        data-gramm="false"
+        data-1p-ignore="true"
+        onKeyDown={onKeyDown}
+      />
+
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the text only moves focus to the real input */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key */}
+      <section
+        className={styles.stage}
+        hidden={phase === "done"}
+        onClick={() => inputRef.current?.focus()}
+      >
         {mode === "drill" && (
           <div className={styles.why}>
             {plan?.focus ? (
@@ -448,39 +457,58 @@ export function PracticeView() {
                 </p>
               ))
             )}
-            <ol className={styles.steps} aria-label="Path through the keys">
-              {PATH.map((pair, index) => (
-                <li
-                  key={pair}
-                  className={
-                    index < lesson.unit
-                      ? styles.stepDone
-                      : index === lesson.unit
-                        ? styles.stepNow
-                        : styles.step
-                  }
-                >
-                  {pair === "LR" ? "Shift" : [...pair].map((key) => key.toUpperCase()).join(" ")}
-                </li>
-              ))}
-            </ol>
-            <p className={styles.note}>
-              {solidCount} of {PATH_KEYS.length} skills solid. A key is solid after enough clean,
-              unhesitating first tries, and comes back for review when that evidence gets old.
-            </p>
+            <div className={styles.progress}>
+              <div
+                className={styles.track}
+                role="img"
+                aria-label={`Step ${Math.min(lesson.unit + 1, PATH.length)} of ${PATH.length}`}
+              >
+                {PATH.map((pair, index) => (
+                  <span
+                    key={pair}
+                    title={pair === "LR" ? "Shift" : [...pair].map(keyName).join(" and ")}
+                    className={
+                      index < lesson.unit
+                        ? styles.segDone
+                        : index === lesson.unit
+                          ? styles.segNow
+                          : styles.seg
+                    }
+                  />
+                ))}
+              </div>
+              <span className={styles.count}>
+                {solidCount} of {PATH_KEYS.length} solid
+              </span>
+            </div>
           </div>
         )}
 
-        <div className={styles.meter} hidden={mode === "learn"}>
-          <output ref={timerRef} className={styles.timer} aria-label="Seconds" />
-          <span className={styles.meterLabel}>{mode === "flow" ? "seconds left" : "seconds"}</span>
+        <div className={styles.topline}>
+          <div className={styles.meter} hidden={mode === "learn"}>
+            <output ref={timerRef} className={styles.timer} aria-label="Seconds" />
+            <span className={styles.meterLabel}>
+              {mode === "flow" ? "seconds left" : "seconds"}
+            </span>
+          </div>
+          <div className={styles.streak} aria-hidden="true">
+            <span ref={streakRef} className={styles.streakCount}>
+              0
+            </span>
+            <span className={styles.streakLabel}>clean in a row</span>
+            <span className={styles.streakTrack}>
+              <span ref={streakBarRef} className={styles.streakBar} />
+            </span>
+          </div>
         </div>
         <div className={styles.viewport}>
           <div className={styles.scroller}>
-            <span
-              ref={caretRef}
-              className={phase === "running" ? styles.caret : `${styles.caret} ${styles.blink}`}
-            />
+            <span ref={caretRef} className={styles.caret}>
+              <Mascot className={styles.rider} />
+              <span
+                className={phase === "running" ? styles.bar : `${styles.bar} ${styles.blink}`}
+              />
+            </span>
             <div ref={textRef} className={styles.text} />
           </div>
         </div>

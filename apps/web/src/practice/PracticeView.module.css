@@ -563,3 +563,387 @@
 .guideOn[hidden] {
   display: none;
 }
+
+/* ==========================================================================
+   Layout: fluid at every size. Everything below scales from a small phone
+   to a wide monitor with clamp(), and from short to tall windows with vh,
+   so the typing line is always the largest thing on screen.
+   ========================================================================== */
+.page {
+  --size-type: clamp(1.35rem, min(3.3vw, 5vh), 2.6rem);
+  --k: clamp(1.45rem, min(5.4vw, 5.8vh), 3.1rem);
+  position: relative;
+  width: min(78rem, 100%);
+  max-width: none;
+  padding: clamp(0.75rem, 2vh, 1.5rem) clamp(1rem, 4vw, 2.5rem) clamp(0.75rem, 2vh, 2rem);
+  gap: clamp(0.75rem, 2.5vh, 2.25rem);
+  isolation: isolate;
+}
+
+/* One big yolk sun, the single loud shape on the page. */
+.page::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: -22vmin;
+  right: -14vmin;
+  width: 62vmin;
+  height: 62vmin;
+  border-radius: 50%;
+  background: var(--yolk);
+}
+
+.header {
+  flex-wrap: wrap;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+}
+
+.mascot {
+  width: clamp(2.4rem, 6vw, 3.5rem);
+  height: clamp(2.4rem, 6vw, 3.5rem);
+}
+
+.wordmark {
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+}
+
+.tagline {
+  display: none;
+}
+
+/* The mode switch is one chunky control with a hard printed shadow. */
+.modes {
+  margin-inline: auto;
+  padding: 0.3rem;
+  gap: 0.2rem;
+  flex-wrap: nowrap;
+  border: 2px solid var(--ink);
+  border-radius: 99em;
+  background: var(--paper-raised);
+  box-shadow: 0.25rem 0.25rem 0 var(--ink);
+}
+
+.mode,
+.modeOn,
+.guide,
+.guideOn {
+  min-height: 2.6rem;
+  padding: 0 clamp(0.8rem, 2.4vw, 1.4rem);
+  border: 0;
+  border-radius: 99em;
+  font-size: clamp(1rem, 2.3vw, 1.2rem);
+  white-space: nowrap;
+}
+
+.guide,
+.guideOn {
+  margin-left: 0;
+  font-size: 1rem;
+}
+
+.guideOn {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.stage {
+  gap: clamp(0.6rem, 2.2vh, 1.5rem);
+  min-width: 0;
+}
+
+.topline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.timer {
+  font-size: clamp(2.75rem, min(10vw, 13vh), 7rem);
+}
+
+.streak {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.streakCount {
+  font-size: clamp(1.8rem, min(6vw, 8vh), 3.75rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.streakLabel {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.streakTrack {
+  align-self: center;
+  width: clamp(4rem, 14vw, 10rem);
+  height: 0.75rem;
+  border-radius: 99em;
+  border: 2px solid var(--ink);
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.streakBar {
+  display: block;
+  height: 100%;
+  background: var(--yolk-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 140ms linear;
+}
+
+/* Headroom above the first line, where Peck rides. */
+.viewport {
+  box-sizing: content-box;
+  padding-top: calc(var(--size-type) * 0.85);
+  contain: layout paint;
+}
+
+/* The caret is a carrier: it holds the bar and the bird, and only ever
+   moves by transform, so gliding costs the browser almost nothing. */
+.caret {
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  background: none;
+  border-radius: 0;
+  transition: transform 95ms linear;
+}
+
+.bar {
+  position: absolute;
+  top: 0.2em;
+  left: -0.07em;
+  width: 0.14em;
+  height: 1.2em;
+  border-radius: 1em;
+  background: var(--yolk-deep);
+  box-shadow: 0 0 0.5em color-mix(in srgb, var(--yolk) 80%, transparent);
+}
+
+.rider {
+  position: absolute;
+  bottom: -0.25em;
+  left: 0;
+  width: 0.95em;
+  height: 0.95em;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+}
+
+/* The lesson card: what to do, in one glance, without pushing the text away. */
+.lesson {
+  gap: clamp(0.4rem, 1.2vh, 0.9rem);
+  padding: clamp(0.8rem, 2vh, 1.4rem) clamp(0.9rem, 2.5vw, 1.5rem);
+  border-color: var(--ink);
+  box-shadow: 0.35rem 0.35rem 0 var(--ink);
+}
+
+.lesson .mode {
+  border: 2px solid var(--rule);
+  min-height: 2.4rem;
+  font-size: 1rem;
+}
+
+.teach {
+  max-width: none;
+  font-size: clamp(1rem, min(2.4vw, 2.6vh), 1.25rem);
+  line-height: 1.35;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.track {
+  flex: 1;
+  display: flex;
+  gap: clamp(2px, 0.4vw, 5px);
+}
+
+.seg,
+.segDone,
+.segNow {
+  flex: 1;
+  height: 0.7rem;
+  border-radius: 99em;
+  background: var(--rule);
+}
+
+.segDone {
+  background: var(--ink);
+}
+
+.segNow {
+  background: var(--yolk-deep);
+  transform: scaleY(1.6);
+}
+
+.count {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+  font-weight: 700;
+}
+
+/* The guide keyboard is sized by one variable and stays centered. */
+.keyboard {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: calc(var(--k) * 0.12);
+}
+
+.keyRow {
+  gap: calc(var(--k) * 0.12);
+}
+
+.key {
+  width: var(--k);
+  height: var(--k);
+  border-radius: calc(var(--k) * 0.22);
+  font-size: calc(var(--k) * 0.42);
+}
+
+.shiftKey {
+  width: calc(var(--k) * 1.35);
+  font-size: calc(var(--k) * 0.3);
+}
+
+.spaceKey {
+  width: calc(var(--k) * 5.5);
+  font-size: calc(var(--k) * 0.3);
+}
+
+.nextKey {
+  box-shadow: 0 calc(var(--k) * 0.09) 0 var(--yolk-deep);
+}
+
+.hint {
+  font-size: clamp(0.95rem, 2.3vw, 1.125rem);
+}
+
+/* Results: tiles that reflow instead of one long row. */
+.results {
+  width: 100%;
+  gap: clamp(0.9rem, 2.5vh, 1.5rem);
+}
+
+.bigNumber {
+  font-size: clamp(3.5rem, min(18vw, 20vh), 9rem);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.stats > div {
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  background: var(--paper-raised);
+}
+
+.next {
+  width: 100%;
+  border-color: var(--ink);
+  box-shadow: 0.35rem 0.35rem 0 var(--yolk-deep);
+}
+
+/* Narrow screens: the logo and account share a row, modes get their own. */
+@media (max-width: 44rem) {
+  .modes {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
+  .header > :last-child {
+    margin-left: auto;
+  }
+
+  .mode,
+  .modeOn {
+    flex: 1;
+  }
+}
+
+/* A phone has its own keyboard on screen; the guide would only take room. */
+@media (pointer: coarse) and (max-width: 44rem) {
+  .keyboard {
+    display: none;
+  }
+}
+
+/* Short windows: drop what is not needed to type. */
+@media (max-height: 46rem) {
+  .footer {
+    display: none;
+  }
+
+  .teach + .teach {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .streakBar,
+  .scroller {
+    transition: none;
+  }
+}
+
+/* Fit the whole practice screen in the window, whatever its height. */
+.page {
+  --size-type: clamp(1.25rem, min(3.3vw, 4vh), 2.6rem);
+  --k: clamp(1.3rem, min(5.4vw, 3.8vh), 3.1rem);
+}
+
+/* These change on every key; containing them keeps that work tiny. */
+.streak,
+.hint {
+  contain: layout style;
+}
+
+.streakCount {
+  display: inline-block;
+  min-width: 2.4ch;
+  text-align: right;
+}
+
+@media (max-height: 62rem) {
+  .footer {
+    display: none;
+  }
+
+  .page:focus-within .stage > .hint:last-child {
+    display: none;
+  }
+}
+
+@media (max-height: 45rem) {
+  .teach,
+  .streakLabel {
+    display: none;
+  }
+}
