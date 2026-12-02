@@ -1,0 +1,111 @@
+.trigger {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 99em;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trigger:hover {
+  color: var(--ink);
+  background: var(--paper-raised);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.figures > div {
+  padding: 0.7rem 0.9rem;
+  border: 2px solid var(--rule);
+  border-radius: 1rem;
+}
+
+.figures dt {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 7rem;
+  padding: 0.6rem;
+  border: 2px solid var(--rule);
+  border-radius: 1rem;
+}
+
+.bar,
+.barDim {
+  flex: 1;
+  min-width: 3px;
+  border-radius: 99em 99em 0 0;
+  background: var(--yolk-deep);
+}
+
+.barDim {
+  background: var(--pending);
+}
+
+.runs {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.runs li {
+  display: grid;
+  grid-template-columns: 6rem 4rem 1fr;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.runs time {
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 2px solid var(--edge);
+  border-radius: 99em;
+  justify-self: start;
+}
+
+.choiceOn,
+.choiceOff {
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 99em;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choiceOn {
+  background: var(--yolk);
+  color: #1b1530;
+}

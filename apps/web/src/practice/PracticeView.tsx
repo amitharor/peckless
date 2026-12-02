@@ -32,6 +32,7 @@ import {
 } from "react";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
+import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
@@ -320,6 +321,7 @@ export function PracticeView() {
             Finger guide {guide ? "on" : "off"}
           </button>
         </nav>
+        <HeaderMenu onClose={() => inputRef.current?.focus()} />
         <AccountPanel onClose={() => inputRef.current?.focus()} />
       </header>
 
