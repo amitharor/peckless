@@ -26,3 +26,61 @@ export function fingerFor(char: string): string | null {
   }
   return null;
 }
+
+/** The home row key that the finger for `char` rests on. */
+export function homeKeyFor(char: string): string | null {
+  const finger = fingerFor(char);
+  if (!finger || finger === "thumb") return null;
+  return [...HOME_KEYS].find((home) => fingerFor(home) === finger) ?? null;
+}
+
+const KEY_NAMES: Readonly<Record<string, string>> = {
+  ",": "comma",
+  ".": "period",
+  ";": "semicolon",
+  "/": "slash",
+  " ": "space",
+};
+
+/** How a key is named in teaching text. */
+export function keyName(char: string): string {
+  return KEY_NAMES[char] ?? char.toUpperCase();
+}
+
+/** Row and staggered column of a key, or null if it is not on the three rows. */
+export function keyPosition(char: string): { row: number; column: number } | null {
+  const key = char.toLowerCase();
+  const stagger = [0, 0.25, 0.75];
+  for (let row = 0; row < KEYBOARD_ROWS.length; row++) {
+    const index = KEYBOARD_ROWS[row]?.indexOf(key) ?? -1;
+    if (index >= 0) return { row, column: index + (stagger[row] ?? 0) };
+  }
+  return null;
+}
+
+/** The same finger's key on the other hand, in the same row. */
+export function mirrorKey(char: string): string | null {
+  const key = char.toLowerCase();
+  for (const row of KEYBOARD_ROWS) {
+    const index = row.indexOf(key);
+    if (index >= 0) return row[row.length - 1 - index] ?? null;
+  }
+  return null;
+}
+
+/** One sentence on which finger presses a key and how it gets there. */
+export function teachKey(char: string): string {
+  const finger = fingerFor(char);
+  const home = homeKeyFor(char);
+  const name = keyName(char);
+  if (!finger || !home) return name;
+  if (home === char) {
+    const bump = char === "f" || char === "j" ? " Feel for the small bump on it." : "";
+    return `${name} is a home key: your ${finger} rests on it.${bump}`;
+  }
+  const row = keyPosition(char)?.row ?? 1;
+  const inward = "tgbyhn".includes(char);
+  const vertical = row === 0 ? "up" : row === 2 ? "down" : "";
+  const direction = [vertical, inward ? "inward" : ""].filter(Boolean).join(" and ");
+  return `${name}: ${finger}. Reach ${direction} from ${keyName(home)}, then come straight back.`;
+}

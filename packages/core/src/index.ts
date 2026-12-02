@@ -1,14 +1,26 @@
 export { CORPUS_VERSION, createRandom, generateWords, WORDS } from "./corpus.js";
-export { fingerFor, HOME_KEYS, KEYBOARD_ROWS } from "./layout.js";
+export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
 export {
-  buildLessonStep,
-  knownKeys,
-  LESSONS,
-  type Lesson,
-  PASS_ACCURACY,
-  STEP_NAMES,
-  STEPS_PER_LESSON,
-} from "./lessons.js";
+  fingerFor,
+  HOME_KEYS,
+  homeKeyFor,
+  KEYBOARD_ROWS,
+  keyName,
+  teachKey,
+} from "./layout.js";
+export {
+  ALL_KEYS,
+  buildPlacement,
+  type KeyProgress,
+  type KeyStatus,
+  keyProgress,
+  type LearnPlan,
+  PATH,
+  placeKeys,
+  planLesson,
+  SOLID_ATTEMPTS,
+  SOLID_ERROR_RATE,
+} from "./mastery.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
   buildDrill,

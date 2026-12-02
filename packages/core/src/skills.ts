@@ -30,6 +30,8 @@ export interface SkillStat {
   readonly cleanMs: number | null;
   /** Wall clock time (epoch ms) of the last update. */
   readonly lastAt: number;
+  /** How many separate days this key or pair has been practiced on. */
+  readonly days?: number;
 }
 
 export interface SkillProfile {
@@ -90,7 +92,9 @@ function record(
       : previous === null
         ? transitionMs
         : previous + TIMING_WEIGHT * (transitionMs - previous);
-  table[id] = { successes, failures, cleanMs, lastAt: nowMs };
+  const sameDay = before && Math.floor(before.lastAt / DAY_MS) === Math.floor(nowMs / DAY_MS);
+  const days = (before?.days ?? (before ? 1 : 0)) + (sameDay ? 0 : 1);
+  table[id] = { successes, failures, cleanMs, lastAt: nowMs, days };
 }
 
 /**

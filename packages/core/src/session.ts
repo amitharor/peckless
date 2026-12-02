@@ -33,6 +33,8 @@ export interface SessionState {
   readonly target: string;
   /** Length of a timed test in milliseconds, or null for a text length test. */
   readonly durationMs: number | null;
+  /** When true a wrong key is scored but the cursor waits for the right one. */
+  readonly stopOnError: boolean;
   readonly status: SessionStatus;
   readonly finishReason: FinishReason | null;
   /** Index of the next target character to type. */
@@ -60,6 +62,7 @@ export type SessionEvent =
 export interface SessionOptions {
   readonly target: string;
   readonly durationMs?: number | null;
+  readonly stopOnError?: boolean;
 }
 
 export function createSession(options: SessionOptions): SessionState {
@@ -73,6 +76,7 @@ export function createSession(options: SessionOptions): SessionState {
   return {
     target: options.target,
     durationMs,
+    stopOnError: options.stopOnError ?? false,
     status: "idle",
     finishReason: null,
     cursor: 0,
@@ -113,9 +117,6 @@ function insert(state: SessionState, char: string, at: number): SessionState {
   const expected = state.target[position];
   if (expected === undefined) return state;
 
-  const typed = state.typed.slice();
-  typed[position] = char;
-
   let firstAttempts = state.firstAttempts;
   let attempts = state.attempts;
   if (state.firstAttempts[position] === null) {
@@ -125,6 +126,21 @@ function insert(state: SessionState, char: string, at: number): SessionState {
     attempts = [...state.attempts, { position, expected, actual: char, atMs: at - startedAt }];
   }
 
+  // Stop on error: the miss is on the record, but the wrong motion is not
+  // allowed to carry the typist forward.
+  if (state.stopOnError && char !== expected) {
+    return {
+      ...state,
+      status: "running",
+      firstAttempts,
+      attempts,
+      startedAt,
+      insertCount: state.insertCount + 1,
+    };
+  }
+
+  const typed = state.typed.slice();
+  typed[position] = char;
   const cursor = position + 1;
   const reachedEnd = cursor >= state.target.length;
   return {
