@@ -10,9 +10,11 @@ evidence it must produce.
 | 2   | Bootstrap the repo and pin the toolchain                                    | Done                      |
 | 3   | Implement the pure session reducer with error and correction fixtures       | Done                      |
 | 4   | Connect the minimal practice view                                           | Done, input trace pending |
-| 5   | Publish a static preview from CI                                            | To do                     |
+| 5   | Publish a live preview (Vercel, on every push to main)                      | Done                      |
 | 6   | Harden input: reconcile `beforeinput` with `input`, measure timer precision | To do                     |
 | 7   | Measure and record input latency                                            | To do                     |
+| 8   | Adaptive Drill with stated reasons (pulled forward from M3)                 | Done                      |
+| 9   | Learn: mastery per key, placement, stop on error (pulled forward from M6)   | Done                      |
 
 ## 1. Scoring contract
 

@@ -17,9 +17,12 @@ more than the code does.
 | 30 second Flow test with corrections, results and local history | Implemented  |
 | Scoring contract with replayable fixtures                       | Implemented  |
 | CI: lint, types, tests, build, bundle budget, commit convention | Implemented  |
-| Live deployment                                                 | Planned (M0) |
-| Accounts and reliable sync                                      | Planned (M2) |
-| Explainable adaptive Drill                                      | Planned (M3) |
+| Live deployment on Vercel, redeployed on every push             | Implemented  |
+| Adaptive Drill that explains its choice, on this device         | Implemented  |
+| Learn: mastery per key, placement check, stop on error          | Implemented  |
+| Learn: named mistakes and a guide that fades                    | Implemented  |
+| Learn: Shift, numbers, symbols and rhythm training              | Planned      |
+| Accounts and automatic sync across devices                      | Planned (M2) |
 | MCP insights for AI assistants                                  | Planned (M4) |
 | Reproducible ML experiment                                      | Planned (M5) |
 
