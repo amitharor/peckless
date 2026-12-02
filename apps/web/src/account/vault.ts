@@ -6,8 +6,8 @@
  * the server after every change and refreshed whenever the app comes back
  * into view, so every device shows the same progress without a sync button.
  */
-export type Kind = "skills" | "history" | "learn";
-const KINDS: ReadonlyArray<Kind> = ["skills", "history", "learn"];
+export type Kind = "skills" | "history" | "learn" | "settings";
+const KINDS: ReadonlyArray<Kind> = ["skills", "history", "learn", "settings"];
 
 export interface Account {
   readonly id: string;
@@ -35,7 +35,7 @@ export interface VaultState {
 }
 
 /** Data written by releases that stored everything on the device. */
-const LEGACY: Readonly<Record<Kind, string>> = {
+const LEGACY: Readonly<Partial<Record<Kind, string>>> = {
   skills: "peckless.skills.v1",
   history: "peckless.history.v1",
   learn: "peckless.learn.v2",
@@ -48,6 +48,8 @@ const listeners = new Set<() => void>();
 let state: VaultState = { account: null, status: "guest", revision: 0, ready: false };
 let lastPull = 0;
 let pushing = false;
+/** Set when a change arrives during a push, so nothing waits for the next one. */
+let pushAgain = false;
 
 function update(patch: Partial<VaultState>): void {
   state = { ...state, ...patch };
@@ -133,6 +135,8 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
       .sort((x, y) => y.finishedAt.localeCompare(x.finishedAt))
       .slice(0, MAX_HISTORY);
   }
+  // Settings are a choice, not evidence: the copy just changed here wins.
+  if (kind === "settings") return local;
   const a = server as { placed?: string[]; checked?: boolean };
   const b = local as { placed?: string[]; checked?: boolean };
   return {
@@ -141,12 +145,103 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
   };
 }
 
+export interface Settings {
+  /** Keep every finished run on the server, not only recent Flow results. */
+  readonly keepAll: boolean;
+}
+
+export function settings(): Settings {
+  return { keepAll: read<Partial<Settings>>("settings")?.keepAll !== false };
+}
+
+export interface Run {
+  readonly finishedAt: string;
+  readonly mode: string;
+  readonly summary: unknown;
+}
+
+const outboxKey = (userId: string) => `peckless.outbox.${userId}`;
+
+/** Adds a finished run to the complete history; it is sent with the next sync. */
+export function recordRun(run: Run): void {
+  if (!state.account || !settings().keepAll) return;
+  const key = outboxKey(state.account.id);
+  try {
+    const waiting = readStored<Run[]>(key) ?? [];
+    window.localStorage.setItem(key, JSON.stringify([...waiting, run].slice(-200)));
+  } catch {
+    // Without storage the run is simply not kept.
+  }
+  void push();
+}
+
+async function sendRuns(userId: string): Promise<void> {
+  const key = outboxKey(userId);
+  const waiting = readStored<Run[]>(key) ?? [];
+  if (waiting.length === 0) return;
+  const batch = waiting.slice(0, 50);
+  const response = await fetch("/api/runs", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ runs: batch }),
+  });
+  if (!response.ok) throw new Error("runs not sent");
+  const left = (readStored<Run[]>(key) ?? []).slice(batch.length);
+  window.localStorage.setItem(key, JSON.stringify(left));
+}
+
+/** Every run kept for this account, oldest first. */
+export async function fetchRuns(): Promise<Run[]> {
+  const response = await fetch("/api/runs");
+  if (!response.ok) throw new Error("history unavailable");
+  return ((await response.json()) as { runs: Run[] }).runs;
+}
+
+function forgetDevice(userId: string): void {
+  for (const key of [...KINDS.map((kind) => cacheKey(userId, kind)), outboxKey(userId)]) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Nothing to clean up.
+    }
+  }
+}
+
+/** Erases progress and history everywhere; the account and passkeys stay. */
+export async function resetProgress(): Promise<boolean> {
+  if (!state.account) return false;
+  const response = await fetch("/api/data", { method: "DELETE" });
+  if (!response.ok) return false;
+  const kept = docs.get("settings");
+  forgetDevice(state.account.id);
+  docs.clear();
+  if (kept) docs.set("settings", kept);
+  cache("settings");
+  update({ revision: state.revision + 1 });
+  return true;
+}
+
+/** Deletes the account and everything stored for it. */
+export async function deleteAccount(): Promise<boolean> {
+  if (!state.account) return false;
+  const response = await fetch("/api/account", { method: "DELETE" });
+  if (!response.ok) return false;
+  signedOut();
+  return true;
+}
+
 async function push(): Promise<void> {
-  if (pushing || !state.account) return;
+  if (!state.account) return;
+  if (pushing) {
+    pushAgain = true;
+    return;
+  }
   pushing = true;
+  pushAgain = false;
   update({ status: "syncing" });
   let failed = false;
   try {
+    await sendRuns(state.account.id);
     for (const kind of KINDS) {
       for (let attempt = 0; attempt < 4; attempt++) {
         const doc = docs.get(kind);
@@ -185,6 +280,7 @@ async function push(): Promise<void> {
     failed = true;
   }
   pushing = false;
+  if (pushAgain && !failed) return push();
   if (state.account) update({ status: failed ? "offline" : "synced" });
 }
 
@@ -225,15 +321,7 @@ export async function pull(force = false): Promise<void> {
 }
 
 function signedOut(): void {
-  if (state.account) {
-    for (const kind of KINDS) {
-      try {
-        window.localStorage.removeItem(cacheKey(state.account.id, kind));
-      } catch {
-        // Nothing to clean up.
-      }
-    }
-  }
+  if (state.account) forgetDevice(state.account.id);
   docs.clear();
   update({ account: null, status: "guest", revision: state.revision + 1 });
 }
@@ -244,7 +332,8 @@ function signedIn(account: Account): void {
     const guest = docs.get(kind);
     // Practice done before signing in, in this visit or in an older
     // release, is kept: it is merged into the account on the first pull.
-    const carried = guest?.data ?? readStored<unknown>(LEGACY[kind]);
+    const legacy = LEGACY[kind];
+    const carried = guest?.data ?? (legacy ? readStored<unknown>(legacy) : null);
     if (cached) {
       docs.set(
         kind,
@@ -254,7 +343,7 @@ function signedIn(account: Account): void {
       docs.set(kind, { data: carried, version: 0, dirty: true });
     }
     try {
-      window.localStorage.removeItem(LEGACY[kind]);
+      if (legacy) window.localStorage.removeItem(legacy);
     } catch {
       // Left in place; it is ignored from now on.
     }

@@ -30,7 +30,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { AccountPanel } from "../account/AccountPanel.js";
-import { getState, subscribe } from "../account/vault.js";
+import { getState, recordRun, subscribe } from "../account/vault.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
@@ -192,6 +192,7 @@ export function PracticeView() {
             setHistory(recorded.history);
             saved = saved && recorded.saved;
           }
+          recordRun({ finishedAt: new Date(now).toISOString(), mode, summary });
           let learnResult: LearnResult | null = null;
           if (mode === "learn") {
             let learnState = learnRef.current;

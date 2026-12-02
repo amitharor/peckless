@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import styles from "./Account.module.css";
-import { getState, refreshSession, subscribe } from "./vault.js";
+import {
+  deleteAccount,
+  fetchRuns,
+  getState,
+  refreshSession,
+  resetProgress,
+  settings,
+  subscribe,
+  write,
+} from "./vault.js";
 
 interface Passkey {
   readonly id: string;
@@ -119,6 +128,34 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
       return result;
     });
 
+  const [confirming, setConfirming] = useState<"reset" | "delete" | null>(null);
+  const keepAll = settings().keepAll;
+
+  const download = () =>
+    run(async () => {
+      const runs = await fetchRuns();
+      const file = new Blob(
+        [JSON.stringify({ exportedAt: new Date().toISOString(), runs }, null, 2)],
+        {
+          type: "application/json",
+        },
+      );
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = "peckless_history.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      return undefined;
+    });
+
+  const confirm = () =>
+    run(async () => {
+      const done = confirming === "delete" ? await deleteAccount() : await resetProgress();
+      setConfirming(null);
+      if (confirming === "delete" && done) setPasskeys(null);
+      return done ? undefined : { error: { message: "That did not work. Nothing was removed." } };
+    });
+
   const noProvider = providers !== null && !providers.google && !providers.github;
 
   return (
@@ -179,6 +216,71 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
               <button type="button" className={styles.primary} disabled={busy} onClick={addPasskey}>
                 Add a passkey for this device
               </button>
+
+              <h3 className={styles.subtitle}>Your data</h3>
+              <label className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={keepAll}
+                  onChange={(event) => write("settings", { keepAll: event.target.checked })}
+                />
+                <span>
+                  Keep my complete history
+                  <small>
+                    {keepAll
+                      ? "Every finished run is kept until you reset."
+                      : "Only your 200 most recent Flow results are kept."}
+                  </small>
+                </span>
+              </label>
+              <div className={styles.row}>
+                <button type="button" className={styles.quiet} disabled={busy} onClick={download}>
+                  Download my history
+                </button>
+                <button
+                  type="button"
+                  className={styles.quiet}
+                  disabled={busy}
+                  onClick={() => setConfirming("reset")}
+                >
+                  Reset progress
+                </button>
+                <button
+                  type="button"
+                  className={styles.danger}
+                  disabled={busy}
+                  onClick={() => setConfirming("delete")}
+                >
+                  Delete account
+                </button>
+              </div>
+              {confirming && (
+                <div className={styles.confirm} role="alertdialog" aria-label="Please confirm">
+                  <p>
+                    {confirming === "reset"
+                      ? "This erases your progress and history on every device. Your account and passkeys stay. It can not be undone."
+                      : "This deletes your account, passkeys, progress and history for good. It can not be undone."}
+                  </p>
+                  <div className={styles.row}>
+                    <button
+                      type="button"
+                      className={styles.danger}
+                      disabled={busy}
+                      onClick={confirm}
+                    >
+                      {confirming === "reset" ? "Yes, reset everything" : "Yes, delete my account"}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.quiet}
+                      onClick={() => setConfirming(null)}
+                    >
+                      Keep it
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <button type="button" className={styles.quiet} disabled={busy} onClick={signOut}>
                 Sign out
               </button>

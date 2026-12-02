@@ -148,3 +148,56 @@
   color: var(--error);
   font-weight: 700;
 }
+
+.panel {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.check {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  font-size: var(--size-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.check input {
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.15rem;
+  accent-color: var(--yolk-deep);
+}
+
+.check small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.danger {
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border-radius: 99em;
+  border: 2px solid var(--error);
+  background: none;
+  color: var(--error);
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 2px solid var(--error);
+  border-radius: 0.9rem;
+}
+
+.confirm p {
+  margin: 0;
+  font-weight: 600;
+}
