@@ -1,0 +1,79 @@
+/*
+ * Peckless design tokens: "ink and yolk".
+ * Warm paper, deep ink and one loud yolk accent. Errors never rely on
+ * color alone: they also get an underline (see PracticeView.module.css).
+ */
+:root {
+  --paper: #fbf3e4;
+  --paper-raised: #fffaf0;
+  --ink: #1b1530;
+  --ink-soft: #5b5470;
+  --pending: #a2978c;
+  --yolk: #ffb81c;
+  --yolk-deep: #e89a00;
+  --beak: #ff6b4a;
+  --error: #c81e3a;
+  --fixed: #1b7a58;
+  --rule: #e6dac4;
+
+  --font-ui: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-type: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  --size-type: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+  --size-body: 1.125rem;
+  --size-label: 1rem;
+  --size-stat: clamp(3.5rem, 2rem + 6vw, 7rem);
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+
+  --radius: 1.25rem;
+  --focus-ring: 0 0 0 4px var(--yolk);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15111f;
+    --paper-raised: #1f1a2e;
+    --ink: #f6eedd;
+    --ink-soft: #b9b0c9;
+    --pending: #6f6880;
+    --error: #ff7083;
+    --fixed: #5fd3a6;
+    --rule: #2c2540;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--size-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
