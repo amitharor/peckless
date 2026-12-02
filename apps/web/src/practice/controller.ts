@@ -36,6 +36,9 @@ export interface ControllerElements {
   readonly timer: HTMLElement;
   readonly keyboard: HTMLElement | null;
   readonly finger: HTMLElement | null;
+  /** The clean streak counter and its bar; both optional. */
+  readonly streak?: HTMLElement | null;
+  readonly streakBar?: HTMLElement | null;
 }
 
 export interface ControllerOptions {
@@ -52,6 +55,9 @@ export interface ControllerOptions {
 }
 
 const TICK_MS = 100;
+/** A clean streak this long fills the streak bar. */
+const FULL_STREAK = 40;
+const CALM = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 export class PracticeController {
   private state: SessionState;
@@ -63,6 +69,17 @@ export class PracticeController {
   private shiftSide: ShiftSide | undefined;
   private tickHandle: number | undefined;
   private lineHeight = 0;
+  // Where every character sits, measured once per layout, so a keystroke
+  // never has to ask the browser for a position.
+  private xs: number[] = [];
+  private ys: number[] = [];
+  private endX = 0;
+  private line = -1;
+  private shift = 0;
+  private streak = 0;
+  private measureFrame = 0;
+  private readonly rider: Element | null;
+  private readonly resize: ResizeObserver;
   private readonly abort = new AbortController();
 
   constructor(
@@ -77,16 +94,29 @@ export class PracticeController {
     for (const key of elements.keyboard?.querySelectorAll<HTMLElement>("[data-key]") ?? []) {
       this.keys.set(key.dataset.key ?? "", key);
     }
+    this.rider = elements.caret.firstElementChild;
     this.renderTarget();
     this.listen();
     this.renderClock(0);
-    this.moveCaret();
+    this.measure();
+    this.showStreak();
     this.pointGuide();
+    // Positions change when the window, the font or the text width changes.
+    this.resize = new ResizeObserver(() => {
+      cancelAnimationFrame(this.measureFrame);
+      this.measureFrame = requestAnimationFrame(() => this.measure());
+    });
+    this.resize.observe(elements.text);
+    void document.fonts?.ready.then(() => {
+      if (!this.abort.signal.aborted) this.measure();
+    });
     if (options.guideOnMiss) this.showGuide(false);
   }
 
   destroy(): void {
     this.abort.abort();
+    this.resize.disconnect();
+    cancelAnimationFrame(this.measureFrame);
     window.clearInterval(this.tickHandle);
     this.activeKey?.classList.remove(this.options.classes.nextKey);
     this.activeShift?.classList.remove(this.options.classes.nextKey);
@@ -105,7 +135,17 @@ export class PracticeController {
       fragment.append(span);
     }
     this.elements.text.replaceChildren(fragment);
+  }
+
+  /** Reads every character position in one pass. */
+  private measure(): void {
     this.lineHeight = Number.parseFloat(getComputedStyle(this.elements.text).lineHeight) || 0;
+    this.xs = this.spans.map((span) => span.offsetLeft);
+    this.ys = this.spans.map((span) => span.offsetTop);
+    const last = this.spans[this.spans.length - 1];
+    this.endX = last ? last.offsetLeft + last.offsetWidth : 0;
+    this.line = -1;
+    this.moveCaret();
   }
 
   private listen(): void {
@@ -165,8 +205,13 @@ export class PracticeController {
       this.tickHandle = window.setInterval(() => this.tick(), TICK_MS);
     }
 
-    if (after.cursor > before.cursor) this.paint(before.cursor);
-    else if (after.cursor < before.cursor) this.clear(after.cursor);
+    if (after.cursor > before.cursor) {
+      this.paint(before.cursor);
+      const clean = after.firstAttempts[before.cursor] === "correct";
+      this.streak = clean ? this.streak + 1 : 0;
+      this.showStreak();
+      this.react(clean);
+    } else if (after.cursor < before.cursor) this.clear(after.cursor);
     if (after.cursor !== before.cursor) {
       this.moveCaret();
       this.pointGuide();
@@ -175,6 +220,9 @@ export class PracticeController {
       // Stop on error: mark the key that is still wanted and bring help back.
       this.spans[after.cursor]?.classList.add(this.options.classes.miss);
       if (this.options.guideOnMiss) this.showGuide(true);
+      this.streak = 0;
+      this.showStreak();
+      this.react(false);
     }
 
     if (after.status === "finished") this.finish();
@@ -214,19 +262,55 @@ export class PracticeController {
 
   private moveCaret(): void {
     const { caret, text } = this.elements;
-    const span = this.spans[this.state.cursor] ?? this.spans[this.spans.length - 1];
-    if (!span) return;
-    const atEnd = this.state.cursor >= this.spans.length;
-    const x = span.offsetLeft + (atEnd ? span.offsetWidth : 0);
-    const y = span.offsetTop;
-    caret.style.transform = `translate(${x}px, ${y}px)`;
+    const cursor = this.state.cursor;
+    const atEnd = cursor >= this.spans.length;
+    const x = atEnd ? this.endX : (this.xs[cursor] ?? 0);
+    const y = this.ys[Math.min(cursor, this.spans.length - 1)] ?? 0;
+    const line = this.lineHeight > 0 ? Math.round(y / this.lineHeight) : 0;
 
-    // Keep the active line second from the top once the typist moves down.
-    if (this.lineHeight > 0) {
-      const line = Math.round(y / this.lineHeight);
+    // The caret glides along a line but snaps to the start of the next one.
+    if (line !== this.line) {
+      caret.style.transitionDuration = "0ms";
+      requestAnimationFrame(() => {
+        caret.style.transitionDuration = "";
+      });
+      // Keep the active line second from the top once the typist moves down.
       const shift = Math.max(0, line - 1) * this.lineHeight;
-      text.parentElement?.style.setProperty("--scroll", `${-shift}px`);
+      if (shift !== this.shift) {
+        this.shift = shift;
+        text.parentElement?.style.setProperty("--scroll", `${-shift}px`);
+      }
+      this.line = line;
     }
+    caret.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
+  private showStreak(): void {
+    const { streak, streakBar } = this.elements;
+    if (streak) streak.textContent = String(this.streak);
+    if (streakBar) {
+      streakBar.style.transform = `scaleX(${Math.min(1, this.streak / FULL_STREAK)})`;
+    }
+  }
+
+  /** Peck hops on a clean key and shakes on a miss. Runs off the main path. */
+  private react(clean: boolean): void {
+    if (CALM || !this.rider) return;
+    this.rider.animate(
+      clean
+        ? [
+            { transform: "translate(-50%, 0)" },
+            { transform: "translate(-50%, -0.22em) rotate(-6deg)" },
+            { transform: "translate(-50%, 0)" },
+          ]
+        : [
+            { transform: "translate(-50%, 0)" },
+            { transform: "translate(-68%, 0) rotate(-12deg)" },
+            { transform: "translate(-32%, 0) rotate(12deg)" },
+            { transform: "translate(-50%, 0)" },
+          ],
+      { duration: clean ? 130 : 220, easing: "ease-out" },
+    );
   }
 
   private showGuide(visible: boolean): void {
