@@ -22,7 +22,9 @@ more than the code does.
 | Learn: mastery per key, placement check, stop on error          | Implemented  |
 | Learn: named mistakes and a guide that fades                    | Implemented  |
 | Learn: Shift, numbers, symbols and rhythm training              | Planned      |
-| Accounts and automatic sync across devices                      | Planned (M2) |
+| Accounts: Google or GitHub signup, passkey sign in, guest mode  | Implemented  |
+| Automatic sync across devices with conflict safe writes         | Implemented  |
+| Data controls: full history, reset, delete account              | Planned      |
 | MCP insights for AI assistants                                  | Planned (M4) |
 | Reproducible ML experiment                                      | Planned (M5) |
 

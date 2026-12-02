@@ -1,0 +1,76 @@
+# Accounts and sync
+
+Peckless works fully without an account. Signing in adds one thing: your
+progress is saved and stays the same on every device.
+
+## Guests
+
+A guest's progress lives in memory. It is gone when the tab closes, and the
+results screen says so. Practice done as a guest is carried into the account
+if you sign in during the same visit.
+
+## Signing in
+
+| Step               | Method           | Why                                         |
+| ------------------ | ---------------- | ------------------------------------------- |
+| Create the account | Google or GitHub | Proves who you are and recovers the account |
+| Every day after    | Passkey          | One touch, nothing to remember or leak      |
+
+There are no passwords. A passkey is bound to the site's domain, so the
+social sign in is what keeps an account reachable if the domain changes.
+
+Sign in is [Better Auth](https://better-auth.com) running in the project's
+own API, with its passkey plugin. See `api/_lib/auth.ts`.
+
+## Where data lives
+
+| Data                      | Kind      | Shape               |
+| ------------------------- | --------- | ------------------- |
+| Evidence per key and pair | `skills`  | The skill profile   |
+| Recent Flow results       | `history` | Up to 200 summaries |
+| Keys skipped by placement | `learn`   | A list of keys      |
+
+Each is one JSON document per typist in the `user_data` table in Postgres
+(Neon). Raw keystrokes are never sent.
+
+## How sync works
+
+```mermaid
+sequenceDiagram
+  participant A as Device A
+  participant S as API and Postgres
+  participant B as Device B
+  A->>S: PUT skills (based on version 4)
+  S-->>A: version 5
+  B->>S: PUT skills (based on version 4)
+  S-->>B: 409 stale, here is version 5
+  B->>B: merge version 5 with local changes
+  B->>S: PUT skills (based on version 5)
+  S-->>B: version 6
+  Note over A: comes back into view
+  A->>S: GET data
+  S-->>A: version 6
+```
+
+- **No sync button.** A change is sent the moment a run ends. A device
+  refreshes whenever it comes back into view or back online.
+- **No silent overwrites.** Every write names the version it was based on.
+  A stale write is refused with the current copy, merged, and sent again.
+- **Merging.** Skills keep the most recently practiced copy of each key and
+  pair. History is joined without duplicates. If two devices practice the
+  same key at the same moment, the later round wins for that key.
+- **Offline.** Changes are kept on the device and sent when it reconnects.
+- **Typing never waits.** Sync runs after a run ends, never during one.
+
+## Security notes
+
+- Data routes require a session and only ever read or write the signed in
+  typist's rows.
+- Writes must come from the app's own origin.
+- Signing out removes the cached copy from the device.
+
+## Not built yet
+
+- Live push between two devices that are open at the same time. Today the
+  second device catches up when it regains focus.
+- Data controls: full history export, reset and account deletion.
