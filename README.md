@@ -21,7 +21,8 @@ more than the code does.
 | Adaptive Drill that explains its choice, on this device         | Implemented  |
 | Learn: mastery per key, placement check, stop on error          | Implemented  |
 | Learn: named mistakes and a guide that fades                    | Implemented  |
-| Learn: Shift, numbers, symbols and rhythm training              | Planned      |
+| Learn: capitals with Shift side detection, numbers, symbols     | Implemented  |
+| Learn: rhythm training                                          | Planned      |
 | Accounts: Google or GitHub signup, passkey sign in, guest mode  | Implemented  |
 | Automatic sync across devices with conflict safe writes         | Implemented  |
 | Data controls: complete history, export, reset, delete account  | Implemented  |

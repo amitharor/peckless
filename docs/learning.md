@@ -127,11 +127,24 @@ to be corrected. Help shows up when it is needed and never becomes a crutch.
 moves straight to words. Before the fourth pair there are too few real words,
 so those early rounds use short letter groups.
 
+**Capitals, numbers and symbols.** After the 15 letter pairs the path goes
+on: both Shift keys, the number row from the index fingers outward, then the
+remaining symbol keys. That is 24 steps and 48 skills in total.
+
+- Shift is a skill of its own, one per side. The rule taught is that Shift
+  is held by the hand that is not typing the key.
+- A physical keyboard reports which Shift was pressed. Peckless uses that:
+  the right letter with the wrong Shift counts against that Shift skill and
+  is named in the results as "Same hand Shift". This is the one piece of
+  finger technique a browser can actually observe.
+- Characters such as `!` and `?` are practiced as their key plus the correct
+  Shift, mixed into number and symbol rounds once Shift is known.
+- Capitals keep appearing in small amounts in later rounds.
+
 ### What Learn can not do
 
 - It can not see which finger pressed a key. No keyboard reports that. The
   placement check and "solid" measure accuracy and fluency only.
-- It does not teach Shift, numbers or symbols yet.
 - It does not train rhythm yet.
 
 ## The finger guide
