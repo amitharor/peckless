@@ -23,6 +23,8 @@ more than the code does.
 | MCP insights for AI assistants                                  | Planned (M4) |
 | Reproducible ML experiment                                      | Planned (M5) |
 
+![Lesson 1 teaches the home position, with the finger guide](docs/media/learn.png)
+
 ![A drill built from real mistakes, with its reason and the finger guide](docs/media/drill.png)
 
 ![Results after a test](docs/media/results.png)

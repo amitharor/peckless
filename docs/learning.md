@@ -79,6 +79,23 @@ Every drill and every results screen states the evidence in counts, for
 example "7 first try errors in your last 22 attempts", and adds that it is an
 estimate. Peckless never shows a mastery percentage.
 
+## Learn mode: teaching the keys
+
+Drill and Flow assume you know where your fingers go. Learn teaches it.
+
+- **18 lessons**, starting with the F and J bumps, then the rest of the home
+  row, the top row and the bottom row. Review lessons sit between rows.
+- Each lesson introduces two keys, one per hand where possible, and says in
+  plain words which finger presses them and where it rests.
+- Each lesson has **three steps**: meet the keys alone, mix them with keys
+  already learned, then type real words that use only known keys.
+- A step is passed at **90% first try accuracy**. There is no clock in Learn,
+  because accuracy comes before speed.
+- The finger guide is always on in Learn.
+- Lessons never ask for a key that has not been taught, which a test enforces.
+- Everything typed in Learn also feeds the evidence above, so Drill already
+  knows your weak keys when you finish the lessons.
+
 ## The finger guide
 
 The optional guide highlights the next key and names the recommended finger.
