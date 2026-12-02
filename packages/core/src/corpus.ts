@@ -3,9 +3,9 @@
  * Corpus version changes whenever this list changes, so old sessions can
  * always say which text they were scored against.
  */
-export const CORPUS_VERSION = "words_en_seed_1";
+export const CORPUS_VERSION = "words_en_seed_2";
 
-export const SEED_WORDS: ReadonlyArray<string> = [
+const SEED_WORDS: ReadonlyArray<string> = [
   "about",
   "above",
   "after",
@@ -269,7 +269,109 @@ export const SEED_WORDS: ReadonlyArray<string> = [
   "you",
   "young",
   "your",
+  // Added for coverage of rarer letters and pairs (q, z, x, j, k, v, b, p).
+  "quick",
+  "quiet",
+  "quite",
+  "quote",
+  "queen",
+  "quest",
+  "quit",
+  "equal",
+  "square",
+  "require",
+  "request",
+  "unique",
+  "liquid",
+  "quarter",
+  "question",
+  "frequent",
+  "zero",
+  "zone",
+  "size",
+  "prize",
+  "lazy",
+  "dozen",
+  "freeze",
+  "amaze",
+  "box",
+  "six",
+  "fix",
+  "mix",
+  "next",
+  "extra",
+  "exact",
+  "index",
+  "relax",
+  "taxi",
+  "job",
+  "jump",
+  "join",
+  "joke",
+  "just",
+  "major",
+  "enjoy",
+  "object",
+  "subject",
+  "project",
+  "jacket",
+  "key",
+  "keep",
+  "kind",
+  "know",
+  "king",
+  "kick",
+  "lake",
+  "make",
+  "take",
+  "week",
+  "work",
+  "back",
+  "black",
+  "knock",
+  "think",
+  "voice",
+  "view",
+  "visit",
+  "very",
+  "every",
+  "give",
+  "live",
+  "love",
+  "move",
+  "over",
+  "five",
+  "river",
+  "value",
+  "seven",
+  "even",
+  "never",
+  "brave",
+  "above",
+  "bring",
+  "brown",
+  "break",
+  "bright",
+  "number",
+  "brother",
+  "library",
+  "copy",
+  "happy",
+  "apple",
+  "paper",
+  "people",
+  "simple",
+  "example",
+  "jazz",
+  "fuzzy",
+  "puzzle",
+  "maximum",
+  "explain",
+  "expect",
 ];
+
+/** The corpus without repeats, in a stable order. */
+export const WORDS: ReadonlyArray<string> = [...new Set(SEED_WORDS)];
 
 /** Small seeded generator (mulberry32) so a test text can be reproduced. */
 export function createRandom(seed: number): () => number {
@@ -289,7 +391,7 @@ export function generateWords(wordCount: number, seed: number): string {
   const words: string[] = [];
   let previous = "";
   while (words.length < wordCount) {
-    const word = SEED_WORDS[Math.floor(random() * SEED_WORDS.length)];
+    const word = WORDS[Math.floor(random() * WORDS.length)];
     if (word === undefined || word === previous) continue;
     words.push(word);
     previous = word;
