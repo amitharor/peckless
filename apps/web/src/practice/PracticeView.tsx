@@ -20,7 +20,17 @@ import {
   type Target,
   teachKey,
 } from "@peckless/core";
-import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { AccountPanel } from "../account/AccountPanel.js";
+import { getState, subscribe } from "../account/vault.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
@@ -98,6 +108,19 @@ export function PracticeView() {
   const profileRef = useRef<SkillProfile | null>(null);
   profileRef.current ??= loadProfile();
 
+  // Data can arrive from the account at any time: after sign in, or from
+  // another device. It is taken up between runs, never during one.
+  const vault = useSyncExternalStore(subscribe, getState);
+  const seenRevision = useRef(vault.revision);
+  useEffect(() => {
+    if (vault.revision === seenRevision.current || phase === "running") return;
+    seenRevision.current = vault.revision;
+    profileRef.current = loadProfile();
+    setHistory(loadHistory());
+    setLearn(loadLearn());
+    if (phase === "ready") setRound(Date.now());
+  }, [vault.revision, phase]);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
@@ -159,7 +182,7 @@ export function PracticeView() {
         onFinish: (state) => {
           const now = Date.now();
           const summary = summarizeSession(state);
-          const learned = applySession(profileRef.current ?? loadProfile(), state, now);
+          const learned = applySession(loadProfile(), state, now);
           profileRef.current = learned;
           let saved = saveProfile(learned);
           let previousBest: number | null = null;
@@ -233,6 +256,7 @@ export function PracticeView() {
         <Mascot className={phase === "done" ? `${styles.mascot} ${styles.hop}` : styles.mascot} />
         <span className={styles.wordmark}>peckless</span>
         <span className={styles.tagline}>stop pecking, start flowing</span>
+        <AccountPanel onClose={() => inputRef.current?.focus()} />
       </header>
 
       {/* The input stays mounted and empty; the controller turns edits into events. */}
@@ -527,7 +551,9 @@ export function PracticeView() {
             </p>
           )}
           <p className={styles.note}>
-            {result.saved ? "Saved on this device." : "Could not save on this device."}
+            {result.saved
+              ? "Saved to your account."
+              : "Not saved. Sign in to keep your progress and sync it across devices."}
           </p>
           {result.mode !== "learn" && (
             <button

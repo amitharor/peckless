@@ -1,3 +1,5 @@
+import { read, write } from "../account/vault.js";
+
 /**
  * What Learn keeps besides the skill profile: which keys the placement
  * check let the typist skip. Position in the path is never stored; it is
@@ -9,26 +11,16 @@ export interface LearnState {
   readonly checked: boolean;
 }
 
-const STORAGE_KEY = "peckless.learn.v2";
 const START: LearnState = { placed: [], checked: false };
 
 export function loadLearn(): LearnState {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<LearnState>) : null;
-    if (parsed && Array.isArray(parsed.placed)) {
-      return { placed: parsed.placed.map(String), checked: parsed.checked === true };
-    }
-  } catch {
-    // Unreadable storage means starting without placement.
+  const stored = read<Partial<LearnState>>("learn");
+  if (stored && Array.isArray(stored.placed)) {
+    return { placed: stored.placed.map(String), checked: stored.checked === true };
   }
   return START;
 }
 
 export function saveLearn(state: LearnState): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // Learn still works for this visit.
-  }
+  write("learn", state);
 }

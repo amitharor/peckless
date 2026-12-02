@@ -1,9 +1,7 @@
 import { CORPUS_VERSION, SCORER_VERSION, type SessionSummary } from "@peckless/core";
+import { read, write } from "../account/vault.js";
 
-/**
- * Local history for the first release. This is a convenience list in
- * localStorage; the IndexedDB outbox and cloud sync replace it in M2.
- */
+/** Recent Flow results. Where they are kept is the vault's business. */
 
 export interface HistoryEntry {
   readonly finishedAt: string;
@@ -17,20 +15,14 @@ export interface HistoryEntry {
   readonly corpusVersion: string;
 }
 
-const STORAGE_KEY = "peckless.history.v1";
 const MAX_ENTRIES = 200;
 
 export function loadHistory(): HistoryEntry[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? (parsed as HistoryEntry[]) : [];
-  } catch {
-    return [];
-  }
+  const stored = read<unknown>("history");
+  return Array.isArray(stored) ? (stored as HistoryEntry[]) : [];
 }
 
-/** Returns the new history and whether it was actually saved on this device. */
+/** Returns the new history and whether it will outlive this tab. */
 export function recordSession(
   summary: SessionSummary,
   durationMs: number,
@@ -47,12 +39,7 @@ export function recordSession(
     corpusVersion: CORPUS_VERSION,
   };
   const history = [entry, ...loadHistory()].slice(0, MAX_ENTRIES);
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-    return { history, saved: true };
-  } catch {
-    return { history, saved: false };
-  }
+  return { history, saved: write("history", history) };
 }
 
 /** Best comparable speed for one test length, or null when there is none. */
