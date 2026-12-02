@@ -1,5 +1,5 @@
 import { createRandom, WORDS } from "./corpus.js";
-import { homeKeyFor, keyName, SHIFT_LEFT, SHIFT_RIGHT } from "./layout.js";
+import { keyName, SHIFT_LEFT, SHIFT_RIGHT } from "./layout.js";
 import { composeText, PATH } from "./mastery.js";
 
 /**
@@ -34,7 +34,14 @@ export const UNITS: ReadonlyArray<Unit> = [
   { title: "Symbols", blurb: "The last keys under your right pinky.", lessons: range(21, 23) },
 ];
 
-export type ScreenKind = "meet" | "together" | "words" | "checkpoint";
+export type ScreenKind =
+  | "find"
+  | "meet"
+  | "together"
+  | "combos"
+  | "words"
+  | "review"
+  | "checkpoint";
 
 export interface Screen {
   readonly kind: ScreenKind;
@@ -50,35 +57,41 @@ export function lessonTitle(index: number): string {
   return [...pair].map(keyName).join(" and ");
 }
 
-/** The screens of one lesson, in order. */
+const isShiftKey = (key: string) => key === SHIFT_LEFT || key === SHIFT_RIGHT;
+
+/**
+ * The screens of one lesson, in order. A lesson is many small steps: find
+ * each new key once, drill it alone, then build up through pairs, short
+ * groups, words and a review to a checkpoint typed from memory.
+ */
 export function lessonScreens(index: number): ReadonlyArray<Screen> {
   const pair = [...(PATH[index] ?? "")];
-  const meets: Screen[] = pair.map((key) => ({
-    kind: "meet",
-    title: `Meet ${keyName(key)}`,
-    tip: "Slowly. Look at the screen, not your hands.",
-    focus: [key],
-  }));
+  const first: Screen[] = pair.flatMap((key) => {
+    const meet: Screen = {
+      kind: "meet",
+      title: `Just ${keyName(key)}`,
+      tip: "Slowly. Eyes on the screen, not on your hands.",
+      focus: [key],
+    };
+    // Shift is not a character you can be asked to find on its own.
+    if (isShiftKey(key)) return [meet];
+    const find: Screen = { kind: "find", title: `Find ${keyName(key)}`, tip: "", focus: [key] };
+    return [find, meet];
+  });
+  const both = (kind: ScreenKind, title: string, tip: string): Screen => ({
+    kind,
+    title,
+    tip,
+    focus: pair,
+  });
   return [
-    ...meets,
-    {
-      kind: "together",
-      title: "Put them together",
-      tip: "Come back to the home keys after every reach.",
-      focus: pair,
-    },
-    {
-      kind: "words",
-      title: "Use them",
-      tip: "Keep a steady pace. Even beats fast.",
-      focus: pair,
-    },
-    {
-      kind: "checkpoint",
-      title: "Checkpoint",
-      tip: "The keyboard is hidden now. It comes back if you miss.",
-      focus: pair,
-    },
+    ...first,
+    both("together", "Both together", "Come back to the home keys after every reach."),
+    both("combos", "Short groups", "Let each group roll off your fingers as one motion."),
+    both("words", "Real words", "Keep a steady pace. Even beats fast."),
+    both("words", "More words", "Same pace. Do not speed up on the easy ones."),
+    both("review", "Mix in the old keys", "Old keys come back here so they stay sharp."),
+    both("checkpoint", "Checkpoint", "The keyboard is hidden. It comes back if you miss."),
   ];
 }
 
@@ -92,34 +105,53 @@ export function buildScreen(
   const pair = PATH[index] ?? "";
   const info = lessonScreens(index)[screen];
   if (!info) throw new Error(`no screen ${screen} in lesson ${index}`);
-  const random = createRandom(seed);
+  const random = createRandom(seed + screen * 7919);
   const known = PATH.slice(0, index + 1).join("");
   const key = info.focus[0] ?? "";
-  const isShift = key === SHIFT_LEFT || key === SHIFT_RIGHT;
 
-  if (info.kind === "meet" && !isShift) {
-    // The key on its own, then the reach to it from its home key.
-    const home = homeKeyFor(key) ?? key;
-    const reach = home !== key && known.includes(home);
-    const groups = reach
-      ? [
-          key,
-          key + key,
-          home + key,
-          key + home,
-          home + key + home,
-          key + key + key,
-          key + home + key,
-        ]
-      : [key, key + key, key + key + key, key, key + key, key + key + key, key + key];
-    return [...groups, key + key].join(" ");
+  if (info.kind === "find") return key;
+  if (info.kind === "meet" && !isShiftKey(key)) {
+    // The key on its own, with the space bar between presses.
+    return Array.from({ length: 10 }, () => key).join(" ");
   }
-  const count = info.kind === "checkpoint" ? 14 : info.kind === "words" ? 10 : 8;
-  const fresh = info.kind === "together" ? info.focus.filter((item) => !isShiftKey(item)) : [];
-  return composeText({ known, pair, focus: info.focus, fresh, count, random, words });
+  if (info.kind === "together" && !pair.split("").some(isShiftKey)) {
+    const [a = "", b = a] = [...pair];
+    return [a, b, a, b, a + b, b + a, a + a, b + b, a + b + a, b + a + b].join(" ");
+  }
+  const everything = info.kind === "review";
+  const count = info.kind === "checkpoint" ? 12 : info.kind === "combos" ? 8 : 9;
+  const fresh = info.kind === "combos" ? info.focus.filter((item) => !isShiftKey(item)) : [];
+  return composeText({
+    known,
+    pair,
+    focus: everything ? [...known].filter((item) => !isShiftKey(item)).slice(-6) : info.focus,
+    fresh,
+    count,
+    random,
+    words,
+  });
 }
 
-const isShiftKey = (key: string) => key === SHIFT_LEFT || key === SHIFT_RIGHT;
+/** Experience for one finished screen: showing up counts, accuracy counts more. */
+export function xpFor(stars: number): number {
+  return 100 + stars * 200;
+}
+
+export const LEVELS: ReadonlyArray<string> = ["Egg", "Hatchling", "Fledgling", "Flier", "Peckless"];
+export const XP_PER_LEVEL = 4000;
+
+/** The level a total of experience reaches, and how far into it. */
+export function levelFor(xp: number): { index: number; name: string; into: number } {
+  const index = Math.min(LEVELS.length - 1, Math.floor(xp / XP_PER_LEVEL));
+  return {
+    index,
+    name: LEVELS[index] ?? "",
+    into: index === LEVELS.length - 1 ? 1 : (xp % XP_PER_LEVEL) / XP_PER_LEVEL,
+  };
+}
+
+/** Minutes of lesson typing that fill the daily goal ring. */
+export const DAILY_GOAL_MS = 10 * 60_000;
 
 /** Stars for a finished lesson, from first try accuracy over all its screens. */
 export function starsFor(accuracy: number): 0 | 1 | 2 | 3 {

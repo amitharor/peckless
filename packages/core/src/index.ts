@@ -9,10 +9,13 @@ export {
   BADGES,
   type Badge,
   buildScreen,
+  DAILY_GOAL_MS,
   dayStreak,
   earnedBadges,
+  LEVELS,
   lessonScreens,
   lessonTitle,
+  levelFor,
   MAX_STARS,
   type Progress,
   type Screen,
@@ -20,6 +23,8 @@ export {
   starsFor,
   UNITS,
   type Unit,
+  XP_PER_LEVEL,
+  xpFor,
 } from "./course.js";
 export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
 export {

@@ -5,12 +5,14 @@ import {
   dayStreak,
   earnedBadges,
   lessonScreens,
+  levelFor,
   PATH,
   SHIFT_LEFT,
   SHIFT_RIGHT,
   shiftFor,
   starsFor,
   UNITS,
+  xpFor,
 } from "../src/index.js";
 
 describe("course", () => {
@@ -18,9 +20,22 @@ describe("course", () => {
     expect(UNITS.flatMap((unit) => unit.lessons)).toEqual(PATH.map((_, index) => index));
   });
 
-  it("gives each lesson a meet screen per key, then three more", () => {
+  it("builds a lesson out of many small steps", () => {
     const kinds = lessonScreens(1).map((screen) => screen.kind);
-    expect(kinds).toEqual(["meet", "meet", "together", "words", "checkpoint"]);
+    expect(kinds).toEqual([
+      "find",
+      "meet",
+      "find",
+      "meet",
+      "together",
+      "combos",
+      "words",
+      "words",
+      "review",
+      "checkpoint",
+    ]);
+    // Shift can not be found as a character, so it has no find screens.
+    expect(lessonScreens(15).map((screen) => screen.kind)).not.toContain("find");
   });
 
   it("never asks for a key that has not been taught", () => {
@@ -36,11 +51,18 @@ describe("course", () => {
     });
   });
 
-  it("starts a new key alone and reaches from its home key", () => {
-    expect(buildScreen(0, 0, 1)).toBe("f ff fff f ff fff ff ff");
-    const meetT = buildScreen(3, 0, 1);
-    expect(new Set(meetT.replaceAll(" ", ""))).toEqual(new Set("tf"));
+  it("starts with one key press, then that key alone", () => {
+    expect(buildScreen(0, 0, 1)).toBe("f");
+    expect(buildScreen(0, 1, 1)).toBe("f f f f f f f f f f");
+    expect(buildScreen(0, 4, 1)).toBe("f j f j fj jf ff jj fjf jfj");
     expect(buildScreen(15, 0, 1)).toMatch(/[A-Z]/);
+  });
+
+  it("levels up with experience", () => {
+    expect(xpFor(3)).toBe(700);
+    expect(levelFor(0).name).toBe("Egg");
+    expect(levelFor(4000 + 1000)).toMatchObject({ index: 1, name: "Hatchling", into: 0.25 });
+    expect(levelFor(999_999).name).toBe("Peckless");
   });
 
   it("scores stars from accuracy", () => {
