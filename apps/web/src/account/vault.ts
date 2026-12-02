@@ -143,6 +143,8 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
     stars?: Record<string, number>;
     days?: string[];
     badges?: string[];
+    xp?: number;
+    daily?: { date: string; ms: number };
   };
   const a = server as Learn;
   const b = local as Learn;
@@ -158,6 +160,10 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
     stars,
     days: union(a.days, b.days).sort().slice(-400),
     badges: union(a.badges, b.badges),
+    xp: Math.max(a.xp ?? 0, b.xp ?? 0),
+    daily: [a.daily, b.daily]
+      .filter((day): day is { date: string; ms: number } => day !== undefined)
+      .sort((x, y) => y.date.localeCompare(x.date) || y.ms - x.ms)[0] ?? { date: "", ms: 0 },
   };
 }
 

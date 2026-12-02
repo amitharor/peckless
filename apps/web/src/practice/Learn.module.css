@@ -12,8 +12,16 @@
 
 .intro,
 .done,
+.reward,
 .typing {
   align-self: center;
+}
+
+.reward {
+  display: grid;
+  gap: clamp(0.8rem, 2.2vh, 1.5rem);
+  justify-items: start;
+  min-width: 0;
 }
 
 .kicker {
@@ -430,4 +438,244 @@
   .esc {
     display: none;
   }
+}
+
+/* Lessons are typed as a strip of tiles: one key each, sliding under a fixed
+   spot, so the eyes never have to move. */
+.strip {
+  height: auto;
+  overflow: hidden;
+  padding: 0.5rem 0;
+  mask-image: linear-gradient(to right, #000 78%, transparent);
+}
+
+.strip :global(span[class*="_caret_"]) {
+  display: none;
+}
+
+.strip div[class*="_text_"] {
+  white-space: nowrap;
+  line-height: 1;
+  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.strip div[class*="_text_"] > span {
+  display: inline-grid;
+  place-items: center;
+  vertical-align: top;
+  width: 1.9em;
+  height: 2.1em;
+  margin-right: 0.22em;
+  border: 2px solid var(--rule);
+  border-radius: 0.34em;
+  background: var(--paper-raised);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    transform 120ms ease;
+}
+
+.strip div[class*="_text_"] > span[class*="_correct_"],
+.strip div[class*="_text_"] > span[class*="_fixed_"] {
+  background: color-mix(in srgb, var(--fixed) 20%, var(--paper-raised));
+  border-color: color-mix(in srgb, var(--fixed) 55%, var(--rule));
+  color: color-mix(in srgb, var(--fixed) 70%, var(--ink));
+}
+
+.strip div[class*="_text_"] > span.tileNow {
+  background: var(--yolk);
+  border-color: var(--yolk);
+  color: #1b1530;
+  transform: scale(1.08);
+}
+
+.strip div[class*="_text_"] > span[class*="_miss_"] {
+  background: color-mix(in srgb, var(--error) 22%, var(--paper-raised));
+  border-color: var(--error);
+  color: var(--error);
+  animation: shake 180ms ease;
+}
+
+@keyframes shake {
+  30% {
+    transform: translateX(-0.12em) scale(1.08);
+  }
+
+  70% {
+    transform: translateX(0.12em) scale(1.08);
+  }
+}
+
+.offstage {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.findCard {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: 0.4rem 0.4rem 0 var(--shadow);
+  justify-self: start;
+}
+
+.findCard span {
+  color: var(--ink-soft);
+  font-size: var(--size-body);
+}
+
+.findCard strong {
+  font-size: clamp(1.8rem, min(6vw, 7vh), 3.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.keycap {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.4em;
+  border-radius: 0.3em;
+  background: var(--yolk);
+  color: #1b1530;
+  font-family: var(--font-type);
+  font-size: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mute {
+  margin-left: auto;
+  min-height: 2.4rem;
+  padding: 0 1rem;
+  border: 2px solid var(--rule);
+  border-radius: 99em;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* The reward after every screen. */
+.payout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.xp {
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--yolk-deep);
+}
+
+.meters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  width: 100%;
+}
+
+.level {
+  flex: 1 1 16rem;
+  display: grid;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+}
+
+.level strong,
+.goal strong {
+  color: var(--ink);
+}
+
+.levelBar {
+  height: 0.9rem;
+  border: 2px solid var(--edge);
+  border-radius: 99em;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.levelBar span {
+  display: block;
+  height: 100%;
+  background: var(--yolk);
+  transform-origin: left;
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.goal {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  color: var(--ink-soft);
+}
+
+.goal svg {
+  width: 3.2rem;
+  height: 3.2rem;
+  transform: rotate(-90deg);
+}
+
+.ringBack,
+.ringFill {
+  fill: none;
+  stroke-width: 5;
+}
+
+.ringBack {
+  stroke: var(--rule);
+}
+
+.ringFill {
+  stroke: var(--yolk-deep);
+  stroke-linecap: round;
+}
+
+.screens {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.track {
+  display: flex;
+  gap: 4px;
+}
+
+.seg,
+.segOn {
+  flex: 1;
+  height: 0.6rem;
+  border-radius: 99em;
+  background: var(--rule);
+}
+
+.segOn {
+  background: var(--yolk-deep);
+}
+
+/* Lessons are lively: the header and the label stay while you type. */
+:global(html[data-typing="true"]) .quietHead {
+  opacity: 1;
+}
+
+.findCard .keycap,
+.teach .keycap {
+  color: #1b1530;
+  font-size: inherit;
 }

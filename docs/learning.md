@@ -82,29 +82,35 @@ estimate. Peckless never shows a mastery percentage.
 ## Learn mode: a course with a coach underneath
 
 Learn is a course you can see, built on the mastery engine described below.
+Its shape follows what works in the lesson sites people learn on: many tiny
+steps and a reward after each one.
 
-**What you see**
+**A lesson is ten screens**
 
-| Screen             | Purpose                                                           |
-| ------------------ | ----------------------------------------------------------------- |
-| Course map         | Six units and 24 lessons, with stars, locks and "review" marks    |
-| Lesson intro       | Which finger presses each new key, shown on a keyboard with hands |
-| Five short screens | Meet each key, put them together, use them, then a checkpoint     |
-| Finish             | Stars, accuracy, evenness, the most common miss and any new badge |
+| Screen                          | What you do                                         |
+| ------------------------------- | --------------------------------------------------- |
+| Find the key (once per new key) | Press it once, guided by the finger name            |
+| Just that key                   | The key alone, with the space bar between presses   |
+| Both together                   | The two new keys alternating, then in pairs         |
+| Short groups                    | Reaches from the home keys                          |
+| Real words, twice               | Words built from the keys learned so far            |
+| Mix in the old keys             | A review that keeps earlier keys sharp              |
+| Checkpoint                      | From memory: the keyboard is hidden unless you miss |
 
-- **Stars** come from first try accuracy across the whole lesson: 98% for
-  three, 94% for two, 88% for one. Under 88% the lesson is repeated.
-- **The checkpoint hides the keyboard.** It returns only while a missed key
-  is waiting, so the last screen is typed from memory.
-- **Review marks** come from the mastery engine: a finished lesson whose
-  keys are no longer solid is flagged, and offered once new lessons run out.
-- **Rewards live between lessons**: a day streak, stars and eight badges.
-- **Typing is quiet.** Once a key is pressed, everything except the line and
-  the keyboard fades. Nothing counts, moves or flashes while you type.
-- **The keyboard is color coded by finger** and two hands light the finger
-  to use, plus the pinky that holds Shift.
-- A metronome is available under Options on the course map; it is off by
-  default.
+- **Tiles, not a line.** Lesson text is a strip of tiles, one key each. The
+  next tile is lit, finished tiles turn green, and the strip slides so the
+  next key is always in the same place.
+- **A reward after every screen**: up to three stars for accuracy, experience
+  points, a level bar, a ring for today's ten minute goal, and how many of
+  the lesson's screens are done. Redo is one click.
+- **Sound**: a soft click for a right key, a low note for a wrong one and a
+  chime per star. It can be muted from the lesson screen.
+- **Stop on error**: a wrong key is counted, and the tile waits for the
+  right one.
+- **Lively in lessons, quiet elsewhere.** Flow and Drill fade everything but
+  the text while you type.
+- The course map shows six units and 24 lessons with stars, locks and
+  "review" marks from the mastery engine.
 
 ## Learn mode: mastery per key
 

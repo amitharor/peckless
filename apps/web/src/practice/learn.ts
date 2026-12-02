@@ -14,9 +14,21 @@ export interface LearnState {
   /** Local dates (YYYY-MM-DD) on which a lesson was finished. */
   readonly days: ReadonlyArray<string>;
   readonly badges: ReadonlyArray<string>;
+  /** Experience earned in lessons. */
+  readonly xp: number;
+  /** Lesson typing time on the most recent day practiced. */
+  readonly daily: { readonly date: string; readonly ms: number };
 }
 
-const START: LearnState = { placed: [], checked: false, stars: {}, days: [], badges: [] };
+const START: LearnState = {
+  placed: [],
+  checked: false,
+  stars: {},
+  days: [],
+  badges: [],
+  xp: 0,
+  daily: { date: "", ms: 0 },
+};
 
 export function loadLearn(): LearnState {
   const stored = read<Partial<LearnState>>("learn");
@@ -27,6 +39,11 @@ export function loadLearn(): LearnState {
     stars: stored.stars && typeof stored.stars === "object" ? stored.stars : {},
     days: Array.isArray(stored.days) ? stored.days.map(String) : [],
     badges: Array.isArray(stored.badges) ? stored.badges.map(String) : [],
+    xp: Number(stored.xp) > 0 ? Number(stored.xp) : 0,
+    daily:
+      stored.daily && typeof stored.daily.date === "string"
+        ? { date: stored.daily.date, ms: Number(stored.daily.ms) || 0 }
+        : START.daily,
   };
 }
 

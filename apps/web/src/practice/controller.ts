@@ -31,6 +31,8 @@ export interface ControllerClasses {
   readonly missed: string;
   /** A letter typed past the end of a word. */
   readonly extra: string;
+  /** The character to type next, when the text is shown as a strip of tiles. */
+  readonly current?: string;
 }
 
 export interface ControllerElements {
@@ -56,6 +58,10 @@ export interface ControllerOptions {
   readonly classes: ControllerClasses;
   readonly onStart: () => void;
   readonly onFinish: (state: SessionState) => void;
+  /** Show the text as one sliding row and keep the next character in place. */
+  readonly strip?: boolean;
+  /** Called after every key that was judged, with whether it was right. */
+  readonly onKey?: (clean: boolean) => void;
 }
 
 const TICK_MS = 100;
@@ -88,6 +94,7 @@ export class PracticeController {
   private line = -1;
   private shift = 0;
   private streak = 0;
+  private marked = 0;
   private caretX = 0;
   private caretY = 0;
   private targetX = 0;
@@ -229,6 +236,9 @@ export class PracticeController {
       for (let position = from; position < to; position++) this.paint(position);
     }
     if (after.extras !== before.extras) this.renderExtras(before.cursor, after.cursor);
+    if (after.cursor > before.cursor) {
+      this.options.onKey?.(after.firstAttempts[before.cursor] === "correct");
+    }
     if (after.cursor !== before.cursor) {
       this.moveCaret();
       this.pointGuide();
@@ -237,6 +247,7 @@ export class PracticeController {
       // Stop on error: mark the key that is still wanted and bring help back.
       this.spans[after.cursor]?.classList.add(this.options.classes.miss);
       if (this.options.guideOnMiss) this.showGuide(true);
+      this.options.onKey?.(false);
       this.streak = 0;
       this.showStreak();
     }
@@ -320,6 +331,19 @@ export class PracticeController {
         text.parentElement?.style.setProperty("--scroll", `${-shift}px`);
       }
       this.line = line;
+    }
+    if (this.options.strip) {
+      // A strip slides under a fixed spot: the next tile is always there.
+      const tile = this.spans[cursor];
+      const before = this.spans[this.marked];
+      if (before && this.options.classes.current)
+        before.classList.remove(this.options.classes.current);
+      if (tile && this.options.classes.current) tile.classList.add(this.options.classes.current);
+      this.marked = cursor;
+      const pitch = (this.xs[1] ?? 0) - (this.xs[0] ?? 0);
+      const lead = Math.min(x - (this.xs[0] ?? 0), pitch * 2);
+      text.style.transform = `translateX(${lead - (x - (this.xs[0] ?? 0))}px)`;
+      return;
     }
     this.targetX = x;
     this.targetY = y;

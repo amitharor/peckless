@@ -47,6 +47,13 @@ describe("merging two devices", () => {
     expect(
       merge(
         "learn",
+        { xp: 900, daily: { date: "2026-12-01", ms: 9 } },
+        { xp: 400, daily: { date: "2026-12-02", ms: 5 } },
+      ),
+    ).toMatchObject({ xp: 900, daily: { date: "2026-12-02", ms: 5 } });
+    expect(
+      merge(
+        "learn",
         { placed: ["a"], stars: { "0": 3, "1": 1 }, days: ["2026-12-01"], badges: ["x"] },
         { placed: ["b"], checked: true, stars: { "1": 2 }, days: ["2026-12-02"], badges: ["y"] },
       ),
@@ -56,6 +63,8 @@ describe("merging two devices", () => {
       stars: { "0": 3, "1": 2 },
       days: ["2026-12-01", "2026-12-02"],
       badges: ["x", "y"],
+      xp: 0,
+      daily: { date: "", ms: 0 },
     });
   });
 });
