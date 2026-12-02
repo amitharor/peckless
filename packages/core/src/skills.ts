@@ -1,3 +1,4 @@
+import { baseKey, SHIFT_LEFT, SHIFT_RIGHT, shiftFor } from "./layout.js";
 import type { SessionState } from "./session.js";
 
 /**
@@ -115,9 +116,10 @@ export function applySession(
 
   let previous: (typeof session.attempts)[number] | undefined;
   for (const attempt of session.attempts) {
-    const key = attempt.expected.toLowerCase();
+    const key = baseKey(attempt.expected);
     const correct = attempt.actual === attempt.expected;
-    const before = session.target[attempt.position - 1]?.toLowerCase();
+    const beforeChar = session.target[attempt.position - 1];
+    const before = beforeChar === undefined ? undefined : baseKey(beforeChar);
     const follows =
       previous !== undefined &&
       previous.position === attempt.position - 1 &&
@@ -130,6 +132,13 @@ export function applySession(
       if (before !== undefined && before !== " ") {
         record(pairs, before + key, correct, transitionMs, nowMs);
       }
+    }
+    // Shift is its own skill: the right character, with the opposite hand's
+    // Shift. When the keyboard does not say which Shift, the side is trusted.
+    const side = shiftFor(attempt.expected);
+    if (side) {
+      const sideOk = attempt.shift === undefined || attempt.shift === side;
+      record(keys, side === "left" ? SHIFT_LEFT : SHIFT_RIGHT, correct && sideOk, null, nowMs);
     }
     previous = attempt;
   }

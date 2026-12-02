@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALL_KEYS,
   applySession,
+  baseKey,
   buildPlacement,
   classifyError,
   createSession,
@@ -9,12 +10,16 @@ import {
   KEYBOARD_ROWS,
   keyProgress,
   PATH,
+  PATH_KEYS,
   placeKeys,
   planLesson,
   reduceSession,
   replaySession,
   type SessionEvent,
+  SHIFT_LEFT,
+  SHIFT_RIGHT,
   type SkillProfile,
+  shiftFor,
   summarizeErrors,
   teachKey,
 } from "../src/index.js";
@@ -78,11 +83,15 @@ describe("mastery", () => {
 
   it("never asks for a key beyond the pair being learned", () => {
     let profile = emptyProfile();
-    for (let round = 0; round < 60; round++) {
+    for (let round = 0; round < 200; round++) {
       const plan = planLesson(profile, NOW, new Set(), round);
       if (plan.done) break;
       const allowed = new Set(`${PATH.slice(0, plan.unit + 1).join("")} `);
-      for (const char of plan.text) expect(allowed.has(char)).toBe(true);
+      for (const char of plan.text) {
+        expect(allowed.has(baseKey(char))).toBe(true);
+        const side = shiftFor(char);
+        if (side) expect(allowed.has(side === "left" ? SHIFT_LEFT : SHIFT_RIGHT)).toBe(true);
+      }
       profile = applySession(profile, typed(plan.text), NOW);
     }
   });
@@ -96,7 +105,46 @@ describe("mastery", () => {
       plan = planLesson(profile, NOW, new Set(), ++rounds);
     }
     expect(plan.done).toBe(true);
-    for (const key of ALL_KEYS) expect(keyProgress(profile, key, NOW).status).toBe("solid");
+    for (const key of PATH_KEYS) expect(keyProgress(profile, key, NOW).status).toBe("solid");
+  });
+
+  it("teaches capitals after the letters, then numbers and symbols", () => {
+    let profile = emptyProfile();
+    const seen: string[] = [];
+    for (let round = 0; round < 400; round++) {
+      const plan = planLesson(profile, NOW, new Set(), round);
+      if (plan.done) break;
+      const pair = PATH[plan.unit] ?? "";
+      if (seen[seen.length - 1] !== pair) seen.push(pair);
+      if (pair === "LR") expect(plan.text).toMatch(/[A-Z]/);
+      if (pair === "47") expect(plan.text).toMatch(/[47]/);
+      profile = applySession(profile, typed(plan.text), NOW);
+    }
+    expect(seen.slice(15, 18)).toEqual(["LR", "47", "38"]);
+    expect(seen[seen.length - 1]).toBe("]\\");
+  });
+});
+
+describe("shift", () => {
+  it("is held by the hand that is not typing", () => {
+    expect(shiftFor("A")).toBe("right");
+    expect(shiftFor("J")).toBe("left");
+    expect(shiftFor("?")).toBe("left");
+    expect(shiftFor("!")).toBe("right");
+    expect(shiftFor("a")).toBeNull();
+    expect(baseKey("?")).toBe("/");
+  });
+
+  it("scores the Shift side when the keyboard reports it", () => {
+    const run = (shift: "left" | "right") =>
+      replaySession({ target: "A" }, [{ type: "insert", char: "A", at: 0, shift }]);
+    const good = applySession(emptyProfile(), run("right"), NOW);
+    const bad = applySession(emptyProfile(), run("left"), NOW);
+    expect(good.keys.R?.successes).toBe(1);
+    expect(bad.keys.R?.failures).toBe(1);
+    expect(good.keys.a?.successes).toBe(1);
+    expect(summarizeErrors(run("left"))).toEqual([{ kind: "shiftSide", count: 1 }]);
+    expect(classifyError("A", "a", "x", "x")).toBe("shift");
   });
 
   it("holds a key back for misses and for hesitation", () => {

@@ -33,6 +33,8 @@ export function rankTargets(profile: SkillProfile, nowMs: number, limit = 5): Ta
   const targets: Target[] = [];
   const collect = (kind: Target["kind"], table: SkillProfile["keys"]) => {
     for (const [id, stat] of Object.entries(table)) {
+      // Drill builds word lists; Shift, digits and symbols are Learn's job.
+      if (!/^[a-z]+$/.test(id)) continue;
       const { attempts, errors, errorRate } = estimate(stat, nowMs);
       if (attempts >= MIN_ATTEMPTS && errors >= MIN_ERRORS && errorRate > BASELINE) {
         targets.push({ kind, id, attempts, errors, errorRate });

@@ -1,5 +1,5 @@
 import { createRandom, WORDS } from "./corpus.js";
-import { homeKeyFor } from "./layout.js";
+import { fingerFor, homeKeyFor, SHIFT_LEFT, SHIFT_RIGHT, shifted, shiftFor } from "./layout.js";
 import type { SessionState } from "./session.js";
 import { estimate, type SkillProfile } from "./skills.js";
 
@@ -12,8 +12,8 @@ import { estimate, type SkillProfile } from "./skills.js";
  * review on its own. See docs/learning.md.
  */
 
-/** Anchors first, then pairs of keys in rough order of usefulness. */
-export const PATH: ReadonlyArray<string> = [
+/** Anchors first, then pairs of letters in rough order of usefulness. */
+const LETTER_PATH: ReadonlyArray<string> = [
   "fj",
   "ei",
   "ao",
@@ -30,7 +30,27 @@ export const PATH: ReadonlyArray<string> = [
   "q;",
   "z/",
 ];
-export const ALL_KEYS = PATH.join("");
+/** The letter keys and their punctuation: what the placement check covers. */
+export const ALL_KEYS = LETTER_PATH.join("");
+
+/**
+ * After the letters: capitals, then numbers from the index fingers outward,
+ * then the remaining symbol keys. Shifted symbols such as ! and ? are
+ * practiced through their key plus the right Shift.
+ */
+export const PATH: ReadonlyArray<string> = [
+  ...LETTER_PATH,
+  SHIFT_LEFT + SHIFT_RIGHT,
+  "47",
+  "38",
+  "29",
+  "10",
+  "56",
+  "'-",
+  "=[",
+  "]\\",
+];
+export const PATH_KEYS = PATH.join("");
 
 /** Recent first tries needed before a key can be called solid. */
 export const SOLID_ATTEMPTS = 24;
@@ -140,31 +160,76 @@ export function planLesson(
     Number.POSITIVE_INFINITY,
   );
 
+  const isLetter = (key: string) => /^[a-z]$/.test(key);
+  const isDigit = (key: string) => /^[0-9]$/.test(key);
+  const isShift = (key: string) => key === SHIFT_LEFT || key === SHIFT_RIGHT;
+  const isMark = (key: string) => !isLetter(key) && !isDigit(key) && !isShift(key);
+
   const allowed = new Set(known);
   const usable = words.filter((word) => [...word].every((char) => allowed.has(char)));
-  const focusLetters = focus.filter((key) => /[a-z]/.test(key));
-  const focusMarks = focus.filter((key) => !/[a-z]/.test(key));
+  const focusLetters = focus.filter(isLetter);
+  const focusMarks = focus.filter(isMark);
+  const focusDigits = focus.filter(isDigit);
+  const focusShifts = focus.filter(isShift);
   const focused = usable.filter((word) => focusLetters.some((key) => word.includes(key)));
+  const knownDigits = [...known].filter(isDigit);
+  const knownShifts = [...known].filter(isShift);
+  const letters = [...known].filter(isLetter);
 
-  const groups: string[] = fresh.flatMap((key) =>
-    reachGroups(key, [...pair].find((other) => other !== key) ?? key, known),
-  );
-  const letters = [...known].filter((key) => /[a-z]/.test(key));
-  while (groups.length < GROUPS) {
-    let group: string;
+  /** Whether the Shift that `char` would need has been taught. */
+  const canShift = (char: string) => {
+    const side = shiftFor(shifted(char));
+    return side !== null && knownShifts.includes(side === "left" ? SHIFT_LEFT : SHIFT_RIGHT);
+  };
+  /** Words whose capital needs a Shift that is in focus. */
+  const capitalWords = usable.filter((word) => {
+    const side = fingerFor(word[0] ?? "")?.startsWith("left") ? SHIFT_RIGHT : SHIFT_LEFT;
+    return focusShifts.includes(side);
+  });
+  const capitalize = (word: string) => shifted(word[0] ?? "") + word.slice(1);
+
+  const makeWord = (): string => {
+    if (focusShifts.length > 0 && capitalWords.length >= 4 && random() < 0.75) {
+      return capitalize(pick(capitalWords, random) ?? "");
+    }
     const pool = focused.length >= 4 && random() < 0.7 ? focused : usable;
     if (pool.length >= 4 && (focusLetters.length === 0 || focused.length >= 4)) {
-      group = pick(pool, random) ?? "";
-    } else {
-      // Too few real words yet: short groups of known keys around a focus key.
-      const length = 3 + Math.floor(random() * 2);
-      const chars = Array.from({ length }, () => pick(letters, random) ?? "");
-      const center = pick(focusLetters, random);
-      if (center) chars[Math.floor(random() * length)] = center;
-      group = chars.join("");
+      const word = pick(pool, random) ?? "";
+      // Capitals already learned keep coming back in small amounts.
+      return focusShifts.length === 0 && canShift(word[0] ?? "") && random() < 0.12
+        ? capitalize(word)
+        : word;
     }
+    // Too few real words yet: short groups of known keys around a focus key.
+    const length = 3 + Math.floor(random() * 2);
+    const chars = Array.from({ length }, () => pick(letters, random) ?? "");
+    const center = pick(focusLetters, random);
+    if (center) chars[Math.floor(random() * length)] = center;
+    return chars.join("");
+  };
+
+  const makeNumber = (): string => {
+    const length = 2 + Math.floor(random() * 3);
+    const chars = Array.from({ length }, () => pick(knownDigits, random) ?? "");
+    const center = pick(focusDigits, random);
+    if (center) chars[Math.floor(random() * length)] = center;
+    // Once Shift is known, the symbol on a number key is practiced too.
+    const last = chars[length - 1] ?? "";
+    if (canShift(last) && random() < 0.25) chars[length - 1] = shifted(last);
+    return chars.join("");
+  };
+
+  const groups: string[] = fresh
+    .filter((key) => !isShift(key))
+    .flatMap((key) => reachGroups(key, [...pair].find((other) => other !== key) ?? key, known));
+  const numberShare = focusDigits.length > 0 ? 0.55 : knownDigits.length > 0 ? 0.1 : 0;
+  while (groups.length < GROUPS) {
+    let group = random() < numberShare ? makeNumber() : makeWord();
     // Punctuation is practiced where it really appears: at the end of a word.
-    if (focusMarks.length > 0 && random() < 0.6) group += pick(focusMarks, random) ?? "";
+    if (focusMarks.length > 0 && random() < 0.6) {
+      const mark = pick(focusMarks, random) ?? "";
+      group += canShift(mark) && random() < 0.3 ? shifted(mark) : mark;
+    }
     if (group && group !== groups[groups.length - 1]) groups.push(group);
   }
 

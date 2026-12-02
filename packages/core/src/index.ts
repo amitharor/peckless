@@ -1,11 +1,18 @@
 export { CORPUS_VERSION, createRandom, generateWords, WORDS } from "./corpus.js";
 export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
 export {
+  baseKey,
   fingerFor,
+  GUIDE_ROWS,
   HOME_KEYS,
   homeKeyFor,
   KEYBOARD_ROWS,
   keyName,
+  needsShift,
+  SHIFT_LEFT,
+  SHIFT_RIGHT,
+  shifted,
+  shiftFor,
   teachKey,
 } from "./layout.js";
 export {
@@ -16,6 +23,7 @@ export {
   keyProgress,
   type LearnPlan,
   PATH,
+  PATH_KEYS,
   placeKeys,
   planLesson,
   SOLID_ATTEMPTS,
@@ -42,6 +50,7 @@ export {
   type SessionOptions,
   type SessionState,
   type SessionStatus,
+  type ShiftSide,
 } from "./session.js";
 export {
   applySession,

@@ -27,7 +27,11 @@ export interface AttemptRecord {
   readonly actual: string;
   /** Milliseconds since the session started. */
   readonly atMs: number;
+  /** Which Shift was held, when the keyboard reported it. */
+  readonly shift?: ShiftSide;
 }
+
+export type ShiftSide = "left" | "right";
 
 export interface SessionState {
   readonly target: string;
@@ -52,7 +56,12 @@ export interface SessionState {
 }
 
 export type SessionEvent =
-  | { readonly type: "insert"; readonly char: string; readonly at: number }
+  | {
+      readonly type: "insert";
+      readonly char: string;
+      readonly at: number;
+      readonly shift?: ShiftSide | undefined;
+    }
   | { readonly type: "backspace"; readonly at: number }
   | { readonly type: "tick"; readonly at: number }
   | { readonly type: "blur"; readonly at: number }
@@ -108,7 +117,12 @@ function withFlag(state: SessionState, flag: keyof SessionFlags): SessionState {
   return { ...state, flags: { ...state.flags, [flag]: true } };
 }
 
-function insert(state: SessionState, char: string, at: number): SessionState {
+function insert(
+  state: SessionState,
+  char: string,
+  at: number,
+  shift: ShiftSide | undefined,
+): SessionState {
   // More than one character in a single insertion is not typing.
   if ([...char].length !== 1) return withFlag(state, "pasted");
 
@@ -123,7 +137,8 @@ function insert(state: SessionState, char: string, at: number): SessionState {
     const next = state.firstAttempts.slice();
     next[position] = char === expected ? "correct" : "incorrect";
     firstAttempts = next;
-    attempts = [...state.attempts, { position, expected, actual: char, atMs: at - startedAt }];
+    const record = { position, expected, actual: char, atMs: at - startedAt };
+    attempts = [...state.attempts, shift ? { ...record, shift } : record];
   }
 
   // Stop on error: the miss is on the record, but the wrong motion is not
@@ -174,7 +189,7 @@ export function reduceSession(state: SessionState, event: SessionEvent): Session
 
   switch (event.type) {
     case "insert":
-      return insert(current, event.char, event.at);
+      return insert(current, event.char, event.at, event.shift);
     case "backspace":
       return backspace(current);
     case "tick":
