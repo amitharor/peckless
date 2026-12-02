@@ -31,6 +31,7 @@
   },
   "dependencies": {
     "@better-auth/passkey": "^1.7.29",
+    "@neon/realtime": "^0.2.2",
     "better-auth": "^1.7.29",
     "pg": "^8.23.1"
   }
