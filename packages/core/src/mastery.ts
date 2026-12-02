@@ -133,33 +133,25 @@ function reachGroups(key: string, partner: string, known: string): string[] {
   return [home + key + home, key + home + key, home + key + key];
 }
 
-export function planLesson(
-  profile: SkillProfile,
-  nowMs: number,
-  placed: ReadonlySet<string>,
-  seed: number,
-  words: ReadonlyArray<string> = WORDS,
-): LearnPlan {
-  const random = createRandom(seed);
-  const progress = (key: string) => keyProgress(profile, key, nowMs, placed);
-  const found = PATH.findIndex((pair) => [...pair].some((key) => !isSolid(progress(key))));
-  const done = found < 0;
-  const unit = done ? PATH.length : found;
+export interface ComposeOptions {
+  /** Every key the text may use. */
+  readonly known: string;
+  /** The pair the lesson is about; used to build reach groups. */
+  readonly pair: string;
+  /** Keys the text should lean on. */
+  readonly focus: ReadonlyArray<string>;
+  /** Focus keys that are brand new and start with reach groups. */
+  readonly fresh: ReadonlyArray<string>;
+  /** How many space separated groups to produce. */
+  readonly count: number;
+  readonly random: () => number;
+  readonly words?: ReadonlyArray<string>;
+}
 
-  // Text may use every key up to the furthest pair the learner has touched.
-  let furthest = Math.min(unit, PATH.length - 1);
-  PATH.forEach((pair, index) => {
-    if ([...pair].some((key) => profile.keys[key])) furthest = Math.max(furthest, index);
-  });
-  const known = PATH.slice(0, furthest + 1).join("");
-  const pair = PATH[unit] ?? "";
-  const focus = [...pair].filter((key) => !isSolid(progress(key)));
-  const fresh = focus.filter((key) => progress(key).attempts < FIRST_CONTACT);
-  const leastSeen = Math.min(
-    ...focus.map((key) => progress(key).attempts),
-    Number.POSITIVE_INFINITY,
-  );
-
+/** Builds practice text from known keys, leaning on the focus keys. */
+export function composeText(options: ComposeOptions): string {
+  const { known, pair, focus, fresh, count, random } = options;
+  const words = options.words ?? WORDS;
   const isLetter = (key: string) => /^[a-z]$/.test(key);
   const isDigit = (key: string) => /^[0-9]$/.test(key);
   const isShift = (key: string) => key === SHIFT_LEFT || key === SHIFT_RIGHT;
@@ -223,7 +215,7 @@ export function planLesson(
     .filter((key) => !isShift(key))
     .flatMap((key) => reachGroups(key, [...pair].find((other) => other !== key) ?? key, known));
   const numberShare = focusDigits.length > 0 ? 0.55 : knownDigits.length > 0 ? 0.1 : 0;
-  while (groups.length < GROUPS) {
+  while (groups.length < count) {
     let group = random() < numberShare ? makeNumber() : makeWord();
     // Punctuation is practiced where it really appears: at the end of a word.
     if (focusMarks.length > 0 && random() < 0.6) {
@@ -233,8 +225,40 @@ export function planLesson(
     if (group && group !== groups[groups.length - 1]) groups.push(group);
   }
 
+  return groups.slice(0, count).join(" ");
+}
+
+export function planLesson(
+  profile: SkillProfile,
+  nowMs: number,
+  placed: ReadonlySet<string>,
+  seed: number,
+  words: ReadonlyArray<string> = WORDS,
+): LearnPlan {
+  const random = createRandom(seed);
+  const progress = (key: string) => keyProgress(profile, key, nowMs, placed);
+  const found = PATH.findIndex((pair) => [...pair].some((key) => !isSolid(progress(key))));
+  const done = found < 0;
+  const unit = done ? PATH.length : found;
+
+  // Text may use every key up to the furthest pair the learner has touched.
+  let furthest = Math.min(unit, PATH.length - 1);
+  PATH.forEach((pair, index) => {
+    if ([...pair].some((key) => profile.keys[key])) furthest = Math.max(furthest, index);
+  });
+  const known = PATH.slice(0, furthest + 1).join("");
+  const pair = PATH[unit] ?? "";
+  const focus = [...pair].filter((key) => !isSolid(progress(key)));
+  const fresh = focus.filter((key) => progress(key).attempts < FIRST_CONTACT);
+  const leastSeen = Math.min(
+    ...focus.map((key) => progress(key).attempts),
+    Number.POSITIVE_INFINITY,
+  );
+
+  const text = composeText({ known, pair, focus, fresh, count: GROUPS, random, words });
+
   return {
-    text: groups.slice(0, GROUPS).join(" "),
+    text,
     unit,
     focus,
     known,

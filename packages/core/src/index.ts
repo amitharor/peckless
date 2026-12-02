@@ -1,4 +1,20 @@
 export { CORPUS_VERSION, createRandom, generateWords, WORDS } from "./corpus.js";
+export {
+  BADGES,
+  type Badge,
+  buildScreen,
+  dayStreak,
+  earnedBadges,
+  lessonScreens,
+  lessonTitle,
+  MAX_STARS,
+  type Progress,
+  type Screen,
+  type ScreenKind,
+  starsFor,
+  UNITS,
+  type Unit,
+} from "./course.js";
 export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
 export {
   baseKey,
