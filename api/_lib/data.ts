@@ -7,7 +7,7 @@ import { pool } from "./db.js";
  * version is refused with the current document, so the client can merge
  * and try again. Two devices can never silently overwrite each other.
  */
-export const KINDS = ["skills", "history", "learn"] as const;
+export const KINDS = ["skills", "history", "learn", "settings"] as const;
 export type Kind = (typeof KINDS)[number];
 
 const MAX_BODY_BYTES = 256_000;
@@ -43,8 +43,10 @@ export async function handleData(
 ): Promise<Response> {
   if (request.method === "GET" && rest === "") return json(await readAll(userId));
 
+  // Reset: progress and history go, the account and its passkeys stay.
   if (request.method === "DELETE" && rest === "") {
-    await pool.query("delete from user_data where user_id = $1", [userId]);
+    await pool.query("delete from user_data where user_id = $1 and kind <> 'settings'", [userId]);
+    await pool.query("delete from run where user_id = $1", [userId]);
     return json({ ok: true });
   }
 
@@ -77,4 +79,52 @@ export async function handleData(
   }
 
   return json({ error: "not found" }, 404);
+}
+
+const MODES = ["flow", "drill", "learn"];
+const MAX_RUNS_PER_REQUEST = 50;
+
+/** Complete history: append finished runs, or read all of them back. */
+export async function handleRuns(request: Request, userId: string): Promise<Response> {
+  if (request.method === "GET") {
+    const result = await pool.query(
+      `select finished_at as "finishedAt", mode, summary from run
+       where user_id = $1 order by finished_at`,
+      [userId],
+    );
+    return json({ runs: result.rows });
+  }
+  if (request.method === "POST") {
+    const text = await request.text();
+    if (text.length > MAX_BODY_BYTES) return json({ error: "too large" }, 413);
+    let runs: unknown;
+    try {
+      runs = (JSON.parse(text) as { runs?: unknown }).runs;
+    } catch {
+      return json({ error: "invalid json" }, 400);
+    }
+    if (!Array.isArray(runs) || runs.length > MAX_RUNS_PER_REQUEST) {
+      return json({ error: "runs must be a short list" }, 400);
+    }
+    for (const run of runs as { finishedAt?: unknown; mode?: unknown; summary?: unknown }[]) {
+      const finishedAt = new Date(String(run.finishedAt));
+      if (Number.isNaN(finishedAt.getTime()) || !MODES.includes(String(run.mode)) || !run.summary) {
+        return json({ error: "invalid run" }, 400);
+      }
+      // Sending the same run twice is harmless.
+      await pool.query(
+        `insert into run (user_id, finished_at, mode, summary) values ($1, $2, $3, $4::jsonb)
+         on conflict (user_id, finished_at) do nothing`,
+        [userId, finishedAt.toISOString(), run.mode, JSON.stringify(run.summary)],
+      );
+    }
+    return json({ ok: true });
+  }
+  return json({ error: "not found" }, 404);
+}
+
+/** Deletes the account and, through cascades, everything that belongs to it. */
+export async function deleteAccount(userId: string): Promise<Response> {
+  await pool.query('delete from "user" where id = $1', [userId]);
+  return json({ ok: true });
 }
