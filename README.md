@@ -22,7 +22,7 @@ more than the code does.
 | Learn: mastery per key, placement check, stop on error          | Implemented  |
 | Learn: named mistakes and a guide that fades                    | Implemented  |
 | Learn: capitals with Shift side detection, numbers, symbols     | Implemented  |
-| Learn: rhythm training                                          | Planned      |
+| Rhythm: evenness score, hesitation feedback, optional beat      | Implemented  |
 | Accounts: Google or GitHub signup, passkey sign in, guest mode  | Implemented  |
 | Automatic sync across devices with conflict safe writes         | Implemented  |
 | Data controls: complete history, export, reset, delete account  | Implemented  |

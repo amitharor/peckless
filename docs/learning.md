@@ -141,11 +141,18 @@ remaining symbol keys. That is 24 steps and 48 skills in total.
   Shift, mixed into number and symbol rounds once Shift is known.
 - Capitals keep appearing in small amounts in later rounds.
 
+**Rhythm.** Every run reports **evenness**: one minus the spread of the
+gaps between clean keystrokes relative to their average. 100% is a
+metronome. The results also name the keys you paused longest before (a gap
+of at least twice your typical one). Breaks over two seconds are ignored.
+Learn has an optional **beat**: one soft tick per key, set about 10% slower
+than your own typical pace from the last run, so you practice an even flow
+instead of bursts and stalls.
+
 ### What Learn can not do
 
 - It can not see which finger pressed a key. No keyboard reports that. The
   placement check and "solid" measure accuracy and fluency only.
-- It does not train rhythm yet.
 
 ## The finger guide
 
