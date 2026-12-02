@@ -320,7 +320,40 @@ export async function pull(force = false): Promise<void> {
   }
 }
 
+let stopLive: (() => void) | undefined;
+let liveStarting = false;
+
+/** Watches for changes made on other devices while this one is in view. */
+function watch(on: boolean): void {
+  if (!on || !state.account) {
+    stopLive?.();
+    stopLive = undefined;
+    return;
+  }
+  if (stopLive || liveStarting) return;
+  liveStarting = true;
+  import("./live.js")
+    .then(({ startLive }) =>
+      startLive((rows) => {
+        const behind = rows.some((row) => docs.get(row.kind as Kind)?.version !== row.version);
+        if (behind && !pushing) void pull(true);
+      }),
+    )
+    .then((stop) => {
+      // The typist may have left or signed out while this was starting.
+      if (state.account && document.visibilityState === "visible") stopLive = stop;
+      else stop();
+    })
+    .catch(() => {
+      // No live push: sync on focus still keeps devices in step.
+    })
+    .finally(() => {
+      liveStarting = false;
+    });
+}
+
 function signedOut(): void {
+  watch(false);
   if (state.account) forgetDevice(state.account.id);
   docs.clear();
   update({ account: null, status: "guest", revision: state.revision + 1 });
@@ -350,6 +383,7 @@ function signedIn(account: Account): void {
   }
   update({ account, status: "syncing", revision: state.revision + 1 });
   void pull(true);
+  watch(document.visibilityState === "visible");
 }
 
 /** Checks who is signed in. Safe to call again after any sign in or out. */
@@ -375,7 +409,9 @@ export function start(): void {
   started = true;
   void refreshSession();
   const wake = () => {
-    if (document.visibilityState === "visible") void pull();
+    const visible = document.visibilityState === "visible";
+    if (visible) void pull();
+    watch(visible);
   };
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("focus", wake);
