@@ -13,7 +13,9 @@ import {
   PATH_KEYS,
   placeKeys,
   planLesson,
+  type Rhythm,
   rankTargets,
+  rhythmOf,
   type SessionSummary,
   type SkillProfile,
   summarizeErrors,
@@ -32,6 +34,7 @@ import {
 } from "react";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
+import { beatInterval, startBeat, stopBeat } from "./beat.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
@@ -56,6 +59,7 @@ interface Result {
   readonly previousBest: number | null;
   readonly next: Target | null;
   readonly learn: LearnResult | null;
+  readonly rhythm: Rhythm;
 }
 
 interface LearnResult {
@@ -82,6 +86,26 @@ function evidence(target: Target): string {
   return `${errors} first try ${errors === 1 ? "error" : "errors"} in your last ${attempts} attempts`;
 }
 
+const BEAT_KEY = "peckless.beat.v1";
+const PACE_KEY = "peckless.pace.v1";
+
+function loadFlag(key: string): boolean {
+  try {
+    return window.localStorage.getItem(key) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function loadPace(): number | null {
+  try {
+    const stored = Number(window.localStorage.getItem(PACE_KEY));
+    return stored > 0 ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
 function loadGuide(): boolean {
   try {
     return window.localStorage.getItem(GUIDE_KEY) === "on";
@@ -99,6 +123,9 @@ export function PracticeView() {
   const [guide, setGuide] = useState(loadGuide);
   const [learn, setLearn] = useState<LearnState>(loadLearn);
   const [placing, setPlacing] = useState(false);
+  const [beat, setBeat] = useState(() => loadFlag(BEAT_KEY));
+  const beatRef = useRef(beat);
+  beatRef.current = beat;
   // Read through a ref when a run finishes, so saving the placement result
   // never rebuilds the controller under a finished run.
   const learnRef = useRef(learn);
@@ -179,10 +206,22 @@ export function PracticeView() {
         },
         stopOnError: lesson !== null,
         guideOnMiss: lesson?.guide === "onMiss",
-        onStart: () => setPhase("running"),
+        onStart: () => {
+          setPhase("running");
+          if (mode === "learn" && lesson && beatRef.current) startBeat(beatInterval(loadPace()));
+        },
         onFinish: (state) => {
           const now = Date.now();
+          stopBeat();
           const summary = summarizeSession(state);
+          const rhythm = rhythmOf(state);
+          if (rhythm.medianMs !== null) {
+            try {
+              window.localStorage.setItem(PACE_KEY, String(rhythm.medianMs));
+            } catch {
+              // The beat falls back to its default pace.
+            }
+          }
           const learned = applySession(loadProfile(), state, now);
           profileRef.current = learned;
           let saved = saveProfile(learned);
@@ -214,13 +253,16 @@ export function PracticeView() {
             };
           }
           const next = rankTargets(learned, now)[0] ?? null;
-          setResult({ mode, summary, saved, previousBest, next, learn: learnResult });
+          setResult({ mode, summary, saved, previousBest, next, learn: learnResult, rhythm });
           setPhase("done");
         },
       },
     );
     controller.focus();
-    return () => controller.destroy();
+    return () => {
+      stopBeat();
+      controller.destroy();
+    };
   }, [target, mode, lesson]);
 
   /** What Enter and the main button do once a run is finished. */
@@ -234,6 +276,18 @@ export function PracticeView() {
       event.preventDefault();
       proceed();
     }
+  };
+
+  const toggleBeat = () => {
+    const next = !beat;
+    setBeat(next);
+    if (!next) stopBeat();
+    try {
+      window.localStorage.setItem(BEAT_KEY, next ? "on" : "off");
+    } catch {
+      // The beat still works for this visit.
+    }
+    inputRef.current?.focus();
   };
 
   const toggleGuide = () => {
@@ -307,6 +361,15 @@ export function PracticeView() {
             onClick={() => start("learn")}
           >
             Learn
+          </button>
+          <button
+            type="button"
+            hidden={mode !== "learn"}
+            className={beat ? styles.guideOn : styles.guide}
+            aria-pressed={beat}
+            onClick={toggleBeat}
+          >
+            Beat {beat ? "on" : "off"}
           </button>
           <button
             type="button"
@@ -479,6 +542,10 @@ export function PracticeView() {
               <dt>raw speed</dt>
               <dd>{whole(result.summary.rawWpm)}</dd>
             </div>
+            <div>
+              <dt>evenness</dt>
+              <dd>{percent(result.rhythm.evenness)}</dd>
+            </div>
           </dl>
 
           {result.learn && (
@@ -547,6 +614,16 @@ export function PracticeView() {
             )}
           </div>
 
+          {result.rhythm.evenness !== null && (
+            <p className={styles.note}>
+              <strong>Rhythm: {percent(result.rhythm.evenness)} even.</strong>{" "}
+              {result.rhythm.hesitations.length > 0
+                ? `You paused longest before ${result.rhythm.hesitations
+                    .map((item) => keyName(item.key))
+                    .join(", ")}. Even beats fast: slow down until no key makes you wait.`
+                : "No key made you wait. That steadiness is what speed is built on."}
+            </p>
+          )}
           {!result.summary.comparable && (
             <p className={styles.note}>
               This run was interrupted or used paste, so it is not counted toward your best.
