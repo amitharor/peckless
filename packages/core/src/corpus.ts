@@ -3,7 +3,7 @@
  * Corpus version changes whenever this list changes, so old sessions can
  * always say which text they were scored against.
  */
-export const CORPUS_VERSION = "words_en_seed_2";
+export const CORPUS_VERSION = "words_en_seed_3";
 
 const SEED_WORDS: ReadonlyArray<string> = [
   "about",
@@ -386,12 +386,36 @@ export function createRandom(seed: number): () => number {
 }
 
 /** Builds `wordCount` words of practice text, never repeating a word back to back. */
-export function generateWords(wordCount: number, seed: number): string {
+/**
+ * The most common English words. Speed tests draw from these, as the tests
+ * people already know do, so a Flow result measures typing and not spelling.
+ * The larger list above exists to cover every letter for lessons and drills.
+ */
+export const COMMON_WORDS: ReadonlyArray<string> = (
+  "the be of and a to in he have it that for they with as not on she at by this we you do but " +
+  "from or which one would all will there say who make when can more if no man out other so " +
+  "what time up go about than into could state only new year some take come these know see " +
+  "use get like then first any work now may such give over think most even find day also " +
+  "after way many must look before great back through long where much should well people " +
+  "down own just because good each those feel seem how high too place little world very " +
+  "still nation hand old life tell write become here show house both between need mean call " +
+  "develop under last right move thing general school never same another begin while number " +
+  "part turn real leave might want point form off child few small since against ask late " +
+  "home interest large person end open public follow during present without again hold " +
+  "govern around possible head consider word program problem however lead system set order " +
+  "eye plan run keep face fact group play stand increase early course change help line"
+).split(" ");
+
+export function generateWords(
+  wordCount: number,
+  seed: number,
+  source: ReadonlyArray<string> = WORDS,
+): string {
   const random = createRandom(seed);
   const words: string[] = [];
   let previous = "";
   while (words.length < wordCount) {
-    const word = WORDS[Math.floor(random() * WORDS.length)];
+    const word = source[Math.floor(random() * source.length)];
     if (word === undefined || word === previous) continue;
     words.push(word);
     previous = word;

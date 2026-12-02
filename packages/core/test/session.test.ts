@@ -186,3 +186,59 @@ describe("determinism", () => {
     expect(() => createSession({ target: "a", durationMs: 0 })).toThrow();
   });
 });
+
+describe("word based typing", () => {
+  const type = (target: string, keys: string) => {
+    let at = 1000;
+    const events: SessionEvent[] = [...keys].map((char) => {
+      at += 100;
+      return char === "<" ? { type: "backspace", at } : { type: "insert", char, at };
+    });
+    return replaySession({ target }, events);
+  };
+
+  it("keeps one slip from shifting everything after it", () => {
+    // An extra letter at the end of "the" does not eat the space.
+    const state = type("the cat", "thee cat");
+    expect(state.status).toBe("finished");
+    expect(state.extras[3]).toBe("e");
+    expect(state.typed.slice(4).join("")).toBe("cat");
+    const summary = summarizeSession(state);
+    expect(summary.firstAttemptErrors).toBe(1);
+    expect(summary.correctStanding).toBe(7);
+  });
+
+  it("lets space skip the rest of a word and counts what was missed", () => {
+    const state = type("hello you", "he you");
+    expect(state.status).toBe("finished");
+    expect(state.firstAttempts.slice(2, 5)).toEqual(["incorrect", "incorrect", "incorrect"]);
+    expect(state.typed.slice(2, 5)).toEqual([null, null, null]);
+    expect(summarizeSession(state).firstAttemptErrors).toBe(3);
+  });
+
+  it("ignores a space before anything is typed in a word", () => {
+    const state = type("ab cd", " ab  cd");
+    expect(state.status).toBe("finished");
+    expect(summarizeSession(state).firstAttemptAccuracy).toBe(1);
+  });
+
+  it("removes extra letters first, then letters of the word", () => {
+    const state = type("ab cd", "abxy<<<");
+    expect(state.extras[2]).toBeUndefined();
+    expect(state.cursor).toBe(1);
+  });
+
+  it("steps back into the previous word only if it is wrong", () => {
+    expect(type("ab cd", "ab <").cursor).toBe(3);
+    const wrong = type("ab cd", "ax <");
+    expect(wrong.cursor).toBe(2);
+    expect(wrong.typed[2]).toBeNull();
+    // Back into a skipped word lands on the first missing letter.
+    expect(type("hello you", "he <").cursor).toBe(2);
+  });
+
+  it("stops piling up extra letters after a limit", () => {
+    const state = type("a b", "axxxxxxxxxxxx");
+    expect(state.extras[1]).toHaveLength(8);
+  });
+});

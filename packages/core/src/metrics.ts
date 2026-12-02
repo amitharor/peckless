@@ -49,6 +49,10 @@ export function summarizeSession(state: SessionState, now?: number): SessionSumm
     }
   }
 
+  // Every extra letter is a key that should not have been pressed.
+  positionsAttempted += state.extraCount;
+  firstAttemptErrors += state.extraCount;
+
   const perMinute = (chars: number) => (minutes > 0 ? chars / CHARS_PER_WORD / minutes : 0);
 
   return {

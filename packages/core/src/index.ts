@@ -1,4 +1,10 @@
-export { CORPUS_VERSION, createRandom, generateWords, WORDS } from "./corpus.js";
+export {
+  COMMON_WORDS,
+  CORPUS_VERSION,
+  createRandom,
+  generateWords,
+  WORDS,
+} from "./corpus.js";
 export {
   BADGES,
   type Badge,
@@ -60,6 +66,7 @@ export {
   createSession,
   type FinishReason,
   type FirstAttempt,
+  MAX_EXTRAS,
   reduceSession,
   replaySession,
   type SessionEvent,
@@ -84,4 +91,4 @@ export {
 } from "./skills.js";
 
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
-export const SCORER_VERSION = "scorer_1";
+export const SCORER_VERSION = "scorer_2";

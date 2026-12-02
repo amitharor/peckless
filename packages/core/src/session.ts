@@ -52,8 +52,18 @@ export interface SessionState {
   readonly endedAt: number | null;
   readonly insertCount: number;
   readonly backspaceCount: number;
+  /**
+   * Letters typed past the end of a word, keyed by the position of the
+   * space (or end of text) they pile up in front of.
+   */
+  readonly extras: Readonly<Record<number, string>>;
+  /** Every extra letter ever typed; each one is an error. */
+  readonly extraCount: number;
   readonly flags: SessionFlags;
 }
+
+/** How many extra letters a word can collect before more are ignored. */
+export const MAX_EXTRAS = 8;
 
 export type SessionEvent =
   | {
@@ -96,6 +106,8 @@ export function createSession(options: SessionOptions): SessionState {
     endedAt: null,
     insertCount: 0,
     backspaceCount: 0,
+    extras: {},
+    extraCount: 0,
     flags: { pasted: false, composed: false, blurred: false },
   };
 }
@@ -117,6 +129,29 @@ function withFlag(state: SessionState, flag: keyof SessionFlags): SessionState {
   return { ...state, flags: { ...state.flags, [flag]: true } };
 }
 
+/** Index of the first character of the word that position `at` belongs to. */
+function wordStart(target: string, at: number): number {
+  let index = at;
+  while (index > 0 && target[index - 1] !== " ") index--;
+  return index;
+}
+
+/** Index of the space that ends the word at `at`, or the end of the text. */
+function wordEnd(target: string, at: number): number {
+  let index = at;
+  while (index < target.length && target[index] !== " ") index++;
+  return index;
+}
+
+/**
+ * Typing is word based, so one slip never shifts everything after it:
+ *
+ * - a letter is judged against the letter at the cursor;
+ * - a letter typed where the word has already ended becomes an extra letter
+ *   on that word, and the cursor stays put;
+ * - a space typed inside a word gives up on the rest of it and moves to the
+ *   next word; the letters skipped count as missed.
+ */
 function insert(
   state: SessionState,
   char: string,
@@ -126,10 +161,78 @@ function insert(
   // More than one character in a single insertion is not typing.
   if ([...char].length !== 1) return withFlag(state, "pasted");
 
-  const startedAt = state.startedAt ?? at;
+  const { target } = state;
   const position = state.cursor;
-  const expected = state.target[position];
+  const expected = target[position];
   if (expected === undefined) return state;
+  const startedAt = state.startedAt ?? at;
+  const atMs = at - startedAt;
+  const running = { status: "running" as const, startedAt, insertCount: state.insertCount + 1 };
+
+  // Stop on error: the miss is on the record, but the wrong motion is not
+  // allowed to carry the typist forward.
+  if (state.stopOnError && char !== expected) {
+    if (state.firstAttempts[position] !== null) return { ...state, ...running };
+    const firstAttempts = state.firstAttempts.slice();
+    firstAttempts[position] = "incorrect";
+    const record = { position, expected, actual: char, atMs };
+    return {
+      ...state,
+      ...running,
+      firstAttempts,
+      attempts: [...state.attempts, shift ? { ...record, shift } : record],
+    };
+  }
+
+  if (!state.stopOnError) {
+    // A letter after the word has ended piles up as an extra letter.
+    if (expected === " " && char !== " ") {
+      const already = state.extras[position] ?? "";
+      if (already.length >= MAX_EXTRAS) return state;
+      return {
+        ...state,
+        ...running,
+        extras: { ...state.extras, [position]: already + char },
+        extraCount: state.extraCount + 1,
+      };
+    }
+
+    // A space inside a word skips the rest of that word.
+    if (char === " " && expected !== " ") {
+      // Nothing typed in this word yet: a stray space is ignored.
+      if (position === wordStart(target, position)) return state;
+      const end = wordEnd(target, position);
+      const typed = state.typed.slice();
+      const firstAttempts = state.firstAttempts.slice();
+      const attempts = [...state.attempts];
+      for (let index = position; index < end; index++) {
+        if (firstAttempts[index] === null) {
+          firstAttempts[index] = "incorrect";
+          attempts.push({ position: index, expected: target[index] ?? "", actual: " ", atMs });
+        }
+      }
+      if (end < target.length) {
+        typed[end] = " ";
+        if (firstAttempts[end] === null) {
+          firstAttempts[end] = "correct";
+          attempts.push({ position: end, expected: " ", actual: " ", atMs });
+        }
+      }
+      const cursor = Math.min(end + 1, target.length);
+      const done = cursor >= target.length;
+      return {
+        ...state,
+        ...running,
+        status: done ? "finished" : "running",
+        finishReason: done ? "text" : null,
+        endedAt: done ? at : null,
+        cursor,
+        typed,
+        firstAttempts,
+        attempts,
+      };
+    }
+  }
 
   let firstAttempts = state.firstAttempts;
   let attempts = state.attempts;
@@ -137,47 +240,64 @@ function insert(
     const next = state.firstAttempts.slice();
     next[position] = char === expected ? "correct" : "incorrect";
     firstAttempts = next;
-    const record = { position, expected, actual: char, atMs: at - startedAt };
+    const record = { position, expected, actual: char, atMs };
     attempts = [...state.attempts, shift ? { ...record, shift } : record];
   }
-
-  // Stop on error: the miss is on the record, but the wrong motion is not
-  // allowed to carry the typist forward.
-  if (state.stopOnError && char !== expected) {
-    return {
-      ...state,
-      status: "running",
-      firstAttempts,
-      attempts,
-      startedAt,
-      insertCount: state.insertCount + 1,
-    };
-  }
-
   const typed = state.typed.slice();
   typed[position] = char;
   const cursor = position + 1;
-  const reachedEnd = cursor >= state.target.length;
+  const reachedEnd = cursor >= target.length;
   return {
     ...state,
+    ...running,
     status: reachedEnd ? "finished" : "running",
     finishReason: reachedEnd ? "text" : null,
     cursor,
     typed,
     firstAttempts,
     attempts,
-    startedAt,
     endedAt: reachedEnd ? at : null,
-    insertCount: state.insertCount + 1,
   };
 }
 
+/**
+ * Backspace removes the last thing typed in the current word. At the start
+ * of a word it steps back into the previous word, but only if that word
+ * still has something wrong with it: a finished, correct word is behind you.
+ */
 function backspace(state: SessionState): SessionState {
-  if (state.status !== "running" || state.cursor === 0) return state;
-  const cursor = state.cursor - 1;
+  if (state.status !== "running") return state;
+  const { target } = state;
+  const position = state.cursor;
+  const backspaceCount = state.backspaceCount + 1;
+
+  const pile = state.extras[position];
+  if (pile) {
+    const extras = { ...state.extras };
+    if (pile.length === 1) delete extras[position];
+    else extras[position] = pile.slice(0, -1);
+    return { ...state, extras, backspaceCount };
+  }
+
+  if (position > wordStart(target, position)) {
+    const typed = state.typed.slice();
+    typed[position - 1] = null;
+    return { ...state, cursor: position - 1, typed, backspaceCount };
+  }
+
+  if (position === 0) return state;
+  const previousEnd = position - 1;
+  const previousStart = wordStart(target, previousEnd);
+  let firstGap = -1;
+  let wrong = Boolean(state.extras[previousEnd]);
+  for (let index = previousStart; index < previousEnd; index++) {
+    if (state.typed[index] === null && firstGap < 0) firstGap = index;
+    if (state.typed[index] !== target[index]) wrong = true;
+  }
+  if (!wrong) return state;
   const typed = state.typed.slice();
-  typed[cursor] = null;
-  return { ...state, cursor, typed, backspaceCount: state.backspaceCount + 1 };
+  typed[previousEnd] = null;
+  return { ...state, cursor: firstGap >= 0 ? firstGap : previousEnd, typed, backspaceCount };
 }
 
 export function reduceSession(state: SessionState, event: SessionEvent): SessionState {

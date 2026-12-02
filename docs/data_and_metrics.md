@@ -91,3 +91,20 @@ Learn runs its sessions with `stopOnError`. The first key pressed at a
 position is still the scored first attempt. A wrong key does not advance the
 cursor and further wrong keys at that position are not scored again. This
 adds a session option and changes no existing rule, so `scorer_1` stands.
+
+## Word based typing (scorer_2)
+
+Typing is judged word by word, so one slip can not shift every later key.
+
+| Key pressed | Where                              | Result                                                                                             |
+| ----------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A letter    | Inside a word                      | Judged against the letter at the cursor                                                            |
+| A letter    | Where the word has ended           | Becomes an extra letter on that word; the cursor stays. Each extra is an error. At most 8 per word |
+| Space       | Inside a word                      | Skips the rest of the word; each skipped letter is a missed first attempt                          |
+| Space       | Before anything is typed in a word | Ignored                                                                                            |
+| Backspace   | Inside a word                      | Removes the last extra letter, else the last letter                                                |
+| Backspace   | At the start of a word             | Steps back only if the previous word has an error                                                  |
+
+Accuracy counts extra letters in both the errors and the attempts. Flow draws
+from the most common English words, like the tests people already know, so a
+result measures typing and not spelling.
