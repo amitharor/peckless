@@ -36,6 +36,14 @@
 
   --radius: 1.25rem;
   --focus-ring: 0 0 0 4px var(--yolk);
+
+  /* The guide keyboard: key height follows the window height, key width
+     follows the window width, so the dock always spans the bottom edge. */
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --kh: clamp(1.5rem, 5vh, 3.6rem);
+  --kg: calc(var(--kh) * 0.14);
+  --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
+  --dock: calc(var(--kh) * 6.5 + 5 * var(--kg) + 3.4rem);
 }
 
 /*
@@ -44,36 +52,36 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #2b2a30;
-    --paper-raised: #34333a;
-    --ink: #d8d3c6;
-    --ink-soft: #8d8a96;
-    --pending: #605e69;
-    --yolk: #f0b429;
-    --yolk-deep: #f0b429;
-    --error: #d95f70;
-    --fixed: #74c2a0;
-    --rule: #403e48;
-    --edge: #4d4a56;
-    --shadow: #1d1c21;
-    --sun: #323138;
+    --paper: #38373f;
+    --paper-raised: #42414a;
+    --ink: #d2cdc0;
+    --ink-soft: #9c98a6;
+    --pending: #6f6c79;
+    --yolk: #e9b541;
+    --yolk-deep: #e9b541;
+    --error: #d7707f;
+    --fixed: #7fc4a6;
+    --rule: #4c4a55;
+    --edge: #5d5a67;
+    --shadow: #2a292f;
+    --sun: #403f47;
   }
 }
 
 :root[data-theme="dark"] {
-  --paper: #2b2a30;
-  --paper-raised: #34333a;
-  --ink: #d8d3c6;
-  --ink-soft: #8d8a96;
-  --pending: #605e69;
-  --yolk: #f0b429;
-  --yolk-deep: #f0b429;
-  --error: #d95f70;
-  --fixed: #74c2a0;
-  --rule: #403e48;
-  --edge: #4d4a56;
-  --shadow: #1d1c21;
-  --sun: #323138;
+  --paper: #38373f;
+  --paper-raised: #42414a;
+  --ink: #d2cdc0;
+  --ink-soft: #9c98a6;
+  --pending: #6f6c79;
+  --yolk: #e9b541;
+  --yolk-deep: #e9b541;
+  --error: #d7707f;
+  --fixed: #7fc4a6;
+  --rule: #4c4a55;
+  --edge: #5d5a67;
+  --shadow: #2a292f;
+  --sun: #403f47;
 }
 
 *,
@@ -119,8 +127,9 @@ button {
 
 /* One color per finger, shared by the guide keys and the hands. */
 :root {
+  /* A warm ramp from beak to yolk: the brand's own two colors, four steps. */
   --f-pinky: #ff6b4a;
-  --f-ring: #ffb81c;
-  --f-middle: #2fae7f;
-  --f-index: #4f7cff;
+  --f-ring: #ff8a3c;
+  --f-middle: #ffa32b;
+  --f-index: #ffb81c;
 }

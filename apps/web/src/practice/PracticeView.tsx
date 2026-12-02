@@ -35,7 +35,7 @@ import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
-import { Keyboard } from "./Keyboard.js";
+import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
 import { type LearnState, loadLearn } from "./learn.js";
 import { Mascot } from "./Mascot.js";
@@ -467,10 +467,7 @@ export function PracticeView() {
             <div ref={textRef} className={styles.text} />
           </div>
         </div>
-        <p className={styles.hint} hidden={lesson ? lesson.guide === "onMiss" : !guide}>
-          Next: <span ref={fingerRef} className={styles.finger} />
-        </p>
-        <Keyboard ref={keyboardRef} hidden={lesson ? lesson.guide === "onMiss" : !guide} />
+        <GuideDock keyboardRef={keyboardRef} fingerRef={fingerRef} hidden={!guide} />
         <p className={styles.hint}>
           {phase !== "ready"
             ? " "

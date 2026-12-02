@@ -349,7 +349,10 @@
 
 /* The typing screen: a line, a keyboard, nothing that moves or counts. */
 .typing {
+  --size-type: clamp(1.6rem, min(4.2vw, 5.6vh), 3.25rem);
   cursor: text;
+  align-content: center;
+  min-height: calc(100dvh - var(--dock) - 9rem);
 }
 
 .quietHead {

@@ -27,17 +27,26 @@
 
 .panel {
   width: min(34rem, calc(100vw - 2rem));
-  padding: var(--space-4) var(--space-3) var(--space-3);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
   border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--paper-raised);
   color: var(--ink);
-  box-shadow: 0.5rem 0.5rem 0 var(--yolk);
+  box-shadow: 0.5rem 0.5rem 0 var(--shadow);
+  overflow: hidden;
 }
 
-.panel[open] {
+.wide {
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+.inner {
   display: grid;
   gap: var(--space-2);
+  max-height: calc(100dvh - 2rem);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  overflow-y: auto;
 }
 
 .panel::backdrop {
@@ -147,11 +156,6 @@
   border: 2px solid var(--error);
   color: var(--error);
   font-weight: 700;
-}
-
-.panel {
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
 }
 
 .check {

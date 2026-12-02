@@ -326,10 +326,10 @@ export class PracticeController {
   }
 
   private showGuide(visible: boolean): void {
-    const { keyboard, finger } = this.elements;
-    if (keyboard) keyboard.hidden = !visible;
-    const hint = finger?.parentElement;
-    if (hint) hint.hidden = !visible;
+    const { keyboard } = this.elements;
+    // The keyboard lives in a dock; hiding the dock takes the hint with it.
+    const dock = keyboard?.closest<HTMLElement>("[data-dock]") ?? keyboard;
+    if (dock) dock.hidden = !visible;
   }
 
   /** Highlights the next key and names the finger that should press it. */
@@ -344,11 +344,11 @@ export class PracticeController {
     this.activeShift = side ? this.keys.get(side === "left" ? SHIFT_LEFT : SHIFT_RIGHT) : undefined;
     this.activeShift?.classList.add(nextKey);
     // The hands light the finger for the key, and the pinky that holds Shift.
-    const board = this.elements.keyboard;
-    if (board) {
-      board.dataset.finger = this.activeKey?.dataset.f ?? "";
-      board.dataset.shift = this.activeShift?.dataset.f ?? "";
-    }
+    // The hands reach for whatever is wanted next.
+    const wanted = [this.activeKey?.dataset.key, this.activeShift?.dataset.key].filter(
+      (key): key is string => key !== undefined,
+    );
+    this.elements.keyboard?.dispatchEvent(new CustomEvent("peckless:next", { detail: wanted }));
 
     const { finger } = this.elements;
     if (!finger) return;

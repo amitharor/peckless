@@ -1038,19 +1038,6 @@
   box-shadow: 0 calc(var(--k) * 0.09) 0 var(--shadow);
 }
 
-.hands {
-  display: flex;
-  justify-content: center;
-  gap: calc(var(--k) * 1.6);
-  margin-top: calc(var(--k) * 0.25);
-}
-
-.hand {
-  width: calc(var(--k) * 3.6);
-  height: auto;
-  overflow: visible;
-}
-
 .palm {
   fill: var(--paper-raised);
   stroke: var(--rule);
@@ -1097,5 +1084,140 @@
 
   .wordmark {
     margin-right: auto;
+  }
+}
+
+/* ==========================================================================
+   The guide dock: one keyboard, the same everywhere it appears. It sits on
+   the bottom edge of the window, spans its width, and carries two hands.
+   ========================================================================== */
+.dock {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem var(--gutter) 0;
+  border-top: 2px solid var(--edge);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.dock[hidden] {
+  display: none;
+}
+
+/* Whatever is typed above the dock keeps clear of it and centers itself. */
+:global(html:has([data-dock]:not([hidden]))) .page {
+  padding-bottom: calc(var(--dock) + 1rem);
+}
+
+.dockHint {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--ink);
+  font-size: clamp(1rem, 2.4vw, 1.2rem);
+  font-weight: 700;
+}
+
+.keyboard {
+  position: relative;
+  display: grid;
+  gap: var(--kg);
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  padding-bottom: calc(var(--kh) * 1.25);
+}
+
+.keyRow {
+  gap: var(--kg);
+}
+
+.key {
+  width: var(--kw);
+  height: var(--kh);
+  align-items: flex-start;
+  padding-top: calc(var(--kh) * 0.08);
+  border-width: 2px;
+  border-radius: calc(var(--kh) * 0.24);
+  background: color-mix(in srgb, var(--f, transparent) 13%, var(--paper));
+  border-color: color-mix(in srgb, var(--f, var(--rule)) 38%, var(--rule));
+  font-size: calc(var(--kh) * 0.4);
+}
+
+.homeKey {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--f, var(--yolk)) 85%, var(--edge));
+}
+
+.shiftKey {
+  width: calc(var(--kw) * 1.35);
+  font-size: calc(var(--kh) * 0.28);
+}
+
+.spaceKey {
+  width: calc(var(--kw) * 5.6 + var(--kg) * 5);
+  font-size: calc(var(--kh) * 0.28);
+}
+
+.nextKey {
+  background: var(--yolk);
+  border-color: var(--edge);
+  color: #1b1530;
+  box-shadow: 0 calc(var(--kh) * 0.08) 0 var(--edge);
+}
+
+.handsLayer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+.palm {
+  fill: color-mix(in srgb, var(--ink) 16%, var(--paper-raised));
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.fingerEdge,
+.fingerFill {
+  stroke-linecap: round;
+}
+
+.fingerEdge {
+  stroke: var(--edge);
+}
+
+.fingerFill {
+  stroke: color-mix(in srgb, var(--ink) 16%, var(--paper-raised));
+}
+
+.nail {
+  fill: color-mix(in srgb, var(--paper-raised) 78%, transparent);
+  stroke: color-mix(in srgb, var(--edge) 45%, transparent);
+  stroke-width: 1.5;
+}
+
+.fingerOn .fingerFill {
+  stroke: var(--yolk);
+}
+
+.fingerOn .nail {
+  fill: color-mix(in srgb, #fff 55%, var(--yolk));
+}
+
+@media (pointer: coarse) and (max-width: 44rem) {
+  .dock {
+    display: none;
   }
 }

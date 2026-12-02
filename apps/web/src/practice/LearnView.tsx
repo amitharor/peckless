@@ -26,7 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
 import { beatInterval, startBeat, stopBeat } from "./beat.js";
 import { PracticeController } from "./controller.js";
-import { Keyboard } from "./Keyboard.js";
+import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
 import { type LearnState, loadLearn, saveLearn, today } from "./learn.js";
 import practice from "./PracticeView.module.css";
@@ -325,9 +325,7 @@ export function LearnView({ revision }: { revision: number }) {
             {teachKey(key)}
           </p>
         ))}
-        <div className={styles.board}>
-          <Keyboard hidden={false} lit={pair} hands />
-        </div>
+        <GuideDock hidden={false} lit={pair} />
         <div className={styles.actions}>
           <button type="button" className={styles.primary} onClick={forward}>
             Start <kbd>Enter</kbd>
@@ -660,12 +658,7 @@ function TypingScreen(props: TypingProps) {
       </div>
       <p className={styles.tip}>{props.tip}</p>
       {props.showGuide && (
-        <div className={styles.board}>
-          <p className={styles.nextUp} hidden={props.guideOnMiss}>
-            <span ref={fingerRef} />
-          </p>
-          <Keyboard ref={keyboardRef} hidden={props.guideOnMiss} hands />
-        </div>
+        <GuideDock keyboardRef={keyboardRef} fingerRef={fingerRef} hidden={props.guideOnMiss} />
       )}
       <p className={styles.esc}>
         <kbd>Esc</kbd> back to the course

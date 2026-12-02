@@ -164,10 +164,19 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
 export interface Settings {
   /** Keep every finished run on the server, not only recent Flow results. */
   readonly keepAll: boolean;
+  /** The color theme, so it follows the typist to every device. */
+  readonly theme: "system" | "light" | "dark";
 }
 
 export function settings(): Settings {
-  return { keepAll: read<Partial<Settings>>("settings")?.keepAll !== false };
+  const stored = read<Partial<Settings>>("settings");
+  const theme = stored?.theme === "light" || stored?.theme === "dark" ? stored.theme : "system";
+  return { keepAll: stored?.keepAll !== false, theme };
+}
+
+/** Whether the account has stored a theme choice at all. */
+export function storedTheme(): Settings["theme"] | null {
+  return read<Partial<Settings>>("settings")?.theme ?? null;
 }
 
 export interface Run {
@@ -178,8 +187,13 @@ export interface Run {
 
 const outboxKey = (userId: string) => `peckless.outbox.${userId}`;
 
+/** Every run finished in this visit, newest last. A guest's whole history. */
+const visitRuns: Run[] = [];
+export const runsThisVisit = (): ReadonlyArray<Run> => visitRuns;
+
 /** Adds a finished run to the complete history; it is sent with the next sync. */
 export function recordRun(run: Run): void {
+  visitRuns.push(run);
   if (!state.account || !settings().keepAll) return;
   const key = outboxKey(state.account.id);
   try {

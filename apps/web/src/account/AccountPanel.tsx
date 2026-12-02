@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import styles from "./Account.module.css";
+import { Modal } from "./Modal.js";
 import {
   deleteAccount,
   fetchRuns,
@@ -47,7 +48,6 @@ function deviceName(): string {
 
 export function AccountPanel({ onClose }: { onClose: () => void }) {
   const vault = useSyncExternalStore(subscribe, getState);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +57,6 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!open) return;
-    dialogRef.current?.showModal();
     if (!account) {
       fetch("/api/health")
         .then((response) => response.json())
@@ -175,12 +174,7 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
       </button>
 
       {open && (
-        <dialog
-          ref={dialogRef}
-          className={styles.panel}
-          onClose={close}
-          aria-labelledby="account-title"
-        >
+        <Modal onClose={close} labelledBy="account-title">
           {account ? (
             <>
               <h2 id="account-title" className={styles.title}>
@@ -222,7 +216,9 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
                 <input
                   type="checkbox"
                   checked={keepAll}
-                  onChange={(event) => write("settings", { keepAll: event.target.checked })}
+                  onChange={(event) =>
+                    write("settings", { ...settings(), keepAll: event.target.checked })
+                  }
                 />
                 <span>
                   Keep my complete history
@@ -342,10 +338,7 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
               {error}
             </p>
           )}
-          <button type="button" className={styles.close} onClick={() => dialogRef.current?.close()}>
-            Close
-          </button>
-        </dialog>
+        </Modal>
       )}
     </>
   );
