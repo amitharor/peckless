@@ -66,10 +66,10 @@ flowchart LR
 
 ## Measured so far
 
-| Metric                 | Budget                 | Measured                                                                                                         | How                                    |
-| ---------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| First route JavaScript | 200 KB gzip            | 71 KB                                                                                                            | `node scripts/bundle_budget.mjs` in CI |
-| Input latency          | p95 handler under 4 ms | About 1 ms script, style and layout per key in Flow and 2 ms in Learn, averaged over 235 keys in headless Chrome | CPU slowed 4x gave 3.4 ms and 6.8 ms   |
+| Metric                 | Budget                 | Measured                                                                                                                   | How                                          |
+| ---------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| First route JavaScript | 200 KB gzip            | 71 KB                                                                                                                      | `node scripts/bundle_budget.mjs` in CI       |
+| Input latency          | p95 handler under 4 ms | Mean per key with the CPU slowed 4x: 3.4 ms in Flow, 6.8 ms in Learn (script, style and layout; 235 keys, headless Chrome) | Mean, not p95; real devices not measured yet |
 
 ## Develop
 
