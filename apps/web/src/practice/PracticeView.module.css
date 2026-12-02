@@ -458,3 +458,94 @@
   font-family: var(--font-ui);
   font-size: 0.8em;
 }
+
+/* Learn mode. */
+.lesson {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  border: 2px solid var(--rule);
+}
+
+.lessonHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.lessonPick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.lessonPick select {
+  min-height: 2.75rem;
+  max-width: 16rem;
+  padding: 0 0.8rem;
+  border-radius: 0.7rem;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+
+.teach {
+  margin: 0;
+  max-width: 46rem;
+  font-size: 1.3rem;
+  line-height: 1.45;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step,
+.stepNow,
+.stepDone {
+  counter-increment: step;
+  padding: 0.35rem 1rem;
+  border-radius: 99em;
+  border: 2px solid var(--rule);
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.step::before,
+.stepNow::before,
+.stepDone::before {
+  content: counter(step) ". ";
+}
+
+.stepNow {
+  border-color: var(--yolk);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.stepDone {
+  border-color: var(--ink);
+  color: var(--ink);
+  text-decoration: line-through;
+}
+
+.meter[hidden],
+.next[hidden],
+.guide[hidden],
+.guideOn[hidden] {
+  display: none;
+}

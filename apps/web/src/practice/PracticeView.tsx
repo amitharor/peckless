@@ -1,10 +1,15 @@
 import {
   applySession,
   buildDrill,
+  buildLessonStep,
   generateWords,
+  LESSONS,
+  PASS_ACCURACY,
   rankTargets,
   type SessionSummary,
   type SkillProfile,
+  STEP_NAMES,
+  STEPS_PER_LESSON,
   summarizeSession,
   type Target,
 } from "@peckless/core";
@@ -12,6 +17,7 @@ import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState }
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
+import { advance, isLastStep, type LearnPosition, loadLearn, saveLearn } from "./learn.js";
 import { Mascot } from "./Mascot.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
@@ -22,7 +28,7 @@ const FLOW_WORDS = 120;
 const DRILL_WORDS = 36;
 const GUIDE_KEY = "peckless.guide.v1";
 
-type Mode = "flow" | "drill";
+type Mode = "flow" | "drill" | "learn";
 type Phase = "ready" | "running" | "done";
 
 interface Result {
@@ -31,6 +37,8 @@ interface Result {
   readonly saved: boolean;
   readonly previousBest: number | null;
   readonly next: Target | null;
+  /** Learn only: whether the step met the accuracy bar. */
+  readonly passed: boolean;
 }
 
 const whole = (value: number) => Math.round(value).toString();
@@ -59,6 +67,7 @@ export function PracticeView() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [guide, setGuide] = useState(loadGuide);
+  const [learn, setLearn] = useState<LearnPosition>(loadLearn);
 
   // The profile lives in a ref so that learning from a finished session
   // never rebuilds the text that is on screen.
@@ -76,7 +85,11 @@ export function PracticeView() {
     const profile = profileRef.current;
     return mode === "drill" && profile ? buildDrill(profile, Date.now(), DRILL_WORDS, round) : null;
   }, [mode, round]);
-  const target = useMemo(() => plan?.text ?? generateWords(FLOW_WORDS, round), [plan, round]);
+  const lesson = LESSONS[learn.lesson];
+  const target = useMemo(() => {
+    if (mode === "learn") return buildLessonStep(learn.lesson, learn.step, round);
+    return plan?.text ?? generateWords(FLOW_WORDS, round);
+  }, [mode, plan, round, learn.lesson, learn.step]);
 
   const start = useCallback((next: Mode) => {
     setMode(next);
@@ -117,13 +130,9 @@ export function PracticeView() {
             setHistory(recorded.history);
             saved = saved && recorded.saved;
           }
-          setResult({
-            mode,
-            summary,
-            saved,
-            previousBest,
-            next: rankTargets(learned, now)[0] ?? null,
-          });
+          const passed = (summary.firstAttemptAccuracy ?? 0) >= PASS_ACCURACY;
+          const next = rankTargets(learned, now)[0] ?? null;
+          setResult({ mode, summary, saved, previousBest, next, passed });
           setPhase("done");
         },
       },
@@ -132,10 +141,25 @@ export function PracticeView() {
     return () => controller.destroy();
   }, [target, mode]);
 
+  const goToLesson = (position: LearnPosition) => {
+    setLearn(position);
+    saveLearn(position);
+    start("learn");
+  };
+
+  /** What Enter and the main button do once a run is finished. */
+  const proceed = () => {
+    if (result?.mode === "learn" && result.passed && !isLastStep(learn)) goToLesson(advance(learn));
+    else start(mode);
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Escape" || (event.key === "Enter" && phase === "done")) {
+    if (event.key === "Escape") {
       event.preventDefault();
       start(mode);
+    } else if (event.key === "Enter" && phase === "done") {
+      event.preventDefault();
+      proceed();
     }
   };
 
@@ -204,6 +228,15 @@ export function PracticeView() {
           </button>
           <button
             type="button"
+            className={mode === "learn" ? styles.modeOn : styles.mode}
+            aria-pressed={mode === "learn"}
+            onClick={() => start("learn")}
+          >
+            Learn
+          </button>
+          <button
+            type="button"
+            hidden={mode === "learn"}
             className={guide ? styles.guideOn : styles.guide}
             aria-pressed={guide}
             onClick={toggleGuide}
@@ -235,7 +268,49 @@ export function PracticeView() {
           </div>
         )}
 
-        <div className={styles.meter}>
+        {mode === "learn" && lesson && (
+          <div className={styles.lesson}>
+            <div className={styles.lessonHead}>
+              <strong className={styles.whyTitle}>
+                Lesson {learn.lesson + 1}: {lesson.title}
+              </strong>
+              <label className={styles.lessonPick}>
+                Jump to
+                <select
+                  value={learn.lesson}
+                  onChange={(event) =>
+                    goToLesson({ ...learn, lesson: Number(event.target.value), step: 0 })
+                  }
+                >
+                  {LESSONS.map((item, index) => (
+                    <option key={item.id} value={index} disabled={index > learn.reached}>
+                      {index + 1}. {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className={styles.teach}>{lesson.teach}</p>
+            <ol className={styles.steps}>
+              {STEP_NAMES.map((name, index) => (
+                <li
+                  key={name}
+                  className={
+                    index < learn.step
+                      ? styles.stepDone
+                      : index === learn.step
+                        ? styles.stepNow
+                        : styles.step
+                  }
+                >
+                  {name}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        <div className={styles.meter} hidden={mode === "learn"}>
           <output ref={timerRef} className={styles.timer} aria-label="Seconds" />
           <span className={styles.meterLabel}>{mode === "flow" ? "seconds left" : "seconds"}</span>
         </div>
@@ -248,12 +323,16 @@ export function PracticeView() {
             <div ref={textRef} className={styles.text} />
           </div>
         </div>
-        <p className={styles.hint} hidden={!guide}>
+        <p className={styles.hint} hidden={!guide && mode !== "learn"}>
           Next: <span ref={fingerRef} className={styles.finger} />
         </p>
-        <Keyboard ref={keyboardRef} hidden={!guide} />
+        <Keyboard ref={keyboardRef} hidden={!guide && mode !== "learn"} />
         <p className={styles.hint}>
-          {phase === "ready" ? "Just start typing. The clock starts on your first key." : " "}
+          {phase !== "ready"
+            ? " "
+            : mode === "learn"
+              ? "No clock here. Go slowly and aim for every key on the first try."
+              : "Just start typing. The clock starts on your first key."}
           <span className={styles.focusHint}> Click here to focus.</span>
         </p>
       </section>
@@ -261,9 +340,18 @@ export function PracticeView() {
       {phase === "done" && result && (
         <section className={styles.results} aria-live="polite">
           <div className={styles.headline}>
-            <span className={styles.bigNumber}>{whole(result.summary.wpm)}</span>
+            <span className={styles.bigNumber}>
+              {result.mode === "learn"
+                ? percent(result.summary.firstAttemptAccuracy)
+                : whole(result.summary.wpm)}
+            </span>
             <span className={styles.bigLabel}>
-              words per minute
+              {result.mode === "learn" ? "first try accuracy" : "words per minute"}
+              {result.mode === "learn" && (
+                <strong className={styles.badge}>
+                  {result.passed ? "step passed" : "not yet"}
+                </strong>
+              )}
               {isBest && <strong className={styles.badge}>new best</strong>}
               {result.mode === "drill" && <strong className={styles.badge}>drill done</strong>}
             </span>
@@ -287,7 +375,33 @@ export function PracticeView() {
             </div>
           </dl>
 
-          <div className={styles.next}>
+          {result.mode === "learn" && (
+            <div className={styles.next}>
+              <div>
+                <strong className={styles.whyTitle}>
+                  {!result.passed
+                    ? "Try this step again"
+                    : isLastStep(learn)
+                      ? "You finished every lesson"
+                      : learn.step + 1 < STEPS_PER_LESSON
+                        ? `Next: ${STEP_NAMES[learn.step + 1]}`
+                        : `Next lesson: ${LESSONS[learn.lesson + 1]?.title}`}
+                </strong>
+                <p className={styles.note}>
+                  {!result.passed
+                    ? `A step needs ${Math.round(PASS_ACCURACY * 100)}% on the first try. Slow right down; speed comes later.`
+                    : isLastStep(learn)
+                      ? "Use Drill to work on the keys you miss most, and Flow to measure your speed."
+                      : "You passed on accuracy. Keep your eyes on the screen for the next one."}
+                </p>
+              </div>
+              <button type="button" className={styles.again} onClick={proceed}>
+                {result.passed && !isLastStep(learn) ? "Continue" : "Try again"} <kbd>Enter</kbd>
+              </button>
+            </div>
+          )}
+
+          <div className={styles.next} hidden={result.mode === "learn"}>
             {result.next ? (
               <>
                 <div>
@@ -321,13 +435,15 @@ export function PracticeView() {
           <p className={styles.note}>
             {result.saved ? "Saved on this device." : "Could not save on this device."}
           </p>
-          <button
-            type="button"
-            className={result.next ? styles.againQuiet : styles.again}
-            onClick={() => start(result.mode)}
-          >
-            Go again <kbd>Enter</kbd>
-          </button>
+          {result.mode !== "learn" && (
+            <button
+              type="button"
+              className={result.next ? styles.againQuiet : styles.again}
+              onClick={() => start(result.mode)}
+            >
+              Go again <kbd>Enter</kbd>
+            </button>
+          )}
 
           {result.mode === "flow" && history.length > 1 && (
             <ol className={styles.history} aria-label="Recent runs">
