@@ -25,6 +25,7 @@ more than the code does.
 | Rhythm: evenness score, hesitation feedback, optional beat      | Implemented  |
 | Accounts: Google or GitHub signup, passkey sign in, guest mode  | Implemented  |
 | Automatic sync across devices with conflict safe writes         | Implemented  |
+| Live push between open devices (Neon Realtime)                  | Implemented  |
 | Data controls: complete history, export, reset, delete account  | Implemented  |
 | MCP insights for AI assistants                                  | Planned (M4) |
 | Reproducible ML experiment                                      | Planned (M5) |

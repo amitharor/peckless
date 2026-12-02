@@ -84,7 +84,16 @@ Reset and delete ask for a second confirmation and can not be undone. Runs
 finished while offline wait in a small outbox on the device and are sent
 with the next sync; sending a run twice is harmless.
 
-## Not built yet
+## Live push
 
-- Live push between two devices that are open at the same time. Today the
-  second device catches up when it regains focus.
+While the app is in view, a signed in device also watches for changes made
+elsewhere, using Neon Realtime.
+
+- The API seals one small query, the versions of this typist's own
+  documents, with the user id fixed inside it. The browser can subscribe to
+  the sealed query but can not read or alter it, and it expires after about
+  a minute, so the browser renews it while the tab is visible.
+- When a watched version is newer than the local one, the device pulls.
+- Watching stops when the tab is hidden and on sign out.
+- It is strictly optional. If Realtime is unreachable or not configured,
+  nothing breaks: devices still sync after every run and on focus.
