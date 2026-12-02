@@ -1,52 +1,34 @@
-import { LESSONS, STEPS_PER_LESSON } from "@peckless/core";
-
-/** Where the learner is in the Learn curriculum, kept on this device for now. */
-export interface LearnPosition {
-  readonly lesson: number;
-  readonly step: number;
-  /** The furthest lesson unlocked so far. */
-  readonly reached: number;
+/**
+ * What Learn keeps besides the skill profile: which keys the placement
+ * check let the typist skip. Position in the path is never stored; it is
+ * worked out from the evidence every time.
+ */
+export interface LearnState {
+  readonly placed: ReadonlyArray<string>;
+  /** Whether the placement check has been taken. */
+  readonly checked: boolean;
 }
 
-const STORAGE_KEY = "peckless.learn.v1";
-const START: LearnPosition = { lesson: 0, step: 0, reached: 0 };
+const STORAGE_KEY = "peckless.learn.v2";
+const START: LearnState = { placed: [], checked: false };
 
-export function loadLearn(): LearnPosition {
+export function loadLearn(): LearnState {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    const parsed = raw ? (JSON.parse(raw) as Partial<LearnPosition>) : null;
-    const lesson = Number(parsed?.lesson);
-    const step = Number(parsed?.step);
-    const reached = Number(parsed?.reached);
-    if (lesson >= 0 && lesson < LESSONS.length && step >= 0 && step < STEPS_PER_LESSON) {
-      return { lesson, step, reached: Math.max(lesson, reached || 0) };
+    const parsed = raw ? (JSON.parse(raw) as Partial<LearnState>) : null;
+    if (parsed && Array.isArray(parsed.placed)) {
+      return { placed: parsed.placed.map(String), checked: parsed.checked === true };
     }
   } catch {
-    // Unreadable storage means starting at lesson one.
+    // Unreadable storage means starting without placement.
   }
   return START;
 }
 
-export function saveLearn(position: LearnPosition): void {
+export function saveLearn(state: LearnState): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(position));
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
-    // Progress still works for this visit.
+    // Learn still works for this visit.
   }
-}
-
-/** The position after passing the current step. */
-export function advance(position: LearnPosition): LearnPosition {
-  if (position.step + 1 < STEPS_PER_LESSON) return { ...position, step: position.step + 1 };
-  const lesson = Math.min(position.lesson + 1, LESSONS.length - 1);
-  const finished = lesson === position.lesson;
-  return {
-    lesson,
-    step: finished ? position.step : 0,
-    reached: Math.max(position.reached, lesson),
-  };
-}
-
-export function isLastStep(position: LearnPosition): boolean {
-  return position.lesson === LESSONS.length - 1 && position.step === STEPS_PER_LESSON - 1;
 }

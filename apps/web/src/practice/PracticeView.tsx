@@ -1,23 +1,30 @@
 import {
+  ALL_KEYS,
   applySession,
   buildDrill,
-  buildLessonStep,
+  buildPlacement,
+  ERROR_HELP,
+  type ErrorKind,
   generateWords,
-  LESSONS,
-  PASS_ACCURACY,
+  type KeyProgress,
+  keyName,
+  keyProgress,
+  PATH,
+  placeKeys,
+  planLesson,
   rankTargets,
   type SessionSummary,
   type SkillProfile,
-  STEP_NAMES,
-  STEPS_PER_LESSON,
+  summarizeErrors,
   summarizeSession,
   type Target,
+  teachKey,
 } from "@peckless/core";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { Keyboard } from "./Keyboard.js";
-import { advance, isLastStep, type LearnPosition, loadLearn, saveLearn } from "./learn.js";
+import { type LearnState, loadLearn, saveLearn } from "./learn.js";
 import { Mascot } from "./Mascot.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
@@ -37,9 +44,21 @@ interface Result {
   readonly saved: boolean;
   readonly previousBest: number | null;
   readonly next: Target | null;
-  /** Learn only: whether the step met the accuracy bar. */
-  readonly passed: boolean;
+  readonly learn: LearnResult | null;
 }
+
+interface LearnResult {
+  /** Where each key that was in focus stands after this round. */
+  readonly focus: ReadonlyArray<KeyProgress>;
+  readonly kinds: ReadonlyArray<{ kind: ErrorKind; count: number }>;
+  /** Placement check only: how many keys were skipped. */
+  readonly placed: number | null;
+  /** The pair that comes next, when the focus keys are all solid. */
+  readonly nextPair: string | null;
+}
+
+const names = (keys: Iterable<string>) => [...keys].map(keyName).join(" and ");
+const isSolid = (progress: KeyProgress) => progress.needs === null;
 
 const whole = (value: number) => Math.round(value).toString();
 const percent = (value: number | null) => (value === null ? "n/a" : `${Math.round(value * 100)}%`);
@@ -67,7 +86,12 @@ export function PracticeView() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [guide, setGuide] = useState(loadGuide);
-  const [learn, setLearn] = useState<LearnPosition>(loadLearn);
+  const [learn, setLearn] = useState<LearnState>(loadLearn);
+  const [placing, setPlacing] = useState(false);
+  // Read through a ref when a run finishes, so saving the placement result
+  // never rebuilds the controller under a finished run.
+  const learnRef = useRef(learn);
+  learnRef.current = learn;
 
   // The profile lives in a ref so that learning from a finished session
   // never rebuilds the text that is on screen.
@@ -85,13 +109,25 @@ export function PracticeView() {
     const profile = profileRef.current;
     return mode === "drill" && profile ? buildDrill(profile, Date.now(), DRILL_WORDS, round) : null;
   }, [mode, round]);
-  const lesson = LESSONS[learn.lesson];
+  const lesson = useMemo(() => {
+    const profile = profileRef.current;
+    if (mode !== "learn" || placing || !profile) return null;
+    return planLesson(profile, Date.now(), new Set(learn.placed), round);
+  }, [mode, placing, learn, round]);
+  const solidCount = useMemo(() => {
+    const profile = profileRef.current;
+    if (!lesson || !profile) return 0;
+    const placed = new Set(learn.placed);
+    const now = Date.now();
+    return [...ALL_KEYS].filter((key) => isSolid(keyProgress(profile, key, now, placed))).length;
+  }, [lesson, learn]);
   const target = useMemo(() => {
-    if (mode === "learn") return buildLessonStep(learn.lesson, learn.step, round);
+    if (mode === "learn") return lesson?.text ?? buildPlacement();
     return plan?.text ?? generateWords(FLOW_WORDS, round);
-  }, [mode, plan, round, learn.lesson, learn.step]);
+  }, [mode, plan, lesson, round]);
 
-  const start = useCallback((next: Mode) => {
+  const start = useCallback((next: Mode, placement = false) => {
+    setPlacing(placement);
     setMode(next);
     setPhase("ready");
     setResult(null);
@@ -115,7 +151,10 @@ export function PracticeView() {
           incorrect: styles.incorrect ?? "",
           fixed: styles.fixed ?? "",
           nextKey: styles.nextKey ?? "",
+          miss: styles.miss ?? "",
         },
+        stopOnError: lesson !== null,
+        guideOnMiss: lesson?.guide === "onMiss",
         onStart: () => setPhase("running"),
         onFinish: (state) => {
           const now = Date.now();
@@ -130,28 +169,37 @@ export function PracticeView() {
             setHistory(recorded.history);
             saved = saved && recorded.saved;
           }
-          const passed = (summary.firstAttemptAccuracy ?? 0) >= PASS_ACCURACY;
+          let learnResult: LearnResult | null = null;
+          if (mode === "learn") {
+            let learnState = learnRef.current;
+            if (!lesson) {
+              learnState = { placed: placeKeys(state), checked: true };
+              setLearn(learnState);
+              saveLearn(learnState);
+            }
+            const placed = new Set(learnState.placed);
+            const focus = (lesson?.focus ?? []).map((key) =>
+              keyProgress(learned, key, now, placed),
+            );
+            learnResult = {
+              focus,
+              kinds: summarizeErrors(state),
+              placed: lesson ? null : learnState.placed.length,
+              nextPair: lesson && focus.every(isSolid) ? (PATH[lesson.unit + 1] ?? null) : null,
+            };
+          }
           const next = rankTargets(learned, now)[0] ?? null;
-          setResult({ mode, summary, saved, previousBest, next, passed });
+          setResult({ mode, summary, saved, previousBest, next, learn: learnResult });
           setPhase("done");
         },
       },
     );
     controller.focus();
     return () => controller.destroy();
-  }, [target, mode]);
-
-  const goToLesson = (position: LearnPosition) => {
-    setLearn(position);
-    saveLearn(position);
-    start("learn");
-  };
+  }, [target, mode, lesson]);
 
   /** What Enter and the main button do once a run is finished. */
-  const proceed = () => {
-    if (result?.mode === "learn" && result.passed && !isLastStep(learn)) goToLesson(advance(learn));
-    else start(mode);
-  };
+  const proceed = () => start(mode);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -268,45 +316,69 @@ export function PracticeView() {
           </div>
         )}
 
+        {mode === "learn" && !lesson && (
+          <div className={styles.lesson}>
+            <div className={styles.lessonHead}>
+              <strong className={styles.whyTitle}>Placement check</strong>
+              <button type="button" className={styles.mode} onClick={() => start("learn")}>
+                Skip it
+              </button>
+            </div>
+            <p className={styles.teach}>
+              Type this once at your normal pace. Keys you hit cleanly and without hunting are
+              skipped, and Learn starts at the first key that needs work.
+            </p>
+            <p className={styles.note}>
+              A keyboard can not tell which finger you used. If you are fast but use the wrong
+              fingers, skip this and start from the beginning.
+            </p>
+          </div>
+        )}
+
         {mode === "learn" && lesson && (
           <div className={styles.lesson}>
             <div className={styles.lessonHead}>
               <strong className={styles.whyTitle}>
-                Lesson {learn.lesson + 1}: {lesson.title}
+                {lesson.done ? "Every key is solid" : `Now learning: ${names(lesson.focus)}`}
               </strong>
-              <label className={styles.lessonPick}>
-                Jump to
-                <select
-                  value={learn.lesson}
-                  onChange={(event) =>
-                    goToLesson({ ...learn, lesson: Number(event.target.value), step: 0 })
-                  }
-                >
-                  {LESSONS.map((item, index) => (
-                    <option key={item.id} value={index} disabled={index > learn.reached}>
-                      {index + 1}. {item.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <button type="button" className={styles.mode} onClick={() => start("learn", true)}>
+                {learn.checked
+                  ? "Retake placement check"
+                  : "Already type? Take the placement check"}
+              </button>
             </div>
-            <p className={styles.teach}>{lesson.teach}</p>
-            <ol className={styles.steps}>
-              {STEP_NAMES.map((name, index) => (
+            {lesson.done ? (
+              <p className={styles.teach}>
+                Nothing is due for review. Use Drill for your weakest pairs and Flow to measure
+                speed. Keys come back here on their own when they have not been practiced lately.
+              </p>
+            ) : (
+              lesson.focus.map((key) => (
+                <p key={key} className={styles.teach}>
+                  {teachKey(key)}
+                </p>
+              ))
+            )}
+            <ol className={styles.steps} aria-label="Path through the keys">
+              {PATH.map((pair, index) => (
                 <li
-                  key={name}
+                  key={pair}
                   className={
-                    index < learn.step
+                    index < lesson.unit
                       ? styles.stepDone
-                      : index === learn.step
+                      : index === lesson.unit
                         ? styles.stepNow
                         : styles.step
                   }
                 >
-                  {name}
+                  {[...pair].map(keyName).join(" ")}
                 </li>
               ))}
             </ol>
+            <p className={styles.note}>
+              {solidCount} of {ALL_KEYS.length} keys solid. A key is solid after enough clean,
+              unhesitating first tries, and comes back for review when that evidence gets old.
+            </p>
           </div>
         )}
 
@@ -323,16 +395,20 @@ export function PracticeView() {
             <div ref={textRef} className={styles.text} />
           </div>
         </div>
-        <p className={styles.hint} hidden={!guide && mode !== "learn"}>
+        <p className={styles.hint} hidden={lesson ? lesson.guide === "onMiss" : !guide}>
           Next: <span ref={fingerRef} className={styles.finger} />
         </p>
-        <Keyboard ref={keyboardRef} hidden={!guide && mode !== "learn"} />
+        <Keyboard ref={keyboardRef} hidden={lesson ? lesson.guide === "onMiss" : !guide} />
         <p className={styles.hint}>
           {phase !== "ready"
             ? " "
-            : mode === "learn"
-              ? "No clock here. Go slowly and aim for every key on the first try."
-              : "Just start typing. The clock starts on your first key."}
+            : lesson?.guide === "onMiss"
+              ? "The guide is hidden now. It comes back if you miss a key."
+              : lesson
+                ? "No clock. A wrong key will not move you forward: find the right one, then go on."
+                : mode === "learn"
+                  ? "No clock here. Type at your normal pace."
+                  : "Just start typing. The clock starts on your first key."}
           <span className={styles.focusHint}> Click here to focus.</span>
         </p>
       </section>
@@ -349,7 +425,11 @@ export function PracticeView() {
               {result.mode === "learn" ? "first try accuracy" : "words per minute"}
               {result.mode === "learn" && (
                 <strong className={styles.badge}>
-                  {result.passed ? "step passed" : "not yet"}
+                  {result.learn?.placed != null
+                    ? `${result.learn.placed} of ${ALL_KEYS.length} keys skipped`
+                    : result.learn?.focus.every(isSolid)
+                      ? "solid"
+                      : "keep going"}
                 </strong>
               )}
               {isBest && <strong className={styles.badge}>new best</strong>}
@@ -375,28 +455,42 @@ export function PracticeView() {
             </div>
           </dl>
 
-          {result.mode === "learn" && (
+          {result.learn && (
             <div className={styles.next}>
               <div>
                 <strong className={styles.whyTitle}>
-                  {!result.passed
-                    ? "Try this step again"
-                    : isLastStep(learn)
-                      ? "You finished every lesson"
-                      : learn.step + 1 < STEPS_PER_LESSON
-                        ? `Next: ${STEP_NAMES[learn.step + 1]}`
-                        : `Next lesson: ${LESSONS[learn.lesson + 1]?.title}`}
+                  {result.learn.placed != null
+                    ? "Placement done"
+                    : result.learn.nextPair
+                      ? `Next: ${names(result.learn.nextPair)}`
+                      : result.learn.focus.length === 0 || result.learn.focus.every(isSolid)
+                        ? "Every key is solid"
+                        : "Same keys, new words"}
                 </strong>
-                <p className={styles.note}>
-                  {!result.passed
-                    ? `A step needs ${Math.round(PASS_ACCURACY * 100)}% on the first try. Slow right down; speed comes later.`
-                    : isLastStep(learn)
-                      ? "Use Drill to work on the keys you miss most, and Flow to measure your speed."
-                      : "You passed on accuracy. Keep your eyes on the screen for the next one."}
-                </p>
+                {result.learn.placed != null && (
+                  <p className={styles.note}>
+                    Learn now starts at the first key that needs work. Skipped keys still come back
+                    if you start missing them.
+                  </p>
+                )}
+                {result.learn.focus.map((progress) => (
+                  <p key={progress.key} className={styles.note}>
+                    <span className={styles.chip}>{keyName(progress.key)}</span>{" "}
+                    {progress.needs === null ? "is solid." : `needs ${progress.needs}.`}
+                  </p>
+                ))}
+                {result.learn.kinds[0] && (
+                  <p className={styles.note}>
+                    <strong>
+                      Most common miss: {ERROR_HELP[result.learn.kinds[0].kind].title} (
+                      {result.learn.kinds[0].count})
+                    </strong>
+                    . {ERROR_HELP[result.learn.kinds[0].kind].fix}
+                  </p>
+                )}
               </div>
               <button type="button" className={styles.again} onClick={proceed}>
-                {result.passed && !isLastStep(learn) ? "Continue" : "Try again"} <kbd>Enter</kbd>
+                Continue <kbd>Enter</kbd>
               </button>
             </div>
           )}

@@ -107,6 +107,14 @@
   border-radius: 0.15em;
 }
 
+/* Stop on error: the key that is still wanted, after a wrong press. */
+.miss {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 22%, transparent);
+  border-radius: 0.15em;
+  box-shadow: 0 0.14em 0 var(--error);
+}
+
 .fixed {
   color: var(--fixed);
   text-decoration: underline dotted;

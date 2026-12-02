@@ -20,6 +20,8 @@ export interface ControllerClasses {
   readonly incorrect: string;
   readonly fixed: string;
   readonly nextKey: string;
+  /** A wrong key that is waiting to be corrected (stop on error). */
+  readonly miss: string;
 }
 
 export interface ControllerElements {
@@ -35,6 +37,10 @@ export interface ControllerOptions {
   readonly target: string;
   /** Length of a timed test, or null to type the whole text. */
   readonly durationMs: number | null;
+  /** A wrong key is scored, then the cursor waits for the right one. */
+  readonly stopOnError?: boolean;
+  /** Keep the finger guide hidden until the typist misses a key. */
+  readonly guideOnMiss?: boolean;
   readonly classes: ControllerClasses;
   readonly onStart: () => void;
   readonly onFinish: (state: SessionState) => void;
@@ -55,7 +61,11 @@ export class PracticeController {
     private readonly elements: ControllerElements,
     private readonly options: ControllerOptions,
   ) {
-    this.state = createSession({ target: options.target, durationMs: options.durationMs });
+    this.state = createSession({
+      target: options.target,
+      durationMs: options.durationMs,
+      stopOnError: options.stopOnError ?? false,
+    });
     for (const key of elements.keyboard?.querySelectorAll<HTMLElement>("[data-key]") ?? []) {
       this.keys.set(key.dataset.key ?? "", key);
     }
@@ -64,6 +74,7 @@ export class PracticeController {
     this.renderClock(0);
     this.moveCaret();
     this.pointGuide();
+    if (options.guideOnMiss) this.showGuide(false);
   }
 
   destroy(): void {
@@ -142,6 +153,11 @@ export class PracticeController {
     if (after.cursor !== before.cursor) {
       this.moveCaret();
       this.pointGuide();
+      if (this.options.guideOnMiss) this.showGuide(false);
+    } else if (after.insertCount > before.insertCount) {
+      // Stop on error: mark the key that is still wanted and bring help back.
+      this.spans[after.cursor]?.classList.add(this.options.classes.miss);
+      if (this.options.guideOnMiss) this.showGuide(true);
     }
 
     if (after.status === "finished") this.finish();
@@ -194,6 +210,13 @@ export class PracticeController {
       const shift = Math.max(0, line - 1) * this.lineHeight;
       text.parentElement?.style.setProperty("--scroll", `${-shift}px`);
     }
+  }
+
+  private showGuide(visible: boolean): void {
+    const { keyboard, finger } = this.elements;
+    if (keyboard) keyboard.hidden = !visible;
+    const hint = finger?.parentElement;
+    if (hint) hint.hidden = !visible;
   }
 
   /** Highlights the next key and names the finger that should press it. */
