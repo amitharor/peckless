@@ -225,6 +225,27 @@
   color: var(--ink-soft);
 }
 
+/* A warning about the keyboard itself. Fixed, so the text never shifts. */
+.notice {
+  position: fixed;
+  z-index: 5;
+  top: clamp(4.5rem, 12vh, 7rem);
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100vw - 2 * var(--gutter));
+  margin: 0;
+  padding: 0.55em 1.2em;
+  border-radius: 99em;
+  border: 2px solid var(--edge);
+  background: var(--yolk);
+  color: #1b1530;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0.25rem 0.25rem 0 var(--shadow);
+  pointer-events: none;
+}
+
 .again {
   padding: 0.7em 1.4em;
   border: 0;

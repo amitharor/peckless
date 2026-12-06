@@ -17,7 +17,7 @@ export interface SessionSummary {
   readonly corrections: number;
   readonly correctStanding: number;
   readonly backspaces: number;
-  /** False when the session was pasted into, composed or interrupted. */
+  /** False when the session was pasted into, composed, interrupted or unverified. */
   readonly comparable: boolean;
 }
 
@@ -68,6 +68,6 @@ export function summarizeSession(state: SessionState, now?: number): SessionSumm
     corrections,
     correctStanding,
     backspaces: state.backspaceCount,
-    comparable: !state.flags.pasted && !state.flags.composed && !state.flags.blurred,
+    comparable: !Object.values(state.flags).some(Boolean),
   };
 }

@@ -30,6 +30,7 @@ import {
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
 import { beatInterval, startBeat, stopBeat } from "./beat.js";
+import { timedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
@@ -180,7 +181,11 @@ export function LearnView({ revision }: { revision: number }) {
     const now = Date.now();
     saveProfile(applySession(loadProfile(), state, now));
     const summary = summarizeSession(state);
-    recordRun({ finishedAt: new Date(now).toISOString(), mode: "learn", summary });
+    recordRun({
+      finishedAt: new Date(now).toISOString(),
+      mode: "learn",
+      summary: timedSummary(summary),
+    });
     const rhythm = rhythmOf(state);
     if (rhythm.medianMs !== null) {
       try {
@@ -798,6 +803,7 @@ function TypingScreen(props: TypingProps) {
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<HTMLSpanElement>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const { keyboardRef, fingerRef } = props;
   const [sound, setSoundState] = useState(soundOn);
   const propsRef = useRef(props);
@@ -816,6 +822,7 @@ function TypingScreen(props: TypingProps) {
         text,
         caret,
         timer,
+        notice: noticeRef.current,
         keyboard: propsRef.current.showGuide ? keyboardRef.current : null,
         finger: propsRef.current.showGuide ? fingerRef.current : null,
       },
@@ -913,6 +920,7 @@ function TypingScreen(props: TypingProps) {
         )}
       </div>
       <span ref={timerRef} hidden />
+      <p ref={noticeRef} className={practice.notice} role="status" hidden />
       {props.find && (
         <div className={styles.findCard}>
           <span>Use your {fingerFor(props.find)} to</span>
@@ -934,7 +942,7 @@ function TypingScreen(props: TypingProps) {
           <span ref={caretRef} className={practice.caret}>
             <span className={practice.bar} />
           </span>
-          <div ref={textRef} className={practice.text} />
+          <div ref={textRef} className={practice.text} data-practice-text />
         </div>
       </div>
       <p className={styles.tip}>{props.tip}</p>

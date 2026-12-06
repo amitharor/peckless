@@ -18,6 +18,8 @@ export interface SessionFlags {
   readonly pasted: boolean;
   readonly composed: boolean;
   readonly blurred: boolean;
+  /** Text reached the page in a way that can not be checked as typing. */
+  readonly unverified: boolean;
 }
 
 /** The first scored attempt at one target position. */
@@ -76,7 +78,8 @@ export type SessionEvent =
   | { readonly type: "tick"; readonly at: number }
   | { readonly type: "blur"; readonly at: number }
   | { readonly type: "paste"; readonly at: number }
-  | { readonly type: "composition"; readonly at: number };
+  | { readonly type: "composition"; readonly at: number }
+  | { readonly type: "unverified"; readonly at: number };
 
 export interface SessionOptions {
   readonly target: string;
@@ -108,7 +111,7 @@ export function createSession(options: SessionOptions): SessionState {
     backspaceCount: 0,
     extras: {},
     extraCount: 0,
-    flags: { pasted: false, composed: false, blurred: false },
+    flags: { pasted: false, composed: false, blurred: false, unverified: false },
   };
 }
 
@@ -321,6 +324,8 @@ export function reduceSession(state: SessionState, event: SessionEvent): Session
       return withFlag(current, "pasted");
     case "composition":
       return withFlag(current, "composed");
+    case "unverified":
+      return withFlag(current, "unverified");
   }
 }
 

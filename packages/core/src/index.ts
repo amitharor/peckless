@@ -27,6 +27,7 @@ export {
   xpFor,
 } from "./course.js";
 export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
+export { type BrowserEdit, type Edit, interpretEdit } from "./input.js";
 export {
   baseKey,
   fingerFor,
@@ -94,6 +95,7 @@ export {
   type SkillProfile,
   type SkillStat,
 } from "./skills.js";
+export { measureTimerResolution } from "./timer.js";
 
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
 export const SCORER_VERSION = "scorer_2";

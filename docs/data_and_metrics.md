@@ -63,11 +63,12 @@ comparable with other typing tests that use the same definition.
 
 A session is **comparable** only when none of these flags is set:
 
-| Flag       | Set when                                                 |
-| ---------- | -------------------------------------------------------- |
-| `pasted`   | Paste, drop, replacement or a multi character insertion  |
-| `composed` | IME composition started                                  |
-| `blurred`  | The practice input lost focus while the test was running |
+| Flag         | Set when                                                           |
+| ------------ | ------------------------------------------------------------------ |
+| `pasted`     | Paste, drop, replacement or a multi character insertion            |
+| `composed`   | IME composition started                                            |
+| `blurred`    | The practice input lost focus while the test was running           |
+| `unverified` | Text arrived that can not be checked as typing (see Input sources) |
 
 Sessions that are not comparable are still saved and shown, dimmed, but never
 count toward a personal best.
@@ -77,13 +78,60 @@ count toward a personal best.
 Every saved result records `scorerVersion` and `corpusVersion`, so a number can
 always be traced to the rules and the text that produced it.
 
-## Known gaps
+## Input sources
 
-- `beforeinput` is the only edit source today. Reconciling it with `input` for
-  browsers or extensions that skip `beforeinput` is planned for M1.
-- Timer precision differs by browser and privacy settings. Measuring and
-  recording it per session is planned for M1.
-- Caps Lock, dead keys and the number pad have no fixtures yet.
+Every edit is read from `beforeinput`, cancelled, and turned into a session
+event, so the hidden input stays empty. One function, `interpretEdit`, decides
+what an edit means, and it is used for both routes below.
+
+| What the browser reports                                        | Result                          |
+| --------------------------------------------------------------- | ------------------------------- |
+| `insertText` with one character                                 | Scored as a keystroke           |
+| `insertText` with several characters                            | `pasted`; nothing is scored     |
+| `deleteContentBackward`                                         | Backspace                       |
+| Paste, drop, yank, autocorrect replacement                      | `pasted`                        |
+| Any composition edit (input methods, dead keys on some systems) | `composed`                      |
+| Enter, forward delete, word and line delete, undo, redo         | Ignored                         |
+| An event a script dispatched (`isTrusted` is false)             | `unverified`; nothing is scored |
+| No input type, or one this contract does not know               | `unverified`; nothing is scored |
+
+**An `input` event without a matching `beforeinput`.** Since every edit is
+cancelled, `input` should never fire. When it does:
+
+- If the browser had said the edit could not be cancelled, it was already
+  scored from `beforeinput`. The input is emptied and nothing is scored twice.
+- Otherwise the edit skipped `beforeinput` (an old browser, an extension,
+  autofill). It is judged by the same table: one real keystroke is scored,
+  and anything else marks the session `unverified`.
+
+Peckless never guesses. Text it can not vouch for is left out of the score
+and the session stops being comparable.
+
+## Timer precision
+
+Browsers round their clocks: to a few microseconds, to one millisecond, or to
+16.7 or 100 ms when a privacy mode is on. Once per visit the app measures the
+smallest step `performance.now()` reports (it reads the clock until it has
+seen five changes, for at most 12 ms) and saves it with every run as
+`timerResolutionMs` in the run summary.
+
+The step bounds how exact a result can be: a 30 second test timed with a
+1 ms clock is exact to about 0.003%, with a 100 ms clock to about 0.3%.
+Results are not adjusted or hidden for a coarse clock; the value is recorded
+so a number can always be read with its precision.
+
+## Caps Lock, dead keys and the number pad
+
+- **Caps Lock.** A capital typed for a small letter is a wrong key, scored
+  like any other, and the run stays comparable. While Caps Lock is on, the
+  typing screen says "Caps Lock is on" so the cause is never a mystery.
+- **Dead keys.** A key that waits to combine with the next one (such as an
+  accent on an international layout) shows a short message. On systems that
+  report it as composition the run is flagged `composed`. Where the browser
+  delivers the combined letter as one `insertText`, that letter is judged
+  against the text like any key.
+- **Number pad.** Its digits and marks arrive as ordinary `insertText` and
+  are scored the same as the main row. Finger evidence assumes the main row.
 
 ## Stop on error sessions
 
