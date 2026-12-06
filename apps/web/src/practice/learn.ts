@@ -1,3 +1,5 @@
+import { awardLearnCounters, type Counted, type LearnReward } from "../account/learnCounters.js";
+import { learnWriter } from "../account/learnWriter.js";
 import { read, write } from "../account/vault.js";
 
 /**
@@ -48,7 +50,7 @@ export function loadLearn(): LearnState {
     stars: stored.stars && typeof stored.stars === "object" ? stored.stars : {},
     days: Array.isArray(stored.days) ? stored.days.map(String) : [],
     badges: Array.isArray(stored.badges) ? stored.badges.map(String) : [],
-    xp: Number(stored.xp) > 0 ? Number(stored.xp) : 0,
+    xp: Math.max(0, Number(stored.xp) || 0),
     daily:
       stored.daily && typeof stored.daily.date === "string"
         ? { date: stored.daily.date, ms: Number(stored.daily.ms) || 0 }
@@ -63,8 +65,31 @@ export function loadLearn(): LearnState {
   };
 }
 
-export function saveLearn(state: LearnState): void {
-  write("learn", state);
+type LearnMetadata = Pick<
+  LearnState,
+  "placed" | "checked" | "stars" | "days" | "badges" | "results" | "gameBest"
+>;
+
+/** Apply a single practice action to the vault, not to a React snapshot. */
+export function updateLearn(
+  update: (current: LearnState) => Partial<LearnMetadata>,
+  reward?: LearnReward,
+): LearnState {
+  const current = loadLearn();
+  const stored = read<Counted>("learn");
+  const counters = {
+    xp: current.xp,
+    daily: current.daily,
+    totals: current.totals,
+    ...(stored?.learnCountersV1 ? { learnCountersV1: stored.learnCountersV1 } : {}),
+  };
+  const progress = update(current);
+  write("learn", {
+    ...current,
+    ...progress,
+    ...(reward ? awardLearnCounters(counters, learnWriter(), reward) : counters),
+  });
+  return loadLearn();
 }
 
 /** Today as a local calendar date. */

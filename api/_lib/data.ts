@@ -18,6 +18,12 @@ const json = (body: unknown, status = 200) =>
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
 
+function hasLearnCounters(data: unknown): boolean {
+  if (!data || typeof data !== "object" || !("learnCountersV1" in data)) return false;
+  const counters = data.learnCountersV1;
+  return !!counters && typeof counters === "object" && !Array.isArray(counters);
+}
+
 interface Row {
   kind: Kind;
   data: unknown;
@@ -53,12 +59,13 @@ export async function handleData(
   if (request.method === "PUT" && (KINDS as ReadonlyArray<string>).includes(rest)) {
     const text = await request.text();
     if (text.length > MAX_BODY_BYTES) return json({ error: "too large" }, 413);
-    let body: { data?: unknown; baseVersion?: unknown };
+    let body: { data?: unknown; baseVersion?: unknown; learnFormat?: unknown };
     try {
       body = JSON.parse(text);
     } catch {
       return json({ error: "invalid json" }, 400);
     }
+    if (!body || typeof body !== "object") return json({ error: "invalid json" }, 400);
     const baseVersion = Number(body.baseVersion);
     if (body.data === undefined || body.data === null || !Number.isInteger(baseVersion)) {
       return json({ error: "data and baseVersion are required" }, 400);
@@ -69,12 +76,21 @@ export async function handleData(
        on conflict (user_id, kind) do update
          set data = excluded.data, version = user_data.version + 1, updated_at = now()
          where user_data.version = $4
+           and ($2 <> 'learn' or not (user_data.data ? 'learnCountersV1')
+             or jsonb_typeof(excluded.data -> 'learnCountersV1') = 'object')
        returning version`,
       [userId, rest, JSON.stringify(body.data), baseVersion],
     );
     const version = written.rows[0]?.version;
     if (version !== undefined) return json({ version });
     const current = (await readAll(userId))[rest];
+    if (
+      rest === "learn" &&
+      body.learnFormat !== 1 &&
+      hasLearnCounters(current?.data) &&
+      !hasLearnCounters(body.data)
+    )
+      return json({ error: "reload required to sync learning progress" }, 426);
     return json({ error: "stale", current }, 409);
   }
 
