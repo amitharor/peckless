@@ -65,7 +65,7 @@ describe("merging two devices", () => {
       badges: ["x", "y"],
       xp: 0,
       daily: { date: "", ms: 0 },
-      totals: undefined,
+      totals: { ms: 0, keys: 0, errors: 0 },
       results: {},
       gameBest: 0,
     });

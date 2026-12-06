@@ -1,3 +1,6 @@
+import { type Counted, mergeLearnCounters } from "./learnCounters.js";
+import { learnWriter, prepareLearnWriter } from "./learnWriter.js";
+
 /**
  * The vault: where practice data lives while the app runs.
  *
@@ -65,11 +68,16 @@ export const getState = (): VaultState => state;
 
 const cacheKey = (userId: string, kind: Kind) => `peckless.cache.${userId}.${kind}`;
 
+const writerCachePrefix = (userId: string) => `${cacheKey(userId, "learn")}.writer.`;
+const writerCacheKey = (userId: string) => writerCachePrefix(userId) + learnWriter();
+
 function cache(kind: Kind): void {
   const doc = docs.get(kind);
   if (!state.account || !doc) return;
   try {
-    window.localStorage.setItem(cacheKey(state.account.id, kind), JSON.stringify(doc));
+    const key =
+      kind === "learn" ? writerCacheKey(state.account.id) : cacheKey(state.account.id, kind);
+    window.localStorage.setItem(key, JSON.stringify(doc));
   } catch {
     // The server copy is still the source of truth.
   }
@@ -110,7 +118,12 @@ function newest(a: Record<string, Stat> = {}, b: Record<string, Stat> = {}): Rec
 }
 
 /** Combines two copies that changed on different devices. Exported for tests. */
-export function merge(kind: Kind, server: unknown, local: unknown): unknown {
+export function merge(
+  kind: Kind,
+  server: unknown,
+  local: unknown,
+  authoritativeLegacy = false,
+): unknown {
   if (server === null || server === undefined) return local;
   if (local === null || local === undefined) return server;
   if (kind === "skills") {
@@ -137,15 +150,12 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
   }
   // Settings are a choice, not evidence: the copy just changed here wins.
   if (kind === "settings") return local;
-  type Learn = {
+  type Learn = Counted & {
     placed?: string[];
     checked?: boolean;
     stars?: Record<string, number>;
     days?: string[];
     badges?: string[];
-    xp?: number;
-    daily?: { date: string; ms: number };
-    totals?: { ms: number; keys: number; errors: number };
     results?: Record<string, { wpm: number; accuracy: number }>;
     gameBest?: number;
   };
@@ -163,14 +173,9 @@ export function merge(kind: Kind, server: unknown, local: unknown): unknown {
     stars,
     days: union(a.days, b.days).sort().slice(-400),
     badges: union(a.badges, b.badges),
-    xp: Math.max(a.xp ?? 0, b.xp ?? 0),
-    // Lifetime totals only grow, so the larger copy is the newer one.
-    totals: (a.totals?.keys ?? 0) >= (b.totals?.keys ?? 0) ? a.totals : b.totals,
+    ...mergeLearnCounters(a, b, authoritativeLegacy),
     results: { ...a.results, ...b.results },
     gameBest: Math.max(a.gameBest ?? 0, b.gameBest ?? 0),
-    daily: [a.daily, b.daily]
-      .filter((day): day is { date: string; ms: number } => day !== undefined)
-      .sort((x, y) => y.date.localeCompare(x.date) || y.ms - x.ms)[0] ?? { date: "", ms: 0 },
   };
 }
 
@@ -241,12 +246,26 @@ export async function fetchRuns(): Promise<Run[]> {
 }
 
 function forgetDevice(userId: string): void {
-  for (const key of [...KINDS.map((kind) => cacheKey(userId, kind)), outboxKey(userId)]) {
+  for (const key of [
+    ...KINDS.map((kind) => cacheKey(userId, kind)),
+    ...learnCaches(userId),
+    outboxKey(userId),
+  ]) {
     try {
       window.localStorage.removeItem(key);
     } catch {
       // Nothing to clean up.
     }
+  }
+}
+
+function learnCaches(userId: string): string[] {
+  try {
+    return Object.keys(window.localStorage).filter((key) =>
+      key.startsWith(writerCachePrefix(userId)),
+    );
+  } catch {
+    return [];
   }
 }
 
@@ -293,21 +312,27 @@ async function push(): Promise<void> {
         const response = await fetch(`/api/data/${kind}`, {
           method: "PUT",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ data: sent, baseVersion: doc.version }),
+          body: JSON.stringify({
+            data: sent,
+            baseVersion: doc.version,
+            ...(kind === "learn" ? { learnFormat: 1 } : {}),
+          }),
         });
         if (response.ok) {
           const { version } = (await response.json()) as { version: number };
           // A change made while this request was in flight stays dirty.
           const now = docs.get(kind);
+          if (kind === "learn" && now && now.version > version) continue;
           docs.set(kind, { data: now?.data ?? sent, version, dirty: now?.data !== sent });
           cache(kind);
         } else if (response.status === 409) {
           const { current } = (await response.json()) as {
             current?: { data: unknown; version: number };
           };
-          const local = docs.get(kind)?.data;
+          const local = docs.get(kind);
+          if (kind === "learn" && current && local && local.version > current.version) continue;
           docs.set(kind, {
-            data: merge(kind, current?.data, local),
+            data: merge(kind, current?.data, local?.data, true),
             version: current?.version ?? 0,
             dirty: true,
           });
@@ -318,6 +343,7 @@ async function push(): Promise<void> {
           break;
         }
       }
+      if (kind === "learn" && docs.get(kind)?.dirty && !pushAgain) failed = true;
     }
   } catch {
     failed = true;
@@ -342,9 +368,10 @@ export async function pull(force = false): Promise<void> {
     for (const kind of KINDS) {
       const remote = server[kind];
       const local = docs.get(kind);
+      if (kind === "learn" && local && remote && remote.version < local.version) continue;
       if (local?.dirty) {
         docs.set(kind, {
-          data: merge(kind, remote?.data, local.data),
+          data: merge(kind, remote?.data, local.data, true),
           version: remote?.version ?? 0,
           dirty: true,
         });
@@ -404,7 +431,30 @@ function signedOut(): void {
 
 function signedIn(account: Account): void {
   for (const kind of KINDS) {
-    const cached = readStored<Doc>(cacheKey(account.id, kind));
+    let cached = readStored<Doc>(
+      kind === "learn" ? writerCacheKey(account.id) : cacheKey(account.id, kind),
+    );
+    if (kind === "learn") {
+      // Before the first pull, recover unsent copies from closed writer slots.
+      // An idempotent join is safe even if another tab is still sending them.
+      const keys = [cacheKey(account.id, kind), ...learnCaches(account.id)];
+      for (const key of keys) {
+        if (key === writerCacheKey(account.id)) continue;
+        const other = readStored<Doc>(key);
+        if (!other) continue;
+        if (!cached) {
+          cached = other;
+        } else if (other.dirty) {
+          cached = {
+            data: merge(kind, cached.data, other.data),
+            version: Math.max(cached.version, other.version),
+            dirty: true,
+          };
+        } else if (!cached.dirty && other.version > cached.version) {
+          cached = other;
+        }
+      }
+    }
     const guest = docs.get(kind);
     // Practice done before signing in, in this visit or in an older
     // release, is kept: it is merged into the account on the first pull.
@@ -436,7 +486,9 @@ export async function refreshSession(): Promise<void> {
     const body = response.ok ? ((await response.json()) as { user?: Account } | null) : null;
     const user = body?.user;
     if (user && user.id !== state.account?.id) {
-      signedIn({ id: user.id, name: user.name, email: user.email });
+      await prepareLearnWriter();
+      if (user.id !== state.account?.id)
+        signedIn({ id: user.id, name: user.name, email: user.email });
     } else if (!user && state.account) {
       signedOut();
     }

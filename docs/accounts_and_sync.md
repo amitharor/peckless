@@ -97,3 +97,34 @@ elsewhere, using Neon Realtime.
 - Watching stops when the tab is hidden and on sign out.
 - It is strictly optional. If Realtime is unreachable or not configured,
   nothing breaks: devices still sync after every run and on focus.
+
+### Additive learning progress
+
+Learning documents lazily acquire a `learnCountersV1` field on the first new
+reward. No SQL migration or historical rewrite is required. The existing
+top-level XP, lifetime totals and latest practice day are still stored for old
+readers. The ledger holds one legacy baseline and one cumulative component per
+writer. Joining a component takes its maximum, so resending a write after a
+lost response is harmless; summing independent components retains concurrent
+rewards. Daily time sums only the latest local calendar date represented; this
+is not a new daily history feature.
+
+The last pre-upgrade server snapshot seeds the baseline. An unattributed legacy
+copy encountered after migration is treated as a lower bound, not added. If
+old clients already collapsed different rewards into one total, the missing
+increments cannot be inferred. An offline legacy total above the modern
+projection can temporarily mask new increments until the modern sum catches
+up. Old readers can display the projected values, but once a document is
+migrated the server refuses an old-format PUT instead of silently dropping the
+ledger. Reload older tabs into the new build before relying on their progress
+sync. Do not roll back this write guard after documents have migrated.
+
+In browsers with Web Locks and local storage, tabs claim distinct persistent
+writer slots and a future tab reuses a vacant slot. Each writer has its own
+local cache so a second tab's writes cannot overwrite a pending first tab's
+snapshot. Without Web Locks, a fresh ID per tab preserves correctness at the
+cost of more ledger entries. Anyone can clear local storage or open more
+browser profiles, so the number of writers is not globally bounded. Monitor
+payload sizes before a large rollout. Never delete or fold in old components
+on just one device: a stale offline copy can reintroduce them. An explicit
+server-coordinated compaction protocol would be a separate change.

@@ -34,7 +34,7 @@ import { PracticeController } from "./controller.js";
 import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
-import { type LearnState, loadLearn, saveLearn, today } from "./learn.js";
+import { type LearnState, loadLearn, today, updateLearn } from "./learn.js";
 import { PlayerBar } from "./PlayerBar.js";
 import practice from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
@@ -192,9 +192,12 @@ export function LearnView({ revision }: { revision: number }) {
 
     if (view.name === "placement") {
       const keys = placeKeys(state);
-      const nextState = { ...learn, placed: keys, checked: true };
-      setLearn(nextState);
-      saveLearn(nextState);
+      setLearn(
+        updateLearn(() => ({
+          placed: keys,
+          checked: true,
+        })),
+      );
       const skipped = PATH.filter((pair) => [...pair].every((key) => keys.includes(key))).length;
       const accuracy = summary.firstAttemptAccuracy ?? 0;
       setView({
@@ -233,20 +236,19 @@ export function LearnView({ revision }: { revision: number }) {
     const accuracyNow = summary.firstAttemptAccuracy ?? 0;
     const stars = kind === "find" ? 3 : starsFor(accuracyNow);
     const gained = xpFor(stars);
-    const sameDay = learn.daily.date === today();
     total.ms += summary.elapsedMs;
-    const paid = {
-      ...learn,
-      xp: learn.xp + gained,
-      daily: { date: today(), ms: (sameDay ? learn.daily.ms : 0) + summary.elapsedMs },
-      totals: {
-        ms: learn.totals.ms + summary.elapsedMs,
-        keys: learn.totals.keys + summary.positionsAttempted,
-        errors: learn.totals.errors + summary.firstAttemptErrors,
-      },
-    };
-    setLearn(paid);
-    saveLearn(paid);
+    setLearn(
+      updateLearn(() => ({}), {
+        date: today(),
+        xp: gained,
+        practiceMs: summary.elapsedMs,
+        lesson: {
+          ms: summary.elapsedMs,
+          keys: summary.positionsAttempted,
+          errors: summary.firstAttemptErrors,
+        },
+      }),
+    );
     if (kind === "find") {
       if (soundOn()) playKey();
       setView({ name: "found", lesson: view.lesson, screen: view.screen });
@@ -267,29 +269,30 @@ export function LearnView({ revision }: { revision: number }) {
     const view = { lesson: lessonIndex };
     const accuracy = total.attempts === 0 ? 0 : 1 - total.errors / total.attempts;
     const stars = starsFor(accuracy);
-    let nextState = learn;
     let newBadges: string[] = [];
     if (stars > 0) {
-      const id = String(view.lesson);
-      const progress = {
-        stars: { ...learn.stars, [id]: Math.max(learn.stars[id] ?? 0, stars) },
-        days: [...new Set([...learn.days, today()])],
-      };
-      const earned = earnedBadges(progress, {
-        bestStreak: total.bestStreak,
-        bestEvenness: total.bestEvenness,
-        today: today(),
-      });
-      newBadges = earned.filter((badge) => !learn.badges.includes(badge));
-      const wpm = total.ms > 0 ? total.attempts / 5 / (total.ms / 60_000) : 0;
-      nextState = {
-        ...learn,
-        ...progress,
-        badges: [...learn.badges, ...newBadges],
-        results: { ...learn.results, [id]: { wpm, accuracy } },
-      };
-      setLearn(nextState);
-      saveLearn(nextState);
+      setLearn(
+        updateLearn((current) => {
+          const date = today();
+          const id = String(view.lesson);
+          const progress = {
+            stars: { ...current.stars, [id]: Math.max(current.stars[id] ?? 0, stars) },
+            days: [...new Set([...current.days, date])],
+          };
+          const earned = earnedBadges(progress, {
+            bestStreak: total.bestStreak,
+            bestEvenness: total.bestEvenness,
+            today: date,
+          });
+          newBadges = earned.filter((badge) => !current.badges.includes(badge));
+          const wpm = total.ms > 0 ? total.attempts / 5 / (total.ms / 60_000) : 0;
+          return {
+            ...progress,
+            badges: [...current.badges, ...newBadges],
+            results: { ...current.results, [id]: { wpm, accuracy } },
+          };
+        }),
+      );
     }
     const worst = [...total.kinds].sort((a, b) => b[1] - a[1])[0];
     setView({
@@ -333,15 +336,13 @@ export function LearnView({ revision }: { revision: number }) {
       .join("")
       .replace(/[^a-z]/g, "") || "fj";
   const finishGame = (result: { score: number; ms: number }) => {
-    const sameDay = learn.daily.date === today();
-    const nextState = {
-      ...learn,
-      xp: learn.xp + Math.min(600, Math.round(result.score / 2)),
-      gameBest: Math.max(learn.gameBest, result.score),
-      daily: { date: today(), ms: (sameDay ? learn.daily.ms : 0) + result.ms },
-    };
-    setLearn(nextState);
-    saveLearn(nextState);
+    setLearn(
+      updateLearn((current) => ({ gameBest: Math.max(current.gameBest, result.score) }), {
+        date: today(),
+        xp: Math.min(600, Math.round(result.score / 2)),
+        practiceMs: result.ms,
+      }),
+    );
   };
   useEffect(() => {
     if (isTyping) return;
