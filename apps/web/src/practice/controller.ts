@@ -2,6 +2,7 @@ import {
   baseKey,
   createSession,
   fingerFor,
+  interpretEdit,
   reduceSession,
   type SessionEvent,
   type SessionState,
@@ -42,6 +43,8 @@ export interface ControllerElements {
   readonly timer: HTMLElement;
   readonly keyboard: HTMLElement | null;
   readonly finger: HTMLElement | null;
+  /** Where a short warning appears, such as Caps Lock being on. */
+  readonly notice?: HTMLElement | null;
   /** The clean streak counter and its bar; both optional. */
   readonly streak?: HTMLElement | null;
   readonly streakBar?: HTMLElement | null;
@@ -60,11 +63,15 @@ export interface ControllerOptions {
   readonly onFinish: (state: SessionState) => void;
   /** Show the text as one sliding row and keep the next character in place. */
   readonly strip?: boolean;
+  /** Called with every event before it is reduced, to record a replayable trace. */
+  readonly onEvent?: (event: SessionEvent) => void;
   /** Called after every key that was judged, with whether it was right. */
   readonly onKey?: (clean: boolean) => void;
 }
 
 const TICK_MS = 100;
+const CAPS_NOTICE = "Caps Lock is on";
+const DEAD_KEY_NOTICE = "That key waits to combine with the next one, so it is not scored";
 /**
  * How quickly the caret closes the gap to its target, in milliseconds. Each
  * frame it covers a fixed share of the remaining distance, so its speed
@@ -84,6 +91,11 @@ export class PracticeController {
   private activeShift: HTMLElement | undefined;
   /** The Shift key held right now, when the keyboard says which one. */
   private shiftSide: ShiftSide | undefined;
+  /** The browser said the last edit could not be cancelled: `input` follows. */
+  private unprevented = false;
+  private composing = false;
+  private capsLock = false;
+  private deadKey = false;
   private tickHandle: number | undefined;
   private lineHeight = 0;
   // Where every character sits, measured once per layout, so a keystroke
@@ -180,36 +192,48 @@ export class PracticeController {
       (event) => {
         // The input stays empty: every edit becomes a session event instead.
         event.preventDefault();
-        const at = event.timeStamp;
-        switch (event.inputType) {
-          case "insertText":
-            if (event.data) {
-              this.apply({ type: "insert", char: event.data, at, shift: this.shiftSide });
-            }
-            break;
-          case "deleteContentBackward":
-            this.apply({ type: "backspace", at });
-            break;
-          case "insertFromPaste":
-          case "insertFromDrop":
-          case "insertReplacementText":
-            this.apply({ type: "paste", at });
-            break;
-          default:
-            break;
-        }
+        this.unprevented = !event.cancelable;
+        this.edit(event);
       },
       { signal },
     );
-    const shiftKey = (event: KeyboardEvent, down: boolean) => {
+    // With every edit cancelled, `input` should never fire. When it does, the
+    // edit either could not be cancelled (already scored above) or skipped
+    // `beforeinput` altogether: an old browser, an extension or autofill.
+    input.addEventListener(
+      "input",
+      (event) => {
+        const scored = this.unprevented;
+        this.unprevented = false;
+        if (!this.composing) input.value = "";
+        if (!scored && event instanceof InputEvent) this.edit(event);
+        else if (!scored) this.apply({ type: "unverified", at: event.timeStamp });
+      },
+      { signal },
+    );
+    const modifiers = (event: KeyboardEvent, down: boolean) => {
       if (event.code === "ShiftLeft") this.shiftSide = down ? "left" : undefined;
       else if (event.code === "ShiftRight") this.shiftSide = down ? "right" : undefined;
+      this.capsLock = event.getModifierState?.("CapsLock") ?? false;
+      if (down) this.deadKey = event.key === "Dead";
+      this.showNotice();
     };
-    input.addEventListener("keydown", (event) => shiftKey(event, true), { signal });
-    input.addEventListener("keyup", (event) => shiftKey(event, false), { signal });
+    input.addEventListener("keydown", (event) => modifiers(event, true), { signal });
+    input.addEventListener("keyup", (event) => modifiers(event, false), { signal });
     input.addEventListener(
       "compositionstart",
-      (event) => this.apply({ type: "composition", at: event.timeStamp }),
+      (event) => {
+        this.composing = true;
+        this.apply({ type: "composition", at: event.timeStamp });
+      },
+      { signal },
+    );
+    input.addEventListener(
+      "compositionend",
+      () => {
+        this.composing = false;
+        input.value = "";
+      },
       { signal },
     );
     input.addEventListener("blur", (event) => this.apply({ type: "blur", at: event.timeStamp }), {
@@ -217,7 +241,28 @@ export class PracticeController {
     });
   }
 
+  /** Scores one browser edit; `beforeinput` and a stray `input` share the rules. */
+  private edit(event: InputEvent): void {
+    const edit = interpretEdit({
+      inputType: event.inputType ?? "",
+      data: event.data,
+      trusted: event.isTrusted,
+    });
+    if (!edit) return;
+    const at = event.timeStamp;
+    this.apply(edit.type === "insert" ? { ...edit, at, shift: this.shiftSide } : { ...edit, at });
+  }
+
+  private showNotice(): void {
+    const { notice } = this.elements;
+    if (!notice) return;
+    const text = this.capsLock ? CAPS_NOTICE : this.deadKey ? DEAD_KEY_NOTICE : "";
+    if (notice.textContent !== text) notice.textContent = text;
+    notice.hidden = text === "";
+  }
+
   private apply(event: SessionEvent): void {
+    this.options.onEvent?.(event);
     const before = this.state;
     const after = reduceSession(before, event);
     if (after === before) return;

@@ -16,6 +16,7 @@ import {
   type Rhythm,
   rankTargets,
   rhythmOf,
+  type SessionEvent,
   type SessionSummary,
   type SkillProfile,
   summarizeSession,
@@ -34,6 +35,7 @@ import {
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
+import { timedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
@@ -150,6 +152,7 @@ export function PracticeView() {
   }, [phase, mode]);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<HTMLOutputElement>(null);
@@ -196,6 +199,9 @@ export function PracticeView() {
     const timer = timerRef.current;
     if (!input || !text || !caret || !timer) return;
 
+    const trace: SessionEvent[] | null = new URLSearchParams(window.location.search).has("trace")
+      ? []
+      : null;
     const controller = new PracticeController(
       {
         input,
@@ -204,6 +210,7 @@ export function PracticeView() {
         timer,
         keyboard: keyboardRef.current,
         finger: fingerRef.current,
+        notice: noticeRef.current,
         streak: streakRef.current,
         streakBar: streakBarRef.current,
       },
@@ -222,9 +229,19 @@ export function PracticeView() {
         stopOnError: lesson !== null,
         guideOnMiss: lesson?.guide === "onMiss",
         onStart: () => setPhase("running"),
+        ...(trace ? { onEvent: (event) => trace.push(event) } : {}),
         onFinish: (state) => {
           const now = Date.now();
           const summary = summarizeSession(state);
+          if (trace) {
+            // Open the app with ?trace to capture a run that replays exactly.
+            const options = {
+              target,
+              durationMs: state.durationMs,
+              stopOnError: state.stopOnError,
+            };
+            Object.assign(window, { pecklessTrace: { options, events: trace, summary } });
+          }
           const rhythm = rhythmOf(state);
           if (rhythm.medianMs !== null) {
             try {
@@ -243,7 +260,11 @@ export function PracticeView() {
             setHistory(recorded.history);
             saved = saved && recorded.saved;
           }
-          recordRun({ finishedAt: new Date(now).toISOString(), mode, summary });
+          recordRun({
+            finishedAt: new Date(now).toISOString(),
+            mode,
+            summary: timedSummary(summary),
+          });
           const learnResult: LearnResult | null = null;
           const next = rankTargets(learned, now)[0] ?? null;
           setResult({ mode, summary, saved, previousBest, next, learn: learnResult, rhythm });
@@ -342,6 +363,7 @@ export function PracticeView() {
         data-1p-ignore="true"
         onKeyDown={onKeyDown}
       />
+      <p ref={noticeRef} className={styles.notice} role="status" hidden />
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the text only moves focus to the real input */}
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key */}
@@ -467,7 +489,7 @@ export function PracticeView() {
                 className={phase === "running" ? styles.bar : `${styles.bar} ${styles.blink}`}
               />
             </span>
-            <div ref={textRef} className={styles.text} />
+            <div ref={textRef} className={styles.text} data-practice-text />
           </div>
         </div>
         <GuideDock keyboardRef={keyboardRef} fingerRef={fingerRef} hidden={!guide} />
@@ -611,7 +633,8 @@ export function PracticeView() {
           )}
           {!result.summary.comparable && (
             <p className={styles.note}>
-              This run was interrupted or used paste, so it is not counted toward your best.
+              This run was interrupted, or text arrived without being typed, so it is not counted
+              toward your best.
             </p>
           )}
           <p className={styles.note}>

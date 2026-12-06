@@ -100,17 +100,16 @@ function record(
 
 /**
  * Folds one finished session into the profile. Only first attempts count,
- * so a corrected mistake is still evidence. Spaces are skipped, and pasted
- * or composed sessions teach nothing.
+ * so a corrected mistake is still evidence. Spaces are skipped, and pasted,
+ * composed or unverified sessions teach nothing.
  */
 export function applySession(
   profile: SkillProfile,
   session: SessionState,
   nowMs: number,
 ): SkillProfile {
-  if (session.flags.pasted || session.flags.composed || session.attempts.length === 0) {
-    return profile;
-  }
+  const { pasted, composed, unverified } = session.flags;
+  if (pasted || composed || unverified || session.attempts.length === 0) return profile;
   const keys = { ...profile.keys };
   const pairs = { ...profile.pairs };
 
