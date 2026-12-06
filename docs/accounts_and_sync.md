@@ -123,7 +123,9 @@ In browsers with Web Locks and local storage, tabs claim distinct persistent
 writer slots and a future tab reuses a vacant slot. Each writer has its own
 local cache so a second tab's writes cannot overwrite a pending first tab's
 snapshot. Without Web Locks, a fresh ID per tab preserves correctness at the
-cost of more ledger entries. Anyone can clear local storage or open more
+cost of more ledger entries. Practice done while signed out is counted under
+a fresh writer, so signing back in adds it to the account instead of reading
+it as a resend of the account's own count. Anyone can clear local storage or open more
 browser profiles, so the number of writers is not globally bounded. Monitor
 payload sizes before a large rollout. Never delete or fold in old components
 on just one device: a stale offline copy can reintroduce them. An explicit

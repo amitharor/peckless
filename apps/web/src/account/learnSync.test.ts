@@ -89,4 +89,55 @@ describe("the learning sync path", () => {
     expect(result).toMatchObject({ xp: 1300, gameBest: 1300 });
     expect(Object.keys(current.data.learnCountersV1?.writers ?? {})).toHaveLength(2);
   });
+
+  it("adds practice done while signed out in the same tab once signed back in", async () => {
+    vi.stubGlobal("window", { localStorage: new MemoryStorage() });
+    vi.stubGlobal("document", { visibilityState: "hidden" });
+    vi.stubGlobal("navigator", {});
+    let current: { data: Counted; version: number } = { data: guestBaseline, version: 1 };
+    let signedIn = true;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/auth/get-session") {
+          return Response.json(
+            signedIn
+              ? { user: { id: accountId, name: "Test", email: "test@example.invalid" } }
+              : null,
+          );
+        }
+        if (url === "/api/data") return Response.json({ learn: current });
+        if (url !== "/api/data/learn") throw new Error(`Unexpected request: ${url}`);
+        const sent = JSON.parse(String(init?.body)) as { data: Counted; baseVersion: number };
+        if (sent.baseVersion !== current.version)
+          return Response.json({ current }, { status: 409 });
+        current = { data: sent.data, version: current.version + 1 };
+        return Response.json({ version: current.version });
+      }),
+    );
+
+    const vault = await import("./vault.js");
+    const { loadLearn, updateLearn } = await import("../practice/learn.js");
+    await vault.refreshSession();
+    await vi.waitFor(() => expect(vault.getState().status).toBe("synced"));
+    updateLearn(() => ({}), reward(300));
+    await vi.waitFor(() => expect(current.data.xp).toBe(1300));
+    await vi.waitFor(() => expect(vault.getState().status).toBe("synced"));
+
+    signedIn = false;
+    await vault.refreshSession();
+    expect(vault.getState().status).toBe("guest");
+    expect(loadLearn().xp).toBe(0);
+    expect(updateLearn(() => ({}), reward(100)).xp).toBe(100);
+
+    signedIn = true;
+    await vault.refreshSession();
+    await vi.waitFor(() => expect(vault.getState().status).toBe("synced"));
+    expect(current.data).toMatchObject({
+      xp: 1400,
+      totals: { ms: 1200, keys: 70, errors: 6 },
+      daily: { date, ms: 1200 },
+    });
+    expect(loadLearn().xp).toBe(1400);
+  });
 });

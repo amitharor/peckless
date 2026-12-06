@@ -1,5 +1,5 @@
 import { type Counted, mergeLearnCounters } from "./learnCounters.js";
-import { learnWriter, prepareLearnWriter } from "./learnWriter.js";
+import { detachLearnWriter, learnWriter, prepareLearnWriter } from "./learnWriter.js";
 
 /**
  * The vault: where practice data lives while the app runs.
@@ -426,6 +426,7 @@ function signedOut(): void {
   watch(false);
   if (state.account) forgetDevice(state.account.id);
   docs.clear();
+  detachLearnWriter();
   update({ account: null, status: "guest", revision: state.revision + 1 });
 }
 
