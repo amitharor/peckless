@@ -16,7 +16,8 @@
     "typecheck": "pnpm -r typecheck && tsc -p api/tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "measure:latency": "node scripts/measure_latency.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
@@ -25,6 +26,7 @@
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "lefthook": "^2.2.4",
+    "playwright-core": "^1.65.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"

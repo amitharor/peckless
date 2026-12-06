@@ -66,10 +66,10 @@ flowchart LR
 
 ## Measured so far
 
-| Metric                 | Budget                 | Measured                                                                                                                   | How                                          |
-| ---------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| First route JavaScript | 200 KB gzip            | 71 KB                                                                                                                      | `node scripts/bundle_budget.mjs` in CI       |
-| Input latency          | p95 handler under 4 ms | Mean per key with the CPU slowed 4x: 3.4 ms in Flow, 6.8 ms in Learn (script, style and layout; 235 keys, headless Chrome) | Mean, not p95; real devices not measured yet |
+| Metric                 | Budget                 | Measured                                                                                | How                                                     |
+| ---------------------- | ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| First route JavaScript | 200 KB gzip            | 99 KB                                                                                   | `node scripts/bundle_budget.mjs` in CI                  |
+| Input latency          | p95 handler under 4 ms | p95 0.3 ms per key, 1.8 ms with the CPU slowed 4x; key to paint median 10.4 ms at 60 Hz | [docs/performance.md](docs/performance.md), one machine |
 
 ## Develop
 
@@ -94,6 +94,7 @@ scripts           CI helpers
 
 - [Scoring and metrics contract](docs/data_and_metrics.md)
 - [First release issues](docs/first_release.md)
+- [Performance, measured](docs/performance.md)
 - [Design decisions](docs/adr)
 - [Contributing and commit convention](CONTRIBUTING.md)
 
