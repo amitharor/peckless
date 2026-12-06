@@ -1,20 +1,20 @@
 # First release: M0 and M1
 
-Seven scoped issues that take Peckless from an empty repo to a usable 30 second
+Nine scoped issues that take Peckless from an empty repo to a usable 30 second
 Flow test on a live URL. Each has a user outcome, acceptance criteria and the
 evidence it must produce.
 
-| #   | Issue                                                                       | Status                    |
-| --- | --------------------------------------------------------------------------- | ------------------------- |
-| 1   | Define the scoring, timing, interruption and input scope contracts          | Done                      |
-| 2   | Bootstrap the repo and pin the toolchain                                    | Done                      |
-| 3   | Implement the pure session reducer with error and correction fixtures       | Done                      |
-| 4   | Connect the minimal practice view                                           | Done, input trace pending |
-| 5   | Publish a live preview (Vercel, on every push to main)                      | Done                      |
-| 6   | Harden input: reconcile `beforeinput` with `input`, measure timer precision | To do                     |
-| 7   | Measure and record input latency                                            | To do                     |
-| 8   | Adaptive Drill with stated reasons (pulled forward from M3)                 | Done                      |
-| 9   | Learn: mastery per key, placement, stop on error (pulled forward from M6)   | Done                      |
+| #   | Issue                                                                       | Status |
+| --- | --------------------------------------------------------------------------- | ------ |
+| 1   | Define the scoring, timing, interruption and input scope contracts          | Done   |
+| 2   | Bootstrap the repo and pin the toolchain                                    | Done   |
+| 3   | Implement the pure session reducer with error and correction fixtures       | Done   |
+| 4   | Connect the minimal practice view                                           | Done   |
+| 5   | Publish a live preview (Vercel, on every push to main)                      | Done   |
+| 6   | Harden input: reconcile `beforeinput` with `input`, measure timer precision | Done   |
+| 7   | Measure and record input latency                                            | Done   |
+| 8   | Adaptive Drill with stated reasons (pulled forward from M3)                 | Done   |
+| 9   | Learn: mastery per key, placement, stop on error (pulled forward from M6)   | Done   |
 
 ## 1. Scoring contract
 
@@ -43,14 +43,18 @@ evidence it must produce.
 - **Outcome:** open the app, type, see an honest result, press Enter to go again.
 - **Accepted when:** the clock starts on the first key; errors show without
   relying on color alone; results save locally; Esc restarts.
-- **Evidence:** `docs/media/typing.png` and `docs/media/results.png`. Still
-  owed: a recorded input trace.
+- **Evidence:** `docs/media/typing.png`, `docs/media/results.png` and a
+  recorded input trace: `packages/core/test/fixtures/flow_trace.json` holds
+  every event of a 30 second run in Chrome, and `trace.test.ts` replays it to
+  the exact result the browser showed. Open the app with `?trace` to record
+  another.
 
-## 5. Static preview from CI
+## 5. Live preview
 
 - **Outcome:** every change has a live link.
-- **Accepted when:** a push to `main` deploys the built app to Cloudflare, and
-  a fresh cloud workspace can reproduce it.
+- **Accepted when:** a push to `main` deploys the built app to Vercel, a pull
+  request gets its own preview link, and a fresh cloud workspace can
+  reproduce it.
 - **Evidence:** the live URL in the README.
 
 ## 6. Input hardening
@@ -60,11 +64,14 @@ evidence it must produce.
   `beforeinput` are reconciled or flagged; timer precision is measured and
   saved with each session; Caps Lock and dead keys have fixtures or a clear
   message.
-- **Evidence:** new fixtures and a note in `docs/data_and_metrics.md`.
+- **Evidence:** `packages/core/test/input.test.ts` (11 fixtures) and the
+  sections "Input sources", "Timer precision" and "Caps Lock, dead keys and
+  the number pad" in `docs/data_and_metrics.md`.
 
 ## 7. Input latency
 
 - **Outcome:** "it feels instant" becomes a number.
 - **Accepted when:** handler CPU time and input to paint are measured on a
   stated reference machine, with the method written down.
-- **Evidence:** `docs/performance.md` with measured values, not targets.
+- **Evidence:** `docs/performance.md` with measured values, not targets, and
+  `scripts/measure_latency.mjs` to measure again.
