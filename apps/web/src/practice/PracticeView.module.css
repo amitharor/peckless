@@ -25,12 +25,6 @@
   letter-spacing: -0.04em;
 }
 
-.tagline {
-  margin-left: auto;
-  color: var(--ink-soft);
-  font-size: var(--size-label);
-}
-
 /* Present for the keyboard and assistive tech, invisible on screen. */
 .input {
   position: absolute;
@@ -335,12 +329,6 @@
   }
 }
 
-@media (max-width: 40rem) {
-  .tagline {
-    display: none;
-  }
-}
-
 /* Modes, the drill reason and the finger guide. */
 .modes {
   display: flex;
@@ -411,11 +399,6 @@
   background: var(--yolk);
   color: #1b1530;
   font-family: var(--font-type);
-}
-
-.finger {
-  color: var(--ink);
-  font-weight: 700;
 }
 
 .keyboard {
@@ -494,90 +477,6 @@
   font-size: 0.8em;
 }
 
-/* Learn mode. */
-.lesson {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  border: 2px solid var(--rule);
-}
-
-.lessonHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.lessonPick {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--ink-soft);
-  font-size: var(--size-label);
-}
-
-.lessonPick select {
-  min-height: 2.75rem;
-  max-width: 16rem;
-  padding: 0 0.8rem;
-  border-radius: 0.7rem;
-  border: 2px solid var(--edge);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-}
-
-.teach {
-  margin: 0;
-  max-width: 46rem;
-  font-size: 1.3rem;
-  line-height: 1.45;
-}
-
-.steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-
-.step,
-.stepNow,
-.stepDone {
-  counter-increment: step;
-  padding: 0.35rem 1rem;
-  border-radius: 99em;
-  border: 2px solid var(--rule);
-  color: var(--ink-soft);
-  font-weight: 700;
-}
-
-.step::before,
-.stepNow::before,
-.stepDone::before {
-  content: counter(step) ". ";
-}
-
-.stepNow {
-  border-color: var(--yolk);
-  background: var(--yolk);
-  color: #1b1530;
-}
-
-.stepDone {
-  border-color: var(--edge);
-  color: var(--ink);
-  text-decoration: line-through;
-}
-
 .meter[hidden],
 .next[hidden],
 .guide[hidden],
@@ -626,10 +525,6 @@
 
 .wordmark {
   font-size: clamp(1.6rem, 4vw, 2.5rem);
-}
-
-.tagline {
-  display: none;
 }
 
 /* The mode switch is one chunky control with a hard printed shadow. */
@@ -755,73 +650,6 @@
   box-shadow: 0 0 0.5em color-mix(in srgb, var(--yolk) 80%, transparent);
 }
 
-.rider {
-  position: absolute;
-  bottom: -0.25em;
-  left: 0;
-  width: 0.95em;
-  height: 0.95em;
-  transform: translate(-50%, 0);
-  pointer-events: none;
-}
-
-/* The lesson card: what to do, in one glance, without pushing the text away. */
-.lesson {
-  gap: clamp(0.4rem, 1.2vh, 0.9rem);
-  padding: clamp(0.8rem, 2vh, 1.4rem) clamp(0.9rem, 2.5vw, 1.5rem);
-  border-color: var(--edge);
-  box-shadow: 0.35rem 0.35rem 0 var(--shadow);
-}
-
-.lesson .mode {
-  border: 2px solid var(--rule);
-  min-height: 2.4rem;
-  font-size: 1rem;
-}
-
-.teach {
-  max-width: none;
-  font-size: clamp(1rem, min(2.4vw, 2.6vh), 1.25rem);
-  line-height: 1.35;
-}
-
-.progress {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.track {
-  flex: 1;
-  display: flex;
-  gap: clamp(2px, 0.4vw, 5px);
-}
-
-.seg,
-.segDone,
-.segNow {
-  flex: 1;
-  height: 0.7rem;
-  border-radius: 99em;
-  background: var(--rule);
-}
-
-.segDone {
-  background: var(--ink);
-}
-
-.segNow {
-  background: var(--yolk-deep);
-  transform: scaleY(1.6);
-}
-
-.count {
-  flex: none;
-  color: var(--ink-soft);
-  font-size: var(--size-label);
-  font-weight: 700;
-}
-
 /* The guide keyboard is sized by one variable and stays centered. */
 .keyboard {
   width: max-content;
@@ -920,10 +748,6 @@
   .footer {
     display: none;
   }
-
-  .teach + .teach {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -963,7 +787,6 @@
 }
 
 @media (max-height: 45rem) {
-  .teach,
   .streakLabel {
     display: none;
   }
@@ -1016,28 +839,23 @@
 }
 
 /* Finger colors: every key is tinted by the finger that owns it. */
-.key[data-f$="p"],
-.finger[data-f$="p"] {
+.key[data-f$="p"] {
   --f: var(--f-pinky);
 }
 
-.key[data-f$="r"],
-.finger[data-f$="r"] {
+.key[data-f$="r"] {
   --f: var(--f-ring);
 }
 
-.key[data-f$="m"],
-.finger[data-f$="m"] {
+.key[data-f$="m"] {
   --f: var(--f-middle);
 }
 
-.key[data-f$="i"],
-.finger[data-f$="i"] {
+.key[data-f$="i"] {
   --f: var(--f-index);
 }
 
-.key[data-f="th"],
-.finger[data-f="th"] {
+.key[data-f="th"] {
   --f: var(--pending);
 }
 
@@ -1057,33 +875,6 @@
   border-color: var(--edge);
   color: #1b1530;
   box-shadow: 0 calc(var(--k) * 0.09) 0 var(--shadow);
-}
-
-.palm {
-  fill: var(--paper-raised);
-  stroke: var(--rule);
-  stroke-width: 2.5;
-}
-
-.finger {
-  fill: color-mix(in srgb, var(--f) 22%, var(--paper-raised));
-  stroke: color-mix(in srgb, var(--f) 60%, var(--rule));
-  stroke-width: 2.5;
-}
-
-.keyboard[data-finger="lp"] .finger[data-f="lp"],
-.keyboard[data-finger="lr"] .finger[data-f="lr"],
-.keyboard[data-finger="lm"] .finger[data-f="lm"],
-.keyboard[data-finger="li"] .finger[data-f="li"],
-.keyboard[data-finger="ri"] .finger[data-f="ri"],
-.keyboard[data-finger="rm"] .finger[data-f="rm"],
-.keyboard[data-finger="rr"] .finger[data-f="rr"],
-.keyboard[data-finger="rp"] .finger[data-f="rp"],
-.keyboard[data-finger="th"] .finger[data-f="th"],
-.keyboard[data-shift="lp"] .finger[data-f="lp"],
-.keyboard[data-shift="rp"] .finger[data-f="rp"] {
-  fill: var(--f);
-  stroke: var(--edge);
 }
 
 /* The caret is moved frame by frame from script, so no CSS easing fights it. */
@@ -1184,50 +975,6 @@
   border-color: var(--edge);
   color: #1b1530;
   box-shadow: 0 calc(var(--kh) * 0.08) 0 var(--edge);
-}
-
-.handsLayer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  overflow: visible;
-  pointer-events: none;
-  opacity: 0.72;
-}
-
-.palm {
-  fill: color-mix(in srgb, var(--ink) 16%, var(--paper-raised));
-  stroke: var(--edge);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-
-.fingerEdge,
-.fingerFill {
-  stroke-linecap: round;
-}
-
-.fingerEdge {
-  stroke: var(--edge);
-}
-
-.fingerFill {
-  stroke: color-mix(in srgb, var(--ink) 16%, var(--paper-raised));
-}
-
-.nail {
-  fill: color-mix(in srgb, var(--paper-raised) 78%, transparent);
-  stroke: color-mix(in srgb, var(--edge) 45%, transparent);
-  stroke-width: 1.5;
-}
-
-.fingerOn .fingerFill {
-  stroke: var(--yolk);
-}
-
-.fingerOn .nail {
-  fill: color-mix(in srgb, #fff 55%, var(--yolk));
 }
 
 @media (pointer: coarse) and (max-width: 44rem) {
