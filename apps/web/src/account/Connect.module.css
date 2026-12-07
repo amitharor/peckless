@@ -1,0 +1,106 @@
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  padding: var(--space-3) var(--gutter);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink);
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+}
+
+.mascot {
+  width: 3rem;
+  height: 3rem;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  width: min(100%, 34rem);
+  padding: var(--space-4);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  box-shadow: 0.4rem 0.4rem 0 var(--yolk);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--size-body);
+}
+
+.scopes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+
+.scopes li {
+  padding-left: 1.6rem;
+  background:
+    radial-gradient(circle, var(--yolk) 0.35rem, transparent 0.4rem) 0 0.45em / 1rem 1rem no-repeat;
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.25rem;
+  padding: 0 1.4rem;
+  border: 2px solid var(--edge);
+  border-radius: 99rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.secondary {
+  background: none;
+  color: var(--ink);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

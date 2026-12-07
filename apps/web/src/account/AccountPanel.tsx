@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import styles from "./Account.module.css";
 import { Modal } from "./Modal.js";
 import {
@@ -211,6 +211,8 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
                 Add a passkey for this device
               </button>
 
+              <Assistants busy={busy} />
+
               <h3 className={styles.subtitle}>Your data</h3>
               <label className={styles.check}>
                 <input
@@ -339,6 +341,54 @@ export function AccountPanel({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </Modal>
+      )}
+    </>
+  );
+}
+
+interface Assistant {
+  readonly clientId: string;
+  readonly name: string;
+}
+
+/** AI assistants with read access over MCP, each one a click from gone. */
+function Assistants({ busy }: { busy: boolean }) {
+  const [list, setList] = useState<ReadonlyArray<Assistant> | null>(null);
+  const load = useCallback(() => {
+    fetch("/api/assistants")
+      .then((response) => (response.ok ? response.json() : { assistants: [] }))
+      .then((body: { assistants: Assistant[] }) => setList(body.assistants))
+      .catch(() => setList([]));
+  }, []);
+  useEffect(load, [load]);
+  const disconnect = async (clientId: string) => {
+    await fetch(`/api/assistants/${encodeURIComponent(clientId)}`, { method: "DELETE" });
+    load();
+  };
+  return (
+    <>
+      <h3 className={styles.subtitle}>AI assistants</h3>
+      {list?.length === 0 ? (
+        <p className={styles.soft}>
+          Connect Claude or another assistant at <code>{window.location.origin}/api/mcp</code> to
+          ask it about your typing. It can only read your practice.
+        </p>
+      ) : (
+        <ul className={styles.list}>
+          {list?.map((item) => (
+            <li key={item.clientId}>
+              <span>{item.name}</span>
+              <button
+                type="button"
+                className={styles.link}
+                disabled={busy}
+                onClick={() => disconnect(item.clientId)}
+              >
+                Disconnect
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

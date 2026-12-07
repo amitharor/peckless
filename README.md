@@ -30,7 +30,7 @@ more than the code does.
 | Automatic sync across devices with conflict safe writes                 | Implemented  |
 | Live push between open devices (Neon Realtime)                          | Implemented  |
 | Data controls: complete history, export, reset, delete account          | Implemented  |
-| MCP insights for AI assistants                                          | Planned (M4) |
+| MCP connector: read only insights for AI assistants, OAuth with consent | Implemented  |
 | Reproducible ML experiment                                              | Planned (M5) |
 
 ![Learn teaches each key as a finger and a reach, and tracks mastery per key](docs/media/learn.png)
@@ -106,6 +106,7 @@ scripts           CI helpers
 - [Scoring and metrics contract](docs/data_and_metrics.md)
 - [First release issues](docs/first_release.md)
 - [Performance, measured](docs/performance.md)
+- [Connecting an AI assistant (MCP)](docs/mcp.md)
 - [Design decisions](docs/adr)
 - [Contributing and commit convention](CONTRIBUTING.md)
 
