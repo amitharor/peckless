@@ -3,8 +3,6 @@ import {
   BADGES,
   buildPlacement,
   buildScreen,
-  DAILY_GOAL_MS,
-  dayStreak,
   ERROR_HELP,
   type ErrorKind,
   earnedBadges,
@@ -13,7 +11,6 @@ import {
   keyProgress,
   lessonScreens,
   lessonTitle,
-  levelFor,
   MAX_STARS,
   PATH,
   placeKeys,
@@ -24,7 +21,6 @@ import {
   summarizeSession,
   teachKey,
   UNITS,
-  XP_PER_LEVEL,
   xpFor,
 } from "@peckless/core";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -169,7 +165,6 @@ export function LearnView({ revision }: { revision: number }) {
   const firstOpen = PATH.findIndex((_, index) => !passed(index));
   const next = firstOpen >= 0 ? firstOpen : due.indexOf(true);
   const totalStars = Object.values(learn.stars).reduce((sum, value) => sum + value, 0);
-  const _streak = dayStreak(learn.days, today());
 
   const begin = (lesson: number) => {
     tally.current = emptyTally();
@@ -461,12 +456,6 @@ export function LearnView({ revision }: { revision: number }) {
     if (view.name === "reward") {
       const { reward } = view;
       const total = lessonScreens(view.lesson).length;
-      const _level = levelFor(learn.xp);
-      const _toGo = XP_PER_LEVEL - (learn.xp % XP_PER_LEVEL);
-      const dayMs = learn.daily.date === today() ? learn.daily.ms : 0;
-      const _dayShare = Math.min(1, dayMs / DAILY_GOAL_MS);
-      const _clock = (ms: number) =>
-        `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
       return (
         <section data-learn className={styles.reward} aria-live="polite">
           <h1 className={styles.title}>{CHEERS[reward.stars]}</h1>

@@ -37,7 +37,6 @@ interface Summary {
 }
 
 const PAGE = 200;
-const _MAX_BARS = 120;
 
 function duration(ms: number): string {
   const minutes = Math.round(ms / 60_000);

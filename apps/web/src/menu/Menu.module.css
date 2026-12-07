@@ -40,28 +40,6 @@
   line-height: 1.1;
 }
 
-.chart {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 7rem;
-  padding: 0.6rem;
-  border: 2px solid var(--rule);
-  border-radius: 1rem;
-}
-
-.bar,
-.barDim {
-  flex: 1;
-  min-width: 2px;
-  border-radius: 99em 99em 0 0;
-  background: var(--yolk-deep);
-}
-
-.barDim {
-  background: var(--pending);
-}
-
 .runs {
   display: grid;
   gap: 0.15rem;

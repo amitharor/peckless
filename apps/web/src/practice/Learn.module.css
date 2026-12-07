@@ -349,12 +349,6 @@
   line-height: 1;
 }
 
-.board {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: center;
-}
-
 /* The typing screen: a line, a keyboard, nothing that moves or counts. */
 .typing {
   --size-type: clamp(1.6rem, min(4.2vw, 5.6vh), 3.25rem);
@@ -401,13 +395,6 @@
   margin: 0;
   color: var(--ink-soft);
   font-size: var(--size-label);
-}
-
-.nextUp {
-  margin: 0;
-  min-height: 1.5em;
-  font-size: clamp(1rem, 2.6vw, 1.25rem);
-  font-weight: 700;
 }
 
 .esc kbd {
@@ -578,14 +565,6 @@
   font-weight: 800;
   letter-spacing: -0.03em;
   color: var(--yolk-deep);
-}
-
-.meters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: center;
-  width: 100%;
 }
 
 .level {

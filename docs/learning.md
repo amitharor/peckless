@@ -112,6 +112,34 @@ steps and a reward after each one.
 - The course map shows six units and 24 lessons with stars, locks and
   "review" marks from the mastery engine.
 
+**The player bar**
+
+Every Learn screen between runs shows the same strip, so progress is always
+in view and never in the way of typing:
+
+- **Level**: Egg, Hatchling, Fledgling, Flier, Peckless. A level is 4,000
+  experience points. A finished screen pays 100 plus 200 per star.
+- **Speed and accuracy**: averages over every lesson screen typed.
+- **Day streak**: days in a row with at least one finished screen.
+- **Today's goal**: a ring that fills over ten minutes of practice.
+
+Experience, totals and today's minutes add up across devices instead of the
+larger copy winning. See [accounts and sync](accounts_and_sync.md).
+
+**Peck Drop**
+
+An arcade game on the course map. Keys fall and each one typed before it
+lands is caught.
+
+- It only uses letters from lessons already passed, so it is practice that
+  happens to be a game. With nothing passed yet it uses F and J.
+- Three lives. A key that lands costs one.
+- It speeds up with the score, and from 150 points whole words fall instead
+  of single keys.
+- A game pays half its score in experience, up to 600, and its time counts
+  toward today's goal. It never feeds the skill profile: only lessons,
+  drills and tests are evidence.
+
 ## Learn mode: mastery per key
 
 Learn teaches where each finger goes. It is not a fixed list of lessons:
