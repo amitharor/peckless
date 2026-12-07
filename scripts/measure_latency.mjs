@@ -17,7 +17,7 @@
  * and an uncorrected one every 57th. Needs Chrome; set CHROME_PATH.
  */
 import { writeFile } from "node:fs/promises";
-import { chromium } from "playwright-core";
+import { chromium } from "@playwright/test";
 
 const args = process.argv.slice(2);
 const traceAt = args.indexOf("--trace");

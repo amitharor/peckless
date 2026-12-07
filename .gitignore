@@ -9,3 +9,5 @@ coverage
 # private research data and model artifacts never belong in Git
 ml/data
 ml/artifacts
+test-results
+playwright-report
