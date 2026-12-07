@@ -219,6 +219,18 @@ export class PracticeController {
       this.showNotice();
     };
     input.addEventListener("keydown", (event) => modifiers(event, true), { signal });
+    // Backspace is read from the key itself: Safari sends no `beforeinput` for
+    // it while the field is empty, and this field is always empty.
+    input.addEventListener(
+      "keydown",
+      (event) => {
+        const plain = !event.ctrlKey && !event.altKey && !event.metaKey && !event.isComposing;
+        if (event.key !== "Backspace" || !plain || !event.isTrusted) return;
+        event.preventDefault();
+        this.apply({ type: "backspace", at: event.timeStamp });
+      },
+      { signal },
+    );
     input.addEventListener("keyup", (event) => modifiers(event, false), { signal });
     input.addEventListener(
       "compositionstart",

@@ -95,6 +95,12 @@ what an edit means, and it is used for both routes below.
 | An event a script dispatched (`isTrusted` is false)             | `unverified`; nothing is scored |
 | No input type, or one this contract does not know               | `unverified`; nothing is scored |
 
+**Backspace is read from the key.** Safari sends no `beforeinput` for
+Backspace while a field is empty, and this field is always empty. A plain
+Backspace is therefore taken from `keydown` and cancelled there, in every
+browser, so it can not also arrive as an edit. `deleteContentBackward` in
+the table covers keyboards that report no key, such as on screen ones.
+
 **An `input` event without a matching `beforeinput`.** Since every edit is
 cancelled, `input` should never fire. When it does:
 
