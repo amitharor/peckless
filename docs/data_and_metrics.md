@@ -126,6 +126,16 @@ The step bounds how exact a result can be: a 30 second test timed with a
 Results are not adjusted or hidden for a coarse clock; the value is recorded
 so a number can always be read with its precision.
 
+## What is saved with a run
+
+Besides the summary numbers, every saved run carries:
+
+- `timerResolutionMs`: the clock step described above.
+- `keys`: for each key in the text, `[first attempts, first attempt errors,
+  mean clean milliseconds or null]`. Spaces are left out. This is the raw
+  material for studying how a typist improves, and for any model trained on
+  it later. It holds no text and no order of keys.
+
 ## Caps Lock, dead keys and the number pad
 
 - **Caps Lock.** A capital typed for a small letter is a wrong key, scored

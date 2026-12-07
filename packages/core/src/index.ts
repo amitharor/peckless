@@ -60,10 +60,12 @@ export {
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
   buildDrill,
+  buildWordDrill,
   type DrillPlan,
   MIN_ATTEMPTS,
   MIN_ERRORS,
   rankTargets,
+  SLOW_MARGIN,
   type Target,
 } from "./recommend.js";
 export { type Rhythm, rhythmOf } from "./rhythm.js";
@@ -95,6 +97,19 @@ export {
   type SkillProfile,
   type SkillStat,
 } from "./skills.js";
+export {
+  autoTargetWpm,
+  DEFAULT_TARGET_WPM,
+  type Forecast,
+  forecast,
+  type KeyOutcome,
+  keyOutcomes,
+  MAX_TARGET_WPM,
+  MIN_TARGET_WPM,
+  missedWords,
+  msFromWpm,
+  wpmFromMs,
+} from "./speed.js";
 export { measureTimerResolution } from "./timer.js";
 
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */

@@ -180,3 +180,75 @@
   border-left: 4px solid var(--yolk-deep);
   font-weight: 600;
 }
+
+/* Key speeds: the keyboard's own shape, each key filling toward the target. */
+.keys {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0.9rem;
+  border: 2px solid var(--rule);
+  border-radius: 1rem;
+}
+
+.keyRows {
+  display: grid;
+  gap: 0.35rem;
+  justify-content: center;
+}
+
+.keyRow {
+  display: flex;
+  gap: 0.35rem;
+  /* Each row sits half a key further in, like the real thing. */
+  padding-left: calc(var(--indent) * 1.4rem);
+}
+
+.keyCap,
+.keyFull,
+.keyUnknown {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: clamp(2.2rem, 7vw, 3.1rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--rule);
+  border-radius: 0.6rem;
+  line-height: 1.1;
+  /* The fill rises from the bottom edge to the share of the target reached. */
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--yolk) 55%, transparent) calc(var(--fill) * 100%),
+    transparent calc(var(--fill) * 100%)
+  );
+}
+
+.keyCap b,
+.keyFull b,
+.keyUnknown b {
+  font-family: var(--font-type);
+  font-size: 1.125rem;
+  text-transform: uppercase;
+}
+
+.keyCap small,
+.keyFull small {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.keyFull {
+  border-color: var(--edge);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.keyFull small {
+  color: #1b1530;
+}
+
+.keyUnknown {
+  color: var(--pending);
+  border-style: dashed;
+}

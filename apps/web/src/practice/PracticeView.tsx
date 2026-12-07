@@ -1,9 +1,13 @@
 import {
   applySession,
   buildDrill,
+  buildWordDrill,
   COMMON_WORDS,
+  forecast,
   generateWords,
   keyName,
+  missedWords,
+  msFromWpm,
   type Rhythm,
   rankTargets,
   rhythmOf,
@@ -12,6 +16,7 @@ import {
   type SkillProfile,
   summarizeSession,
   type Target,
+  wpmFromMs,
 } from "@peckless/core";
 import {
   type KeyboardEvent,
@@ -25,7 +30,7 @@ import {
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
-import { timedSummary } from "./clock.js";
+import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
@@ -33,6 +38,7 @@ import { LearnView } from "./LearnView.js";
 import { Mascot } from "./Mascot.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
+import { targetWpm } from "./target.js";
 
 const FLOW_MS = 30_000;
 /** Enough text that a 200 WPM typist does not run out in 30 seconds. */
@@ -49,6 +55,8 @@ interface Result {
   readonly saved: boolean;
   readonly previousBest: number | null;
   readonly next: Target | null;
+  /** Words with a first try error in this run, to practice on their own. */
+  readonly missed: ReadonlyArray<string>;
   readonly rhythm: Rhythm;
 }
 
@@ -57,10 +65,21 @@ const percent = (value: number | null) => (value === null ? "n/a" : `${Math.roun
 const named = (target: Target) => `the ${target.id} ${target.kind}`;
 
 /** The evidence behind a recommendation, in plain numbers. */
-function evidence(target: Target): string {
+function evidence(target: Target, profile: SkillProfile | null): string {
+  if (target.reason === "speed" && target.cleanMs !== null) {
+    const goal = targetWpm();
+    const now = Math.round(wpmFromMs(target.cleanMs));
+    const trend = target.kind === "key" ? profile?.keys[target.id]?.trend : undefined;
+    const outlook = trend ? forecast(trend, msFromWpm(goal)) : null;
+    const when =
+      outlook && outlook.sessions > 0
+        ? ` At your current rate it gets there in about ${outlook.sessions} more ${outlook.sessions === 1 ? "session" : "sessions"}.`
+        : "";
+    return `clean but slow, about ${now} WPM against your target of ${goal}.${when}`;
+  }
   const errors = Math.max(1, Math.round(target.errors));
   const attempts = Math.max(errors, Math.round(target.attempts));
-  return `${errors} first try ${errors === 1 ? "error" : "errors"} in your last ${attempts} attempts`;
+  return `${errors} first try ${errors === 1 ? "error" : "errors"} in your last ${attempts} attempts.`;
 }
 
 const PACE_KEY = "peckless.pace.v1";
@@ -80,6 +99,8 @@ export function PracticeView() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [guide, setGuide] = useState(loadGuide);
+  /** Words to drill on their own, such as the ones just missed. */
+  const [custom, setCustom] = useState<ReadonlyArray<string> | null>(null);
 
   // The profile lives in a ref so that learning from a finished session
   // never rebuilds the text that is on screen.
@@ -117,14 +138,18 @@ export function PracticeView() {
 
   const plan = useMemo(() => {
     const profile = profileRef.current;
-    return mode === "drill" && profile ? buildDrill(profile, Date.now(), DRILL_WORDS, round) : null;
-  }, [mode, round]);
+    if (mode !== "drill" || !profile) return null;
+    if (custom)
+      return { text: buildWordDrill(custom, DRILL_WORDS, round), focus: null, review: [] };
+    return buildDrill(profile, Date.now(), DRILL_WORDS, round, undefined, msFromWpm(targetWpm()));
+  }, [mode, round, custom]);
   const target = useMemo(
     () => plan?.text ?? generateWords(FLOW_WORDS, round, COMMON_WORDS),
     [plan, round],
   );
 
-  const start = useCallback((next: Mode) => {
+  const start = useCallback((next: Mode, words: ReadonlyArray<string> | null = null) => {
+    setCustom(words);
     setMode(next);
     setPhase("ready");
     setResult(null);
@@ -202,10 +227,11 @@ export function PracticeView() {
           recordRun({
             finishedAt: new Date(now).toISOString(),
             mode,
-            summary: timedSummary(summary),
+            summary: savedSummary(summary, state),
           });
-          const next = rankTargets(learned, now)[0] ?? null;
-          setResult({ mode, summary, saved, previousBest, next, rhythm });
+          const next = rankTargets(learned, now, 1, msFromWpm(targetWpm()))[0] ?? null;
+          const missed = missedWords(state);
+          setResult({ mode, summary, saved, previousBest, next, missed, rhythm });
           setPhase("done");
         },
       },
@@ -215,12 +241,12 @@ export function PracticeView() {
   }, [target, mode]);
 
   /** What Enter and the main button do once a run is finished. */
-  const proceed = () => start(mode);
+  const proceed = () => start(mode, custom);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
-      start(mode);
+      start(mode, custom);
     } else if (event.key === "Enter" && phase === "done") {
       event.preventDefault();
       proceed();
@@ -312,13 +338,22 @@ export function PracticeView() {
       >
         {mode === "drill" && (
           <div className={styles.why}>
-            {plan?.focus ? (
+            {custom ? (
+              <>
+                <strong className={styles.whyTitle}>Your missed words</strong>
+                <span>
+                  The {custom.length} words you got wrong on the first try, each several times.
+                </span>
+              </>
+            ) : plan?.focus ? (
               <>
                 <strong className={styles.whyTitle}>
                   Today: <span className={styles.chip}>{plan.focus.id}</span>
                 </strong>
                 <span>
-                  Why: {evidence(plan.focus)}. An estimate from few attempts, not a mastery score.
+                  Why: {evidence(plan.focus, profileRef.current)}
+                  {plan.focus.reason === "errors" &&
+                    " An estimate from few attempts, not a mastery score."}
                 </span>
               </>
             ) : (
@@ -410,7 +445,7 @@ export function PracticeView() {
                     Next: drill <span className={styles.chip}>{result.next.id}</span>
                   </strong>
                   <p className={styles.note}>
-                    Why {named(result.next)}: {evidence(result.next)}.
+                    Why {named(result.next)}: {evidence(result.next, profileRef.current)}
                   </p>
                 </div>
                 <button type="button" className={styles.again} onClick={() => start("drill")}>
@@ -421,12 +456,34 @@ export function PracticeView() {
               <div>
                 <strong className={styles.whyTitle}>No weak spot yet</strong>
                 <p className={styles.note}>
-                  Peckless needs at least 8 tries and 2 misses on a key or pair before it calls it
-                  weak. Keep typing and it will pick a drill for you.
+                  Nothing is missed often and no key is slower than your target. Peckless calls a
+                  key or pair weak after 8 tries with 2 first try misses, or when it is slower than
+                  your target speed.
                 </p>
               </div>
             )}
           </div>
+
+          {result.missed.length >= 2 && (
+            <div className={styles.next}>
+              <div>
+                <strong className={styles.whyTitle}>
+                  {result.missed.length} words tripped you up
+                </strong>
+                <p className={styles.note}>
+                  {result.missed.slice(0, 8).join(", ")}
+                  {result.missed.length > 8 && " and more"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={styles.again}
+                onClick={() => start("drill", result.missed)}
+              >
+                Practice them
+              </button>
+            </div>
+          )}
 
           {result.rhythm.evenness !== null && (
             <p className={styles.note}>
@@ -452,7 +509,7 @@ export function PracticeView() {
           <button
             type="button"
             className={result.next ? styles.againQuiet : styles.again}
-            onClick={() => start(result.mode)}
+            onClick={() => start(result.mode, custom)}
           >
             Go again <kbd>Enter</kbd>
           </button>

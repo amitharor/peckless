@@ -9,8 +9,12 @@ import {
   runsThisVisit,
   settings,
   subscribe,
+  write,
 } from "../account/vault.js";
 import { loadLearn } from "../practice/learn.js";
+import { loadProfile } from "../practice/profile.js";
+import { targetWpm } from "../practice/target.js";
+import { KeySpeeds } from "./KeySpeeds.js";
 import styles from "./Menu.module.css";
 import { movingAverage, TrendChart, type TrendPoint } from "./TrendChart.js";
 import { applyTheme, loadTheme, type Theme } from "./theme.js";
@@ -197,6 +201,8 @@ function History() {
         </div>
       </dl>
 
+      <KeySpeeds profile={loadProfile()} targetWpm={targetWpm()} />
+
       {shown.length > 0 && (
         <>
           {speed.length >= 2 ? (
@@ -269,6 +275,11 @@ function History() {
 function Settings() {
   const [theme, setTheme] = useState<Theme>(loadTheme);
   const [beat, setBeat] = useState(readBeat);
+  const [target, setTarget] = useState(() => settings().targetWpm);
+  const chooseTarget = (next: number | null) => {
+    setTarget(next);
+    write("settings", { ...settings(), targetWpm: next });
+  };
   const choose = (next: Theme) => {
     setTheme(next);
     applyTheme(next);
@@ -302,6 +313,28 @@ function Settings() {
           </button>
         ))}
       </div>
+      <h3 className={panel.subtitle}>Target speed</h3>
+      <div className={styles.choice} role="radiogroup" aria-label="Target speed">
+        {([null, 40, 60, 80, 100, 120] as const).map((option) => (
+          // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
+          <button
+            key={option ?? "auto"}
+            type="button"
+            role="radio"
+            aria-checked={target === option}
+            className={target === option ? styles.choiceOn : styles.choiceOff}
+            onClick={() => chooseTarget(option)}
+          >
+            {option === null ? "Follow my speed" : option}
+          </button>
+        ))}
+      </div>
+      <p className={panel.soft}>
+        {target === null
+          ? `Right now that is ${targetWpm()} words per minute: a tenth above your usual Flow speed, so it rises as you do.`
+          : `Every key is trained toward ${target} words per minute.`}{" "}
+        Drill works on keys slower than this once your accuracy holds.
+      </p>
       <h3 className={panel.subtitle}>Lessons</h3>
       <label className={panel.check}>
         <input
