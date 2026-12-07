@@ -56,13 +56,22 @@ test.describe("typing", () => {
     await openApp(page);
     const target = await targetOf(page);
     await page.keyboard.type(target.slice(0, 3));
-    await page.getByLabel("Typing input").evaluate((input: HTMLInputElement) => {
+    await page.getByLabel("Typing input").evaluate((input: HTMLTextAreaElement) => {
       input.value = "zzz";
       input.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "zzz" }));
     });
     await expect(page.getByLabel("Typing input")).toHaveValue("");
     await expect(flowText(page).locator(cls("correct"))).toHaveCount(3);
     await expect(page.getByText("not counted toward your best")).toBeVisible({ timeout: 35_000 });
+  });
+
+  test("the typing field gives password managers nothing to offer on", async ({ page }) => {
+    await openApp(page);
+    // Single line text inputs attract saved sign in popups; a textarea does not.
+    const field = page.getByLabel("Typing input");
+    await expect(field).toHaveJSProperty("tagName", "TEXTAREA");
+    await expect(field).toHaveAttribute("autocomplete", "off");
+    await expect(page.locator('input[type="text"], input:not([type])')).toHaveCount(0);
   });
 
   test("says when Caps Lock is on", async ({ page }) => {
