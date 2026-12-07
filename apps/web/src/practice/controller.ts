@@ -37,7 +37,7 @@ export interface ControllerClasses {
 }
 
 export interface ControllerElements {
-  readonly input: HTMLInputElement;
+  readonly input: HTMLTextAreaElement;
   readonly text: HTMLElement;
   readonly caret: HTMLElement;
   readonly timer: HTMLElement;

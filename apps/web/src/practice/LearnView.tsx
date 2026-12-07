@@ -36,6 +36,7 @@ import { PlayerBar } from "./PlayerBar.js";
 import practice from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { playKey, playMiss, playWin, setSound, soundOn } from "./sound.js";
+import { TypingField } from "./TypingField.js";
 
 const BEAT_KEY = "peckless.beat.v1";
 const PACE_KEY = "peckless.pace.v1";
@@ -788,7 +789,7 @@ interface TypingProps {
 
 /** One quiet screen: a line to type and, in lessons, the keyboard with hands. */
 function TypingScreen(props: TypingProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<HTMLSpanElement>(null);
@@ -863,17 +864,8 @@ function TypingScreen(props: TypingProps) {
     // biome-ignore lint/a11y/noStaticElementInteractions: clicking only returns focus to the real input
     // biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key
     <section className={styles.typing} onClick={() => inputRef.current?.focus()}>
-      <input
+      <TypingField
         ref={inputRef}
-        className={practice.input}
-        type="text"
-        aria-label="Typing input"
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        data-gramm="false"
-        data-1p-ignore="true"
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();

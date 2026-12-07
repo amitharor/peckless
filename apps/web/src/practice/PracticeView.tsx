@@ -38,6 +38,7 @@ import { LearnView } from "./LearnView.js";
 import { Mascot } from "./Mascot.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
+import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
 
 const FLOW_MS = 30_000;
@@ -126,7 +127,7 @@ export function PracticeView() {
     else delete document.documentElement.dataset.typing;
   }, [phase, mode]);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
@@ -243,7 +244,7 @@ export function PracticeView() {
   /** What Enter and the main button do once a run is finished. */
   const proceed = () => start(mode, custom);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       start(mode, custom);
@@ -313,20 +314,7 @@ export function PracticeView() {
         <AccountPanel onClose={() => inputRef.current?.focus()} />
       </header>
 
-      {/* The input stays mounted and empty; the controller turns edits into events. */}
-      <input
-        ref={inputRef}
-        className={styles.input}
-        type="text"
-        aria-label="Typing input"
-        autoComplete="off"
-        autoCorrect="off"
-        autoCapitalize="off"
-        spellCheck={false}
-        data-gramm="false"
-        data-1p-ignore="true"
-        onKeyDown={onKeyDown}
-      />
+      <TypingField ref={inputRef} onKeyDown={onKeyDown} />
       <p ref={noticeRef} className={styles.notice} role="status" hidden />
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the text only moves focus to the real input */}
