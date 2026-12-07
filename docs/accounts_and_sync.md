@@ -68,6 +68,12 @@ sequenceDiagram
   typist's rows.
 - Writes must come from the app's own origin.
 - Signing out removes the cached copy from the device.
+- **The app connects as a restricted role.** `peckless_app` can read and
+  change rows in the app's seven tables and nothing else: it can not create,
+  alter or drop anything, create roles, or see tables a later migration adds
+  until that migration grants access. Migrations run as the owner, by hand.
+  The grants are `db/0004_app_role.sql`, and the browser tests run as this
+  role in CI, so a missing grant fails a pull request, not production.
 
 ## Your data, your controls
 

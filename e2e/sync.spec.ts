@@ -57,4 +57,18 @@ test.describe("accounts and sync", () => {
     expect(status).toBe(426);
     expect((await serverLearn(page))?.data.xp).toBe(700);
   });
+
+  test("deleting an account removes its data and signs out", async ({ page }) => {
+    await signUp(page, freshEmail());
+    await finishFindF(page);
+    await expect.poll(async () => (await serverLearn(page))?.data.xp).toBe(700);
+
+    const result = await page.evaluate(async () => {
+      const runs = await fetch("/api/runs");
+      const removed = await fetch("/api/account", { method: "DELETE" });
+      const after = await fetch("/api/data");
+      return { runs: runs.status, removed: removed.status, after: after.status };
+    });
+    expect(result).toEqual({ runs: 200, removed: 200, after: 401 });
+  });
 });
