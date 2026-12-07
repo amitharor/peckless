@@ -1,5 +1,6 @@
 import { baseKey, SHIFT_LEFT, SHIFT_RIGHT, shiftFor } from "./layout.js";
 import type { SessionState } from "./session.js";
+import { MIN_TREND_SAMPLES, TREND_LENGTH } from "./speed.js";
 
 /**
  * Skill evidence: what Peckless knows about each key and each pair of keys.
@@ -33,6 +34,11 @@ export interface SkillStat {
   readonly lastAt: number;
   /** How many separate days this key or pair has been practiced on. */
   readonly days?: number;
+  /**
+   * Mean clean time in each recent session, oldest first. Keys only. It is
+   * what a forecast is drawn through; `cleanMs` stays the current estimate.
+   */
+  readonly trend?: ReadonlyArray<number>;
 }
 
 export interface SkillProfile {
@@ -95,7 +101,14 @@ function record(
         : previous + TIMING_WEIGHT * (transitionMs - previous);
   const sameDay = before && Math.floor(before.lastAt / DAY_MS) === Math.floor(nowMs / DAY_MS);
   const days = (before?.days ?? (before ? 1 : 0)) + (sameDay ? 0 : 1);
-  table[id] = { successes, failures, cleanMs, lastAt: nowMs, days };
+  table[id] = {
+    ...(before?.trend ? { trend: before.trend } : {}),
+    successes,
+    failures,
+    cleanMs,
+    lastAt: nowMs,
+    days,
+  };
 }
 
 /**
@@ -113,6 +126,7 @@ export function applySession(
   const keys = { ...profile.keys };
   const pairs = { ...profile.pairs };
 
+  const timed = new Map<string, { ms: number; count: number }>();
   let previous: (typeof session.attempts)[number] | undefined;
   for (const attempt of session.attempts) {
     const key = baseKey(attempt.expected);
@@ -128,6 +142,10 @@ export function applySession(
 
     if (key !== " ") {
       record(keys, key, correct, transitionMs, nowMs);
+      if (transitionMs !== null) {
+        const entry = timed.get(key) ?? { ms: 0, count: 0 };
+        timed.set(key, { ms: entry.ms + transitionMs, count: entry.count + 1 });
+      }
       if (before !== undefined && before !== " ") {
         record(pairs, before + key, correct, transitionMs, nowMs);
       }
@@ -140,6 +158,13 @@ export function applySession(
       record(keys, side === "left" ? SHIFT_LEFT : SHIFT_RIGHT, correct && sideOk, null, nowMs);
     }
     previous = attempt;
+  }
+  // One point per key per session, and only from enough clean presses to mean something.
+  for (const [key, { ms, count }] of timed) {
+    const stat = keys[key];
+    if (!stat || count < MIN_TREND_SAMPLES) continue;
+    const trend = [...(stat.trend ?? []), Math.round(ms / count)].slice(-TREND_LENGTH);
+    keys[key] = { ...stat, trend };
   }
   return { version: 1, keys, pairs, sessions: profile.sessions + 1 };
 }

@@ -9,9 +9,13 @@ import { estimate, PRIOR_FAILURES, PRIOR_SUCCESSES, type SkillProfile } from "./
 export interface Target {
   readonly kind: "key" | "pair";
   readonly id: string;
+  /** Why this is a weak spot: it is missed too often, or it is too slow. */
+  readonly reason: "errors" | "speed";
   readonly attempts: number;
   readonly errors: number;
   readonly errorRate: number;
+  /** Usual clean time in milliseconds, when there is one. */
+  readonly cleanMs: number | null;
 }
 
 export interface DrillPlan {
@@ -27,24 +31,43 @@ export const MIN_ERRORS = 1.5;
 /** Words in the corpus a target needs before a drill can be built on it. */
 const MIN_WORDS = 4;
 const BASELINE = PRIOR_FAILURES / (PRIOR_SUCCESSES + PRIOR_FAILURES);
+/** A key or pair is slow when it takes this much longer than the target. */
+export const SLOW_MARGIN = 1.15;
 
-/** Weak spots, worst first. Thin evidence never qualifies. */
-export function rankTargets(profile: SkillProfile, nowMs: number, limit = 5): Target[] {
-  const targets: Target[] = [];
+/**
+ * Weak spots, worst first. Thin evidence never qualifies.
+ *
+ * Accuracy comes before speed: anything missed too often ranks above
+ * anything that is merely slow, because speed built on errors does not last.
+ * With `targetMs`, keys and pairs slower than the target follow, slowest first.
+ */
+export function rankTargets(
+  profile: SkillProfile,
+  nowMs: number,
+  limit = 5,
+  targetMs?: number,
+): Target[] {
+  const missed: Target[] = [];
+  const slow: Target[] = [];
   const collect = (kind: Target["kind"], table: SkillProfile["keys"]) => {
     for (const [id, stat] of Object.entries(table)) {
       // Drill builds word lists; Shift, digits and symbols are Learn's job.
       if (!/^[a-z]+$/.test(id)) continue;
-      const { attempts, errors, errorRate } = estimate(stat, nowMs);
-      if (attempts >= MIN_ATTEMPTS && errors >= MIN_ERRORS && errorRate > BASELINE) {
-        targets.push({ kind, id, attempts, errors, errorRate });
+      const { attempts, errors, errorRate, cleanMs } = estimate(stat, nowMs);
+      if (attempts < MIN_ATTEMPTS) continue;
+      const found = { kind, id, attempts, errors, errorRate, cleanMs };
+      if (errors >= MIN_ERRORS && errorRate > BASELINE) missed.push({ ...found, reason: "errors" });
+      else if (targetMs && cleanMs !== null && cleanMs > targetMs * SLOW_MARGIN) {
+        slow.push({ ...found, reason: "speed" });
       }
     }
   };
   collect("pair", profile.pairs);
   collect("key", profile.keys);
   // Pairs were collected first, so a stable sort lets them win ties.
-  return targets.sort((a, b) => b.errorRate - a.errorRate).slice(0, limit);
+  missed.sort((a, b) => b.errorRate - a.errorRate);
+  slow.sort((a, b) => (b.cleanMs ?? 0) - (a.cleanMs ?? 0));
+  return [...missed, ...slow].slice(0, limit);
 }
 
 function wordsWith(id: string, words: ReadonlyArray<string>): string[] {
@@ -61,8 +84,9 @@ export function buildDrill(
   wordCount: number,
   seed: number,
   words: ReadonlyArray<string> = WORDS,
+  targetMs?: number,
 ): DrillPlan {
-  const usable = rankTargets(profile, nowMs, 12).filter(
+  const usable = rankTargets(profile, nowMs, 12, targetMs).filter(
     (target) => wordsWith(target.id, words).length >= MIN_WORDS,
   );
   const focus = usable[0] ?? null;
@@ -100,4 +124,35 @@ export function buildDrill(
     chosen.push(word);
   }
   return { text: chosen.join(" "), focus, review };
+}
+
+/**
+ * A drill made only of the given words, such as the ones just missed. Each
+ * word comes up about equally often and never twice in a row.
+ */
+export function buildWordDrill(
+  words: ReadonlyArray<string>,
+  wordCount: number,
+  seed: number,
+): string {
+  const pool = [...new Set(words)];
+  if (pool.length === 0) return "";
+  const random = createRandom(seed);
+  const chosen: string[] = [];
+  let bag: string[] = [];
+  while (chosen.length < wordCount) {
+    if (bag.length === 0) {
+      bag = [...pool];
+      for (let index = bag.length - 1; index > 0; index--) {
+        const other = Math.floor(random() * (index + 1));
+        const held = bag[index] as string;
+        bag[index] = bag[other] as string;
+        bag[other] = held;
+      }
+    }
+    const last = chosen[chosen.length - 1];
+    const at = bag.findIndex((word) => word !== last);
+    chosen.push(...bag.splice(Math.max(0, at), 1));
+  }
+  return chosen.join(" ");
 }

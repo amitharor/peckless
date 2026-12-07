@@ -62,6 +62,41 @@ A key or pair is a weak spot only when all three are true:
 Weak spots are ordered by error rate, worst first. A pair wins a tie with a
 key, because a pair is the more specific explanation.
 
+### Slow keys come second
+
+Accuracy comes before speed. Once nothing above qualifies, Drill turns to
+what is slow:
+
+- **The target speed** is what "fast enough" means for one typist. By default
+  it follows them: a tenth above the median of their last ten comparable Flow
+  tests, to the nearest 5, and 40 words per minute before there is any
+  history. It can be fixed in Settings instead.
+- A key or pair with at least 8 attempts is **slow** when its usual clean
+  time is more than 15% over the target's time per key. At 80 words per
+  minute a key should take 150 ms, so anything over 172 ms is slow.
+- Slow spots are ordered slowest first, after every accuracy weak spot.
+
+Because the default target moves with the typist, there is always something
+just out of reach, and it is always the slowest thing they do.
+
+### The forecast
+
+Each key keeps its mean clean time for each of the last 12 sessions in which
+it was typed cleanly at least 3 times. A straight line through those points
+(least squares) says where the key is today and how fast it is improving.
+The forecast is the number of sessions until that line reaches the target.
+
+It stays silent with fewer than 4 sessions, when the key is not getting
+faster, and when the answer is more than 40 sessions away. A straight line
+is a simple model of a curve that flattens, so the number is "about", and
+the app says "at your current rate".
+
+### Missed words
+
+After a run, the words that had a first try error can be practiced on their
+own: each several times, in shuffled order, never twice in a row. This is
+the fastest loop in the app, from a mistake to practice on exactly that.
+
 ## 4. Building the drill
 
 A drill is 36 words:

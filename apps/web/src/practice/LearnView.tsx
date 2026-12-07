@@ -26,7 +26,7 @@ import {
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
 import { beatInterval, startBeat, stopBeat } from "./beat.js";
-import { timedSummary } from "./clock.js";
+import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
@@ -179,7 +179,7 @@ export function LearnView({ revision }: { revision: number }) {
     recordRun({
       finishedAt: new Date(now).toISOString(),
       mode: "learn",
-      summary: timedSummary(summary),
+      summary: savedSummary(summary, state),
     });
     const rhythm = rhythmOf(state);
     if (rhythm.medianMs !== null) {

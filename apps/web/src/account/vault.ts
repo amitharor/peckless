@@ -184,12 +184,16 @@ export interface Settings {
   readonly keepAll: boolean;
   /** The color theme, so it follows the typist to every device. */
   readonly theme: "system" | "light" | "dark";
+  /** The speed every key is trained toward, or null to follow the typist. */
+  readonly targetWpm: number | null;
 }
 
 export function settings(): Settings {
   const stored = read<Partial<Settings>>("settings");
   const theme = stored?.theme === "light" || stored?.theme === "dark" ? stored.theme : "system";
-  return { keepAll: stored?.keepAll !== false, theme };
+  const targetWpm =
+    typeof stored?.targetWpm === "number" && stored.targetWpm > 0 ? stored.targetWpm : null;
+  return { keepAll: stored?.keepAll !== false, theme, targetWpm };
 }
 
 /** Whether the account has stored a theme choice at all. */
