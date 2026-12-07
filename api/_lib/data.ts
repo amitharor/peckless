@@ -97,7 +97,7 @@ export async function handleData(
   return json({ error: "not found" }, 404);
 }
 
-const MODES = ["flow", "drill", "learn"];
+const MODES = ["flow", "code", "drill", "learn"];
 const MAX_RUNS_PER_REQUEST = 50;
 
 /** Complete history: append finished runs, or read all of them back. */

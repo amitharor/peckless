@@ -2,8 +2,11 @@ import {
   applySession,
   buildDrill,
   buildWordDrill,
+  CODE_LANGUAGES,
   COMMON_WORDS,
+  type CodeLanguage,
   forecast,
+  generateCode,
   generateWords,
   keyName,
   missedWords,
@@ -46,8 +49,16 @@ const FLOW_MS = 30_000;
 const FLOW_WORDS = 120;
 const DRILL_WORDS = 36;
 const GUIDE_KEY = "peckless.guide.v1";
+const CODE_KEY = "peckless.code.v1";
+/** Enough code that a 150 WPM typist does not run out in 30 seconds. */
+const CODE_CHARS = 450;
+const LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
+  typescript: "TypeScript",
+  python: "Python",
+  rust: "Rust",
+};
 
-type Mode = "flow" | "drill" | "learn";
+type Mode = "flow" | "code" | "drill" | "learn";
 type Phase = "ready" | "running" | "done";
 
 interface Result {
@@ -85,6 +96,15 @@ function evidence(target: Target, profile: SkillProfile | null): string {
 
 const PACE_KEY = "peckless.pace.v1";
 
+function loadLanguage(): CodeLanguage {
+  try {
+    const stored = window.localStorage.getItem(CODE_KEY);
+    return CODE_LANGUAGES.find((language) => language === stored) ?? "typescript";
+  } catch {
+    return "typescript";
+  }
+}
+
 function loadGuide(): boolean {
   try {
     return window.localStorage.getItem(GUIDE_KEY) === "on";
@@ -100,6 +120,7 @@ export function PracticeView() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [guide, setGuide] = useState(loadGuide);
+  const [language, setLanguage] = useState(loadLanguage);
   /** Words to drill on their own, such as the ones just missed. */
   const [custom, setCustom] = useState<ReadonlyArray<string> | null>(null);
 
@@ -144,10 +165,21 @@ export function PracticeView() {
       return { text: buildWordDrill(custom, DRILL_WORDS, round), focus: null, review: [] };
     return buildDrill(profile, Date.now(), DRILL_WORDS, round, undefined, msFromWpm(targetWpm()));
   }, [mode, round, custom]);
-  const target = useMemo(
-    () => plan?.text ?? generateWords(FLOW_WORDS, round, COMMON_WORDS),
-    [plan, round],
-  );
+  const target = useMemo(() => {
+    if (plan) return plan.text;
+    if (mode === "code") return generateCode(language, CODE_CHARS, round);
+    return generateWords(FLOW_WORDS, round, COMMON_WORDS);
+  }, [plan, mode, language, round]);
+
+  const chooseLanguage = (next: CodeLanguage) => {
+    setLanguage(next);
+    try {
+      window.localStorage.setItem(CODE_KEY, next);
+    } catch {
+      // The choice still holds for this visit.
+    }
+    start("code");
+  };
 
   const start = useCallback((next: Mode, words: ReadonlyArray<string> | null = null) => {
     setCustom(words);
@@ -183,7 +215,7 @@ export function PracticeView() {
       },
       {
         target,
-        durationMs: mode === "flow" ? FLOW_MS : null,
+        durationMs: mode === "drill" ? null : FLOW_MS,
         classes: {
           correct: styles.correct ?? "",
           incorrect: styles.incorrect ?? "",
@@ -286,6 +318,14 @@ export function PracticeView() {
           </button>
           <button
             type="button"
+            className={mode === "code" ? styles.modeOn : styles.mode}
+            aria-pressed={mode === "code"}
+            onClick={() => start("code")}
+          >
+            Code
+          </button>
+          <button
+            type="button"
             className={mode === "drill" ? styles.modeOn : styles.mode}
             aria-pressed={mode === "drill"}
             onClick={() => start("drill")}
@@ -305,9 +345,11 @@ export function PracticeView() {
             hidden={mode === "learn"}
             className={guide ? styles.guideOn : styles.guide}
             aria-pressed={guide}
+            aria-label="Finger guide"
+            title={guide ? "Hide the finger guide" : "Show the finger guide"}
             onClick={toggleGuide}
           >
-            Finger guide {guide ? "on" : "off"}
+            Guide
           </button>
         </nav>
         <HeaderMenu onClose={() => inputRef.current?.focus()} />
@@ -324,6 +366,31 @@ export function PracticeView() {
         hidden={phase === "done" || mode === "learn"}
         onClick={() => inputRef.current?.focus()}
       >
+        {mode === "code" && (
+          <div className={styles.why}>
+            <strong className={styles.whyTitle}>Code</strong>
+            <div className={styles.languages} role="radiogroup" aria-label="Language">
+              {CODE_LANGUAGES.map((option) => (
+                // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
+                <button
+                  key={option}
+                  type="button"
+                  role="radio"
+                  aria-checked={language === option}
+                  className={language === option ? styles.modeOn : styles.mode}
+                  onClick={() => chooseLanguage(option)}
+                >
+                  {LANGUAGE_NAMES[option]}
+                </button>
+              ))}
+            </div>
+            <span>
+              Brackets, symbols and Shift, the keys prose never trains. Line breaks are typed as
+              spaces.
+            </span>
+          </div>
+        )}
+
         {mode === "drill" && (
           <div className={styles.why}>
             {custom ? (
@@ -360,7 +427,7 @@ export function PracticeView() {
           <div className={styles.meter}>
             <output ref={timerRef} className={styles.timer} aria-label="Seconds" />
             <span className={styles.meterLabel}>
-              {mode === "flow" ? "seconds left" : "seconds"}
+              {mode === "drill" ? "seconds" : "seconds left"}
             </span>
           </div>
           <div className={styles.streak} aria-hidden="true">
@@ -400,6 +467,9 @@ export function PracticeView() {
               words per minute
               {isBest && <strong className={styles.badge}>new best</strong>}
               {result.mode === "drill" && <strong className={styles.badge}>drill done</strong>}
+              {result.mode === "code" && (
+                <strong className={styles.badge}>{LANGUAGE_NAMES[language]}</strong>
+              )}
             </span>
           </div>
           <dl className={styles.stats}>

@@ -397,6 +397,12 @@
   font-weight: 800;
 }
 
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
 .chip {
   padding: 0 0.4em;
   border-radius: 0.35em;
