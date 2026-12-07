@@ -19,7 +19,7 @@ const TYPES: Record<string, string> = {
 
 createServer(async (req, res) => {
   const url = `http://localhost:${PORT}${req.url ?? "/"}`;
-  if (req.url?.startsWith("/api")) {
+  if (req.url?.startsWith("/api") || req.url?.startsWith("/.well-known/")) {
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(chunk as Buffer);
     const headers = new Headers();
@@ -43,7 +43,7 @@ createServer(async (req, res) => {
     return;
   }
   const path = normalize(new URL(url).pathname);
-  const file = join(DIST, path === "/" ? "index.html" : path);
+  const file = join(DIST, path === "/" || path === "/connect" ? "index.html" : path);
   try {
     res.setHeader("content-type", TYPES[extname(file)] ?? "application/octet-stream");
     res.end(await readFile(file));

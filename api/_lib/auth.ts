@@ -1,5 +1,9 @@
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
+import { jwt } from "better-auth/plugins";
 import { pool } from "./db.js";
 
 /**
@@ -19,6 +23,9 @@ const social = (id: string, secret: string) => {
 };
 const google = social("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET");
 const github = social("GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET");
+
+/** The MCP server's address, which every access token it accepts is bound to. */
+export const mcpResource = `${baseURL}/api/mcp`;
 
 /** Which ways of creating an account are available on this deployment. */
 export const providers = {
@@ -40,5 +47,26 @@ export const auth = betterAuth({
   user: { deleteUser: { enabled: true } },
   // Passwords exist only for automated tests on a developer machine.
   emailAndPassword: { enabled: process.env.PECKLESS_TEST_AUTH === "1" },
-  plugins: [passkey({ rpID: new URL(baseURL).hostname, rpName: "Peckless" })],
+  // The JWT plugin signs MCP access tokens. Its own session token route and
+  // header are off: sessions stay cookie only.
+  disabledPaths: ["/token"],
+  plugins: [
+    passkey({ rpID: new URL(baseURL).hostname, rpName: "Peckless" }),
+    jwt({ disableSettingJwtHeader: true }),
+    // AI assistants connect over MCP with OAuth: the typist signs in and
+    // approves read only access on the /connect page.
+    mcp({
+      loginPage: "/connect",
+      consentPage: "/connect",
+      resource: mcpResource,
+      // Short lived, so disconnecting an assistant takes effect quickly.
+      accessTokenExpiresIn: 15 * 60,
+      scopes: ["openid", "profile", "offline_access", "insights:read"],
+      // Assistants that do not publish a client metadata document register
+      // themselves. They still get nothing until the typist approves.
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+    }),
+    cimd({ fetchClientMetadataResource, metadataProfile: "mcp-2026-07-28" }),
+  ],
 });

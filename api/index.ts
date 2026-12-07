@@ -1,6 +1,8 @@
+import { handleAssistants } from "./_lib/assistants.js";
 import { auth, baseURL, providers } from "./_lib/auth.js";
 import { deleteAccount, handleData, handleRuns } from "./_lib/data.js";
 import { liveReady, sealVersions } from "./_lib/live.js";
+import { handleMcp } from "./_lib/mcp.js";
 
 /**
  * The whole Peckless API is one function: sign in under /api/auth and the
@@ -15,11 +17,33 @@ const json = (body: unknown, status = 200) =>
 export async function route(request: Request): Promise<Response> {
   const path = new URL(request.url).pathname.replace(/\/+$/, "");
 
-  if (path.startsWith("/api/auth")) return auth.handler(request);
+  // OAuth discovery for connected assistants lives at the site root. Some
+  // clients look for the server metadata without the issuer's path.
+  if (
+    path === "/.well-known/oauth-authorization-server" ||
+    path === "/.well-known/openid-configuration"
+  ) {
+    return auth.handler(new Request(new URL(`/api/auth${path}`, request.url), request));
+  }
+  if (path.startsWith("/api/auth") || path.startsWith("/.well-known/")) {
+    return auth.handler(request);
+  }
+  if (path === "/api/mcp") {
+    return request.method === "POST"
+      ? handleMcp(request)
+      : json({ error: "method not allowed" }, 405);
+  }
   if (path === "/api/health") return json({ ok: true, providers, live: liveReady });
 
   const own = path === "/api/data" || path.startsWith("/api/data/");
-  if (own || path === "/api/runs" || path === "/api/account" || path === "/api/live") {
+  const assistants = path === "/api/assistants" || path.startsWith("/api/assistants/");
+  if (
+    own ||
+    assistants ||
+    path === "/api/runs" ||
+    path === "/api/account" ||
+    path === "/api/live"
+  ) {
     // Cookies are sent across sites on some requests, so writes must come
     // from the app's own origin.
     if (request.method !== "GET" && request.headers.get("origin") !== new URL(baseURL).origin) {
@@ -29,6 +53,10 @@ export async function route(request: Request): Promise<Response> {
     if (!session) return json({ error: "sign in required" }, 401);
     if (path === "/api/live") return json({ live: await sealVersions(session.user.id) });
     if (path === "/api/runs") return handleRuns(request, session.user.id);
+    if (assistants) {
+      const clientId = path.slice("/api/assistants/".length) || null;
+      return handleAssistants(request, session.user.id, clientId && decodeURIComponent(clientId));
+    }
     if (path === "/api/account") {
       return request.method === "DELETE"
         ? deleteAccount(session.user.id)
