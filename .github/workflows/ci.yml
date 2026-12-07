@@ -68,7 +68,9 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL: postgres://postgres:postgres@localhost:5432/peckless
+      OWNER_URL: postgres://postgres:postgres@localhost:5432/peckless
+      # The app runs as the restricted role, exactly as it does in production.
+      DATABASE_URL: postgres://peckless_app:ci-only@localhost:5432/peckless
       BROWSERS: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
@@ -80,8 +82,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install the browser
         run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-      - name: Create the database schema
-        run: for file in db/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$file"; done
+      - name: Create the app role and the database schema
+        run: |
+          psql "$OWNER_URL" -v ON_ERROR_STOP=1 -q -c "create role peckless_app login password 'ci-only'"
+          for file in db/*.sql; do psql "$OWNER_URL" -v ON_ERROR_STOP=1 -q -f "$file"; done
       - run: pnpm build
       - run: pnpm e2e
       - name: Keep traces of failed tests
