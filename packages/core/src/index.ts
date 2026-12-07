@@ -1,4 +1,11 @@
 export {
+  CODE_LANGUAGES,
+  CODE_VERSION,
+  type CodeLanguage,
+  codeLines,
+  generateCode,
+} from "./code.js";
+export {
   COMMON_WORDS,
   CORPUS_VERSION,
   createRandom,

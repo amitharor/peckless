@@ -31,7 +31,7 @@ function readBeat(): boolean {
 
 const percent = (value: number | null) => (value === null ? "n/a" : `${Math.round(value * 100)}%`);
 
-type Mode = "all" | "flow" | "drill" | "learn";
+type Mode = "all" | "flow" | "code" | "drill" | "learn";
 interface Summary {
   readonly wpm?: number;
   readonly elapsedMs?: number;
@@ -149,7 +149,7 @@ function History() {
       {runs === null && !failed && <p className={panel.soft}>Loading your history.</p>}
 
       <div className={styles.choice} role="radiogroup" aria-label="Show">
-        {(["all", "flow", "drill", "learn"] as const).map((option) => (
+        {(["all", "flow", "code", "drill", "learn"] as const).map((option) => (
           // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
           <button
             key={option}

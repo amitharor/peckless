@@ -250,6 +250,21 @@ instead of bursts and stalls.
 - It can not see which finger pressed a key. No keyboard reports that. The
   placement check and "solid" measure accuracy and fluency only.
 
+## Code
+
+A 30 second test on lines of real looking code, in TypeScript, Python or
+Rust. Prose almost never asks for brackets, operators, semicolons or
+camelCase, and those are where touch typists who code still look down.
+
+- Every line was written for Peckless and uses only keys on a standard US
+  keyboard. A test is whole lines in a shuffled order.
+- Indentation and line breaks become single spaces, so the scoring rules are
+  exactly the ones every other mode uses.
+- Code runs are saved as their own mode. Their speed is never mixed with
+  Flow's, since symbols are slower for everyone.
+- Symbols and Shift feed the same skill evidence as lessons, so a slow
+  bracket shows up wherever evidence is used.
+
 ## The finger guide
 
 The optional guide highlights the next key and names the recommended finger.
