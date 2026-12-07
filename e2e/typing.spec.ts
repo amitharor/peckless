@@ -1,0 +1,86 @@
+import { expect, test } from "@playwright/test";
+import { cls, flowText, openApp, targetOf } from "./helpers.js";
+
+test.describe("typing", () => {
+  test("marks right keys, wrong keys and a corrected key", async ({ page }) => {
+    await openApp(page);
+    const target = await targetOf(page);
+    const first = target.split(" ")[0] ?? "";
+    const wrong = first[0] === "x" ? "z" : "x";
+
+    await page.keyboard.type(wrong);
+    await expect(flowText(page).locator(cls("incorrect"))).toHaveCount(1);
+
+    await page.keyboard.press("Backspace");
+    await expect(flowText(page).locator(cls("incorrect"))).toHaveCount(0);
+
+    await page.keyboard.type(first);
+    await expect(flowText(page).locator(cls("correct"))).toHaveCount(first.length - 1);
+    // The retyped first letter is right now, and remembered as corrected.
+    await expect(flowText(page).locator(cls("fixed"))).toHaveCount(1);
+  });
+
+  test("keeps extra letters in their word and lets space skip ahead", async ({ page }) => {
+    await openApp(page);
+    const [first = "", second = ""] = (await targetOf(page)).split(" ");
+
+    await page.keyboard.type(`${first}qq`);
+    await expect(flowText(page).locator(cls("extra"))).toHaveCount(2);
+
+    // Space moves to the next word; one letter of it, then space again skips the rest.
+    await page.keyboard.type(` ${second[0]} `);
+    await expect(flowText(page).locator(cls("missed"))).toHaveCount(second.length - 1);
+  });
+
+  test("finishes a 30 second test with a result that counts", async ({ page }) => {
+    await openApp(page);
+    const target = await targetOf(page);
+    await page.keyboard.type(target.slice(0, 40), { delay: 30 });
+    await expect(page.getByText("words per minute")).toBeVisible({ timeout: 35_000 });
+    // 40 correct characters in 30 seconds is 16 words per minute.
+    await expect(page.locator(cls("bigNumber"))).toHaveText("16");
+    await expect(page.getByText("not counted toward your best")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Go again/ })).toBeVisible();
+  });
+
+  test("Escape starts over with new text", async ({ page }) => {
+    await openApp(page);
+    const before = await targetOf(page);
+    await page.keyboard.type(before.slice(0, 5));
+    await page.keyboard.press("Escape");
+    await expect(flowText(page).locator(cls("correct"))).toHaveCount(0);
+    expect(await targetOf(page)).not.toBe(before);
+  });
+
+  test("text that was not typed is left out and the run does not count", async ({ page }) => {
+    await openApp(page);
+    const target = await targetOf(page);
+    await page.keyboard.type(target.slice(0, 3));
+    await page.getByLabel("Typing input").evaluate((input: HTMLInputElement) => {
+      input.value = "zzz";
+      input.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: "zzz" }));
+    });
+    await expect(page.getByLabel("Typing input")).toHaveValue("");
+    await expect(flowText(page).locator(cls("correct"))).toHaveCount(3);
+    await expect(page.getByText("not counted toward your best")).toBeVisible({ timeout: 35_000 });
+  });
+
+  test("says when Caps Lock is on", async ({ page }) => {
+    await openApp(page);
+    const press = (type: string, on: boolean) =>
+      page.getByLabel("Typing input").evaluate(
+        (input, [name, caps]) =>
+          input.dispatchEvent(
+            new KeyboardEvent(name as string, {
+              key: "CapsLock",
+              modifierCapsLock: caps as boolean,
+            }),
+          ),
+        [type, on] as const,
+      );
+    await press("keydown", true);
+    await expect(page.getByText("Caps Lock is on")).toBeVisible();
+    await press("keyup", false);
+    await expect(page.getByText("Caps Lock is on")).toBeHidden();
+  });
+});

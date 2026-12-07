@@ -79,13 +79,21 @@ Requires Node 22 and pnpm 10.
 pnpm install
 pnpm dev        # start the app
 pnpm check      # lint, typecheck, test, build
+pnpm e2e        # browser tests; needs a built app and DATABASE_URL
 ```
+
+Browser tests run the real app and API against PostgreSQL in Chromium,
+Firefox and WebKit on every pull request. They cover the typing rules, a
+full timed test, lessons, sync between two devices and the menus.
 
 ## Repository
 
 ```text
 apps/web          React app and the practice screen
 packages/core     scoring, skill evidence, drill builder and word list
+api               sign in, saved data and sync, as one Vercel function
+db                SQL migrations
+e2e               browser tests
 docs              contracts, decisions and captures
 scripts           CI helpers
 ```
