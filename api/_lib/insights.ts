@@ -1,6 +1,10 @@
 import {
+  ARM_LABELS,
+  armEstimate,
   autoTargetWpm,
+  type Bandit,
   calibrationError,
+  DRILL_ARMS,
   emptyModel,
   estimate,
   FINGER_ORDER,
@@ -266,6 +270,19 @@ export async function habits(userId: string) {
       medianPaceChangeFromMiddleToEnd: round(pace.change * 100, 1),
     },
     slipsByKind: slips,
+    drillsThatHelp: (() => {
+      const bandit = (docs.model as { bandit?: Bandit } | null)?.bandit;
+      if (!bandit?.arms) return null;
+      return Object.fromEntries(
+        DRILL_ARMS.map((arm) => [
+          ARM_LABELS[arm],
+          {
+            tries: bandit.arms[arm].n,
+            nextFlowRunVsUsual: round(armEstimate(bandit.arms[arm]).mean, 2),
+          },
+        ]),
+      );
+    })(),
     fingers: (() => {
       const read = docs.skills ? fingerMap(docs.skills, Date.now()) : null;
       if (!read) return null;

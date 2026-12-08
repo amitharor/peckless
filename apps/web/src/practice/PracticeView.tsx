@@ -1,13 +1,18 @@
 import {
+  ARM_LABELS,
   applySession,
+  armEstimate,
   buildDrill,
   buildWordDrill,
   CODE_LANGUAGES,
   COMMON_WORDS,
   type CodeLanguage,
+  chooseArm,
+  type DrillArm,
   FINGER_ORDER,
   factors,
   fingerDrillWords,
+  flowReward,
   forecast,
   generateCode,
   generateWords,
@@ -15,8 +20,10 @@ import {
   missedWords,
   modelQuality,
   msFromWpm,
+  playArm,
   type Rhythm,
   rankTargets,
+  rewardArm,
   rhythmOf,
   type SessionEvent,
   type SessionSummary,
@@ -52,7 +59,7 @@ import { bestWpm, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
 import { Mascot } from "./Mascot.js";
-import { learnFrom, loadModel } from "./model.js";
+import { learnFrom, loadBandit, loadModel, saveBandit } from "./model.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { Results } from "./Results.js";
@@ -205,18 +212,35 @@ export function PracticeView() {
         };
       }
     }
-    if (drill.focus) return drill;
-    // No single key stands out: once the model knows this typist, drill the
-    // words it expects them to slip on, and say which habit makes them hard.
+    // Otherwise a bandit picks the kind of drill that has helped this typist
+    // most, judged by the Flow run that follows it (core/bandit.ts).
     const model = loadModel();
-    if (!modelQuality(model).ready) return drill;
-    const habit = factors(model).sort((a, b) => b.slipOdds - a.slipOdds)[0];
-    return {
-      ...drill,
-      text: hardestWords(model, DRILL_WORDS, round).join(" "),
-      habit: habit && habit.slipOdds > 1.2 ? habit : undefined,
-    };
+    const available: DrillArm[] = [
+      ...(drill.focus ? (["weak"] as const) : []),
+      ...(modelQuality(model).ready ? (["model"] as const) : []),
+      "broad",
+    ];
+    const bandit = loadBandit();
+    const arm = chooseArm(bandit, available, round);
+    const why = { arm, bandit };
+    if (arm === "weak") return { ...drill, ...why };
+    if (arm === "model") {
+      // The words the model expects this typist to slip on, and the habit that makes them hard.
+      const habit = factors(model).sort((a, b) => b.slipOdds - a.slipOdds)[0];
+      return {
+        ...drill,
+        ...why,
+        focus: null,
+        text: hardestWords(model, DRILL_WORDS, round).join(" "),
+        habit: habit && habit.slipOdds > 1.2 ? habit : undefined,
+      };
+    }
+    return drill.focus
+      ? { ...drill, ...why, focus: null, text: buildWordDrill(WORDS, DRILL_WORDS, round) }
+      : { ...drill, ...why };
   }, [mode, round, custom]);
+  const armRef = useRef<DrillArm | null>(null);
+  armRef.current = plan && "arm" in plan ? (plan.arm ?? null) : null;
   const target = useMemo(() => {
     if (plan) return plan.text;
     if (mode === "code") return generateCode(language, CODE_CHARS, round);
@@ -320,8 +344,19 @@ export function PracticeView() {
           profileRef.current = learned;
           let saved = saveProfile(learned);
           let previousBest: number | null = null;
+          if (mode === "drill" && armRef.current) {
+            saveBandit(playArm(loadBandit(), armRef.current));
+          }
           if (mode === "flow") {
-            previousBest = bestWpm(loadHistory(), FLOW_MS);
+            const history = loadHistory();
+            if (summary.comparable) {
+              const recent = history
+                .filter((entry) => entry.comparable && entry.durationMs === FLOW_MS)
+                .map((entry) => entry.wpm);
+              const reward = flowReward(recent, summary.wpm);
+              if (reward !== null) saveBandit(rewardArm(loadBandit(), reward));
+            }
+            previousBest = bestWpm(history, FLOW_MS);
             const recorded = recordSession(summary, FLOW_MS, thirdsOf(timeline));
             saved = saved && recorded.saved;
           }
@@ -521,6 +556,14 @@ export function PracticeView() {
                   covers a bit of everything.
                 </span>
               </>
+            )}
+            {plan && "arm" in plan && plan.arm && plan.bandit.arms[plan.arm].n >= 3 && (
+              <span>
+                Picked by what has helped you: after drills on {ARM_LABELS[plan.arm]}, your next
+                Flow run lands{" "}
+                {armEstimate(plan.bandit.arms[plan.arm]).mean >= 0 ? "above" : "below"} your usual
+                pace ({plan.bandit.arms[plan.arm].n} tries).
+              </span>
             )}
             {!custom && plan?.review.some((item) => item.reason === "review") && (
               <span>
