@@ -1,8 +1,9 @@
 # How Peckless learns
 
-Status: **implemented** on this device (learner version `learner_1`), enforced
-by `packages/core/test/learning.test.ts`. Cloud sync of the profile is planned
-for M2. A trained prediction model is a later experiment, not part of this.
+Status: **implemented** (learner version `learner_1`), enforced by
+`packages/core/test/learning.test.ts`, and synced with your account. The
+typing model that sits on top of this evidence is described in
+[ml.md](ml.md).
 
 The goal of Peckless is to teach touch typing and to adapt as you improve.
 This page explains, in plain terms, how it decides what you practice next.
