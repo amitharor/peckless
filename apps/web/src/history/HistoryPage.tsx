@@ -304,21 +304,32 @@ function Habits() {
         quality.ready && worstSlip && worstTime ? (
           <>
             <p className={page.statement}>
-              {worstSlip.slipOdds > 1.1 && (
+              {worstSlip.id === worstTime.id &&
+              worstSlip.slipOdds > 1.1 &&
+              worstTime.timeFactor > 1.05 ? (
                 <>
-                  A slip is <b>{worstSlip.slipOdds.toFixed(1)} times</b> as likely on{" "}
-                  {worstSlip.label}.{" "}
+                  On {worstSlip.label}, a slip is <b>{worstSlip.slipOdds.toFixed(1)} times</b> as
+                  likely and keys take <b>{worstTime.timeFactor.toFixed(2)} times</b> as long.
+                </>
+              ) : (
+                <>
+                  {worstSlip.slipOdds > 1.1 && (
+                    <>
+                      A slip is <b>{worstSlip.slipOdds.toFixed(1)} times</b> as likely on{" "}
+                      {worstSlip.label}.{" "}
+                    </>
+                  )}
+                  {worstTime.timeFactor > 1.05 && (
+                    <>
+                      Keys take <b>{worstTime.timeFactor.toFixed(2)} times</b> as long on{" "}
+                      {worstTime.label}.
+                    </>
+                  )}
+                  {worstSlip.slipOdds <= 1.1 &&
+                    worstTime.timeFactor <= 1.05 &&
+                    "No habit stands out: your typing is even across the board."}
                 </>
               )}
-              {worstTime.timeFactor > 1.05 && (
-                <>
-                  Keys take <b>{worstTime.timeFactor.toFixed(2)} times</b> as long on{" "}
-                  {worstTime.label}.
-                </>
-              )}
-              {worstSlip.slipOdds <= 1.1 &&
-                worstTime.timeFactor <= 1.05 &&
-                "No habit stands out: your typing is even across the board."}
             </p>
             <p className={page.lead}>
               A model of your typing, trained on {quality.keystrokes.toLocaleString()} keys in this
