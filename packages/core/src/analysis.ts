@@ -1,3 +1,4 @@
+import { medianInterval } from "./stats.js";
 import type { Timeline } from "./timeline.js";
 
 /**
@@ -25,11 +26,22 @@ export function thirdsOf(timeline: Timeline): [number, number, number] | null {
  */
 export function stamina(thirds: ReadonlyArray<readonly [number, number, number]>) {
   const usable = thirds.filter(([, middle]) => middle > 0);
-  if (usable.length < 5) return null;
+  if (usable.length < MIN_STAMINA_RUNS) return null;
   const changes = usable.map(([, middle, last]) => (last - middle) / middle);
-  const sorted = [...changes].sort((a, b) => a - b);
-  return { runs: usable.length, change: sorted[Math.floor(sorted.length / 2)] ?? 0 };
+  const interval = medianInterval(changes);
+  if (!interval) return null;
+  // Only a change whose 90% interval leaves out zero is a real one.
+  const clear = interval.low > 0 || interval.high < 0;
+  return {
+    runs: usable.length,
+    change: interval.median,
+    low: interval.low,
+    high: interval.high,
+    clear,
+  };
 }
+
+export const MIN_STAMINA_RUNS = 10;
 
 export interface LearningCurve {
   /** Speed grows as practice time to this power. */
@@ -85,4 +97,15 @@ export function learningCurve(
     minutesTo = needed - lastMinutes <= 6000 ? needed - lastMinutes : null;
   }
   return { exponent, fit, now, minutesTo, target, runs: n };
+}
+
+/** Shorter runs, like a Learn screen to find one key, aren't measured. */
+export const MIN_RUN_MS = 2000;
+export const MIN_RUN_KEYS = 5;
+
+/** Whether a saved run is long enough to say anything about speed or accuracy. */
+export function isMeasurable(summary: { elapsedMs?: number; positionsAttempted?: number }) {
+  return (
+    (summary.elapsedMs ?? 0) >= MIN_RUN_MS && (summary.positionsAttempted ?? 0) >= MIN_RUN_KEYS
+  );
 }

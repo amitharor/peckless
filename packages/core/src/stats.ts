@@ -150,6 +150,8 @@ export function warmUp(runs: ReadonlyArray<TimedRun>, places = 5) {
     place: index + 1,
     change: mean(values),
     runs: values.length,
+    /** True when this place's change from the first run is more than noise. */
+    clear: index > 0 && meanIsClear(values),
   }));
 }
 
@@ -193,4 +195,22 @@ export function timeOfDay(runs: ReadonlyArray<TimedRun>) {
       )
     : null;
   return { parts, best: best ?? null, verdict };
+}
+
+/**
+ * Whether a correlation from n points is more than noise: its t statistic,
+ * r times the square root of (n minus 2) over (1 minus r squared), is past
+ * 2, about the 95% level.
+ */
+export function correlationIsClear(r: number, n: number): boolean {
+  if (n < 8 || Math.abs(r) >= 1) return n >= 8 && Math.abs(r) >= 1;
+  return Math.abs(r) * Math.sqrt((n - 2) / (1 - r * r)) > 2;
+}
+
+/** Whether a mean of values clearly differs from zero: about 95%, by its standard error. */
+export function meanIsClear(values: ReadonlyArray<number>): boolean {
+  if (values.length < 5) return false;
+  const m = mean(values) ?? 0;
+  const error = Math.sqrt(variance(values) / values.length);
+  return error > 0 && Math.abs(m) > 2 * error;
 }

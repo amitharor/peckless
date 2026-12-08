@@ -21,7 +21,12 @@ import type { SessionState } from "./session.js";
  * findings are shown. See docs/ml.md.
  */
 
-export const MODEL_VERSION = 1;
+/**
+ * Bumped to 2 when Learn stopped training the model: guided lessons on
+ * brand new keys don't show how someone types, so version 1 models were
+ * reset rather than kept.
+ */
+export const MODEL_VERSION = 2;
 
 /**
  * Labels read after "on", as in "a slip is twice as likely on ...". They
@@ -364,6 +369,10 @@ export interface ModelQuality {
   readonly slipLift: number;
   /** Share of the baseline's squared error on log time the model removes. */
   readonly timeLift: number;
+  /** Slip factors are only shown when this is true. */
+  readonly slipsTrusted: boolean;
+  /** Time factors are only shown when this is true. */
+  readonly timingTrusted: boolean;
   readonly ready: boolean;
 }
 
@@ -371,15 +380,25 @@ export function modelQuality(model: TypistModel): ModelQuality {
   const { score } = model;
   const slipLift = score.slipBase > 0 ? 1 - score.slipModel / score.slipBase : 0;
   const timeLift = score.timeBase > 0 ? 1 - score.timeModel / score.timeBase : 0;
+  const enough = score.keys >= (model.anchor ? MODEL_READY_WITH_PRIOR : MODEL_READY);
+  const slipsTrusted = enough && slipLift >= MIN_LIFT;
+  const timingTrusted = enough && timeLift >= MIN_LIFT;
   return {
     keystrokes: score.keys,
     slipLift,
     timeLift,
-    ready:
-      score.keys >= (model.anchor ? MODEL_READY_WITH_PRIOR : MODEL_READY) &&
-      (slipLift > 0 || timeLift > 0),
+    slipsTrusted,
+    timingTrusted,
+    ready: slipsTrusted || timingTrusted,
   };
 }
+
+/**
+ * A side of the model (slips or timing) only reports factors once it
+ * predicts at least 1% better than the typist's own averages on keys it
+ * hadn't learned from yet.
+ */
+export const MIN_LIFT = 0.01;
 
 export interface Factor {
   readonly id: FeatureId;
@@ -393,6 +412,8 @@ export interface Factor {
 
 /** What the model has learned, each factor with enough evidence behind it. */
 export function factors(model: TypistModel): Factor[] {
+  // A side that doesn't beat your averages says nothing: its factors are 1.
+  const { slipsTrusted, timingTrusted } = modelQuality(model);
   return FEATURES.flatMap((feature, index) => {
     const seen = model.seen[index] ?? 0;
     if (index === 0 || seen < MIN_SEEN) return [];
@@ -400,8 +421,8 @@ export function factors(model: TypistModel): Factor[] {
       {
         id: feature.id,
         label: feature.label,
-        slipOdds: Math.exp(model.slip.w[index] ?? 0),
-        timeFactor: Math.exp(model.time.w[index] ?? 0),
+        slipOdds: slipsTrusted ? Math.exp(model.slip.w[index] ?? 0) : 1,
+        timeFactor: timingTrusted ? Math.exp(model.time.w[index] ?? 0) : 1,
         seen,
       },
     ];

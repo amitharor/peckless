@@ -129,9 +129,9 @@ test.describe("MCP connector", () => {
     ]);
 
     const overview = await call(request, accessToken, "tools/call", { name: "get_overview" });
+    // Finding one key earns XP but is too short to count as a run.
     expect(overview.result.structuredContent).toMatchObject({
-      runs: 1,
-      runsByMode: { learn: 1 },
+      runs: 0,
       learn: { xp: 700 },
     });
 
@@ -139,7 +139,7 @@ test.describe("MCP connector", () => {
     const habits = await call(request, accessToken, "tools/call", { name: "get_habits" });
     expect(habits.result.structuredContent).toMatchObject({
       model: { ready: false, factors: [] },
-      learningCurve: null,
+      learningCurve: { forecast: null },
     });
 
     // The account panel lists the assistant, and disconnecting it stops renewal.

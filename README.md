@@ -85,12 +85,14 @@ Two people can both type 55 wpm for completely different reasons: one
 slips on pairs like `ed` and `un`, the other just keeps
 pausing. A generic trainer gives them the same lesson. Peckless doesn't.
 
-After every run, two small models learn how much each habit changes your
+After every Flow and Drill run, two small models learn how much each habit changes your
 chance of a slip and the time a key takes, **with every other habit held
 equal**. That's what a per key count can't do.
 
-> On pairs like ed, un, ki and ft, a slip is **1.3 times** as likely and
-> keys take **1.51 times** as long.
+> Keys take **1.51 times** as long on pairs like ed, un, ki and ft.
+
+The slip model on that account didn't beat the typist's own slip rate, so
+it says nothing about slips. Each side has to earn its findings.
 
 - **Readable by design.** Logistic and linear regression over 16 named
   habits. Every weight becomes a sentence like the one above.
