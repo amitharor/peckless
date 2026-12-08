@@ -244,15 +244,19 @@ export function fingerMap(profile: SkillProfile, nowMs: number): FingerMap | nul
   for (const [id, stat] of Object.entries(profile.pairs)) {
     const [a, b] = [id[0] ?? "", id[1] ?? ""];
     if (id.length !== 2 || a === b || !KEYS.includes(a) || !KEYS.includes(b)) continue;
+    // Prefer the mean of log times over every clean try; older profiles
+    // only have the running average.
+    const timed = stat.timed ?? 0;
     const { attempts, cleanMs } = estimate(stat, nowMs);
-    if (cleanMs === null || cleanMs <= 0 || attempts < MIN_PAIR) continue;
-    pairs.push({
-      a,
-      b,
-      logMs: Math.log(cleanMs),
-      weight: Math.min(attempts, 30),
-      distance: distance(a, b),
-    });
+    const logMs =
+      timed >= MIN_PAIR && stat.logSum !== undefined
+        ? stat.logSum / timed
+        : cleanMs !== null && cleanMs > 0
+          ? Math.log(cleanMs)
+          : null;
+    const count = timed >= MIN_PAIR ? timed : attempts;
+    if (logMs === null || count < MIN_PAIR) continue;
+    pairs.push({ a, b, logMs, weight: Math.min(count, 30), distance: distance(a, b) });
   }
   if (pairs.length < MIN_PAIRS_FOR_FINGERS) return null;
 
@@ -314,6 +318,7 @@ export function fingerMap(profile: SkillProfile, nowMs: number): FingerMap | nul
       .reduce((sum, key) => sum + (keyWeight.get(key) ?? 0), 0);
     return kept / total >= 0.5;
   };
+  const pinkies = { left: pinkyInUse(0), right: pinkyInUse(7) };
   const evidence =
     (sse(pairs, standard, standardWeights) - sse(pairs, map, weights)) / (2 * variance);
   return {
@@ -323,8 +328,13 @@ export function fingerMap(profile: SkillProfile, nowMs: number): FingerMap | nul
     fingersUsed: used.size,
     sameFingerCost: Math.exp(standardWeights[1] ?? 0),
     evidence,
-    pinkies: { left: pinkyInUse(0), right: pinkyInUse(7) },
-    verdict: moved.length <= 1 ? "touch" : moved.length <= 6 ? "mixed" : "not-yet",
+    pinkies,
+    verdict:
+      moved.length <= 1 && pinkies.left !== false && pinkies.right !== false
+        ? "touch"
+        : moved.length <= 6
+          ? "mixed"
+          : "not-yet",
   };
 }
 

@@ -248,15 +248,29 @@ and each says how sure it is.
 
 ## Does it actually work?
 
-The tests in `packages/core/test/model.test.ts` invent a typist with known
-habits (slips on same finger pairs, slowness on two row jumps) and check
-that the model finds exactly those, beats the baseline on unseen keys, is
-well calibrated, and learns nothing from a pasted run.
+`pnpm experiment` runs a reproducible experiment on 40 simulated typists
+with hidden habits and different hands, through the app's own code, and CI
+checks that it gives the same numbers on every commit. The full table is in
+[experiment.md](experiment.md). In short:
+
+- **Predicting unseen runs.** After 20 runs the typing model predicts key
+  times 11% better than your own average, ahead of per key counts. After
+  only 3 runs, counts are _worse_ than your average while the model with a
+  prior is already about 9% better.
+- **Wrong fingers.** When it says a key is on the wrong finger it's right
+  84% of the time, and it calls touch typist or not correctly for 79% of
+  typists. It's most careful with pinkies, which have the fewest pairs.
+- **Choosing drills.** Thompson sampling cuts regret by more than half
+  against picking at random, and plays the best kind of drill in about
+  70% of the last 50 drills.
+
+The unit tests in `packages/core/test` check the pieces one at a time:
+planted habits are found and nothing else, the model is well calibrated, a
+pasted run teaches nothing.
 
 The Stats captures in the README come from `scripts/seed_typist.ts`: a
-simulated month from a typist with planted habits, whose keystrokes go
-through the app's own scoring and model code. The page names the habits
-that were planted.
+simulated month from a typist whose ring fingers cover for unused pinkies.
+The page finds exactly that.
 
 ## Honest limits
 

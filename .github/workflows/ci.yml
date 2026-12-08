@@ -43,6 +43,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: The experiment reproduces exactly
+        run: pnpm experiment > /dev/null && git diff --exit-code docs/experiment.md
       - name: Enforce the first route bundle budget (200 KB gzip)
         run: node scripts/bundle_budget.mjs
 
