@@ -34,7 +34,7 @@ import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
 import { type LearnState, loadLearn, today, updateLearn } from "./learn.js";
 import { learnFrom } from "./model.js";
-import { PlayerBar } from "./PlayerBar.js";
+import { LearnCard, PlayerBar } from "./PlayerBar.js";
 import practice from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { playKey, playMiss, playWin, setSound, soundOn } from "./sound.js";
@@ -611,30 +611,26 @@ export function LearnView({ revision }: { revision: number }) {
 
     return (
       <section data-learn className={styles.map}>
-        <div className={styles.hero}>
-          <div>
-            <p className={styles.kicker}>
-              {next < 0 ? "Course complete" : passed(next) ? "Due for review" : "Up next"}
-            </p>
-            <h1 className={styles.title}>
-              {next < 0 ? "Every lesson is done" : `Lesson ${next + 1}: ${lessonTitle(next)}`}
-            </h1>
-            {next >= 0 && (
+        <LearnCard
+          learn={learn}
+          kicker={
+            next < 0
+              ? "Course complete"
+              : `${passed(next) ? "Due for review" : "Up next"} · lesson ${next + 1} of ${PATH.length}`
+          }
+          title={next < 0 ? "Every lesson is done" : lessonTitle(next)}
+          action={
+            next >= 0 && (
               <button type="button" className={styles.primary} onClick={() => begin(next)}>
                 {Object.keys(learn.stars).length === 0 ? "Start" : "Continue"} <kbd>Enter</kbd>
               </button>
-            )}
-          </div>
-          <ul className={styles.tally}>
-            <li>
-              <strong>{totalStars}</strong> of {MAX_STARS} stars
-            </li>
-            <li>
-              <strong>{learn.badges.length}</strong> of {BADGES.length} badges
-            </li>
-          </ul>
-        </div>
-        <PlayerBar learn={learn} />
+            )
+          }
+          stars={totalStars}
+          maxStars={MAX_STARS}
+          badges={learn.badges.length}
+          maxBadges={BADGES.length}
+        />
 
         <div className={styles.arcade}>
           <div>

@@ -35,6 +35,7 @@ more than the code does.
 | Spaced review: a half life per key and pair, due ones back in Drill     | Implemented  |
 | A bandit that learns which kind of drill helps each typist most         | Implemented  |
 | New models start from an opt in prior of other typists' models          | Implemented  |
+| Learn home as one card: next lesson, level ring, numbers                | Implemented  |
 | A typing model trained in the browser, validated on unseen keys         | Implemented  |
 | Drills from the model when no single key stands out                     | Implemented  |
 | Phone header in two rows at 390 px                                      | Implemented  |
@@ -48,7 +49,6 @@ In order. Each item moves up to Shipped when it ships.
 
 | Next                                                | Why                                              |
 | --------------------------------------------------- | ------------------------------------------------ |
-| Learn: next lesson and player bar as one card       | Mocked up                                        |
 | Google sign in                                      | Ready in code; needs Google OAuth keys in Vercel |
 | Illustrated hands for the finger guide              | Needs real artwork, not drawn shapes             |
 | Reproducible ML experiment on per key outcomes (M5) | Every saved run already records per key data     |

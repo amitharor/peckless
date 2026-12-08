@@ -95,45 +95,6 @@
   font-size: 0.8em;
 }
 
-/* Course map */
-.hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 2px solid var(--edge);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  box-shadow: 0.4rem 0.4rem 0 var(--shadow);
-}
-
-.hero > div {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
-}
-
-.tally {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-soft);
-  font-size: var(--size-body);
-}
-
-.tally strong {
-  display: block;
-  color: var(--ink);
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
-  font-weight: 800;
-  line-height: 1;
-}
-
 .unit {
   display: grid;
   gap: var(--space-1);
@@ -725,4 +686,156 @@
   display: grid;
   gap: 0.2rem;
   max-width: 40rem;
+}
+
+/* Learn's home: one card with what's next, your level, and the numbers. */
+.card {
+  display: grid;
+  width: 100%;
+  border: 2px solid var(--edge);
+  border-radius: calc(var(--radius) * 1.4);
+  background: var(--paper-raised);
+  box-shadow: 0.4rem 0.4rem 0 var(--shadow);
+  overflow: hidden;
+}
+
+.cardMain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: clamp(1.2rem, 3.5vw, 2.4rem);
+}
+
+.cardNext {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: clamp(2.4rem, min(7vw, 8vh), 4.5rem);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+
+.cardLevel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.levelRing {
+  width: clamp(6rem, 14vw, 8rem);
+  height: auto;
+  flex: none;
+}
+
+.levelRingBack,
+.levelRingFill {
+  fill: none;
+  stroke-width: 11;
+}
+
+.levelRingBack {
+  stroke: var(--rule);
+}
+
+.levelRingFill {
+  stroke: var(--yolk);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+  transition: stroke-dasharray 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.levelNumber {
+  fill: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 40px;
+  font-weight: 800;
+}
+
+.levelName {
+  fill: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cardXp {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.6vw, 1.5rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cardTally {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+}
+
+.cardVitals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-top: 2px solid var(--edge);
+  background: color-mix(in oklab, var(--yolk) 14%, var(--paper-raised));
+}
+
+.cardVitals > div {
+  position: relative;
+  min-width: 0;
+  padding: 1rem clamp(1rem, 2.5vw, 1.6rem);
+}
+
+.cardVitals > div + div {
+  border-left: 1px solid var(--rule);
+}
+
+.cardVitals dt {
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.cardVitals dd {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cardVitals small {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* Today's goal as a line along the bottom of its cell. */
+.cardGoal {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: calc(var(--done) * 100%);
+  background: var(--yolk-deep);
+}
+
+@media (max-width: 36rem) {
+  .cardVitals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cardVitals > div:nth-child(3) {
+    border-left: none;
+  }
+
+  .cardVitals > div:nth-child(n + 3) {
+    border-top: 1px solid var(--rule);
+  }
 }
