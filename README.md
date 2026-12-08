@@ -37,7 +37,7 @@ explanation. Peckless is built around four ideas:
 - **Stats that go deeper.** A margin of error on your speed, a forecast to
   your target, where your time really goes, every letter pair, warm up and
   time of day tested against noise, and each fix priced in wpm.
-  [What it measures](docs/ml.md#the-rest-of-the-stats-page)
+  [What it measures](docs/ml.md#the-statistics-and-why-each-one-matters)
 - **Progress you can trust.** Scoring is a written contract and every run
   replays to the same result. Pasted or autocorrected runs don't count.
   [Scoring contract](docs/data_and_metrics.md)
@@ -81,6 +81,10 @@ explanation. Peckless is built around four ideas:
 
 ## A model of how you type
 
+Two people can both type 55 wpm for completely different reasons: one
+slips when a finger has to type twice in a row, the other just keeps
+pausing. A generic trainer gives them the same lesson. Peckless doesn't.
+
 After every run, two small models learn how much each habit changes your
 chance of a slip and the time a key takes, **with every other habit held
 equal**. That's what a per key count can't do.
@@ -98,8 +102,9 @@ equal**. That's what a per key count can't do.
 - **Used everywhere.** On the Stats page, in Drill when no single key
   stands out, and in your own AI assistant through the MCP connector.
 
-The [model write up](docs/ml.md) covers every choice, the trade off behind
-it, and how it compares with other trainers.
+**[Read how Peckless learns you →](docs/ml.md)** Two typists with the same
+score and different problems, why this kind of ML and not a neural net or
+an LLM, how it checks itself, and what each statistic is for.
 
 ## Engineering
 
