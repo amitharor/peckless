@@ -31,6 +31,7 @@ more than the code does.
 | Stats: a report with intervals, forecasts, rhythm, pairs, warm up       | Implemented  |
 | Where your next wpm are: each fix priced in wpm                         | Implemented  |
 | Model calibration on the Stats page                                     | Implemented  |
+| Finger use read from timing, with Drills that retrain wrong fingers     | Implemented  |
 | A typing model trained in the browser, validated on unseen keys         | Implemented  |
 | Drills from the model when no single key stands out                     | Implemented  |
 | Phone header in two rows at 390 px                                      | Implemented  |

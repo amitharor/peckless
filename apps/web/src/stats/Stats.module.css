@@ -494,6 +494,105 @@
   border-style: dashed;
 }
 
+/* Your hands: each key shaded by the kind of finger that types it. */
+.fingerKey {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: clamp(1.9rem, 6.4vw, 4.4rem);
+  aspect-ratio: 1;
+  border: 2px solid var(--rule);
+  border-radius: 0.6rem;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.fingerKey b {
+  font-family: var(--font-type);
+  font-size: clamp(1rem, 0.7rem + 1vw, 1.4rem);
+  text-transform: uppercase;
+}
+
+.fingerKey small {
+  font-size: clamp(0.75rem, 0.6rem + 0.5vw, 0.95rem);
+  font-weight: 800;
+}
+
+.fingerKey[data-finger="index"] {
+  border-color: var(--edge);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.fingerKey[data-finger="middle"] {
+  background: color-mix(in oklab, var(--yolk) 60%, var(--paper-raised));
+  color: #1b1530;
+}
+
+.fingerKey[data-finger="ring"] {
+  background: color-mix(in oklab, var(--yolk) 28%, var(--paper-raised));
+}
+
+.fingerKey[data-finger="pinky"] {
+  background: var(--paper-raised);
+}
+
+/* A key that left its finger: an outline in the slip color and stripes. */
+.fingerMoved {
+  outline: 3px solid var(--error);
+  outline-offset: 1px;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 5px,
+    color-mix(in oklab, var(--error) 30%, transparent) 5px 7px
+  );
+}
+
+.fingerLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.fingerLegend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.fingerSwatch {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--rule);
+  border-radius: 0.25rem;
+}
+
+.fingerSwatch[data-finger="index"] {
+  background: var(--yolk);
+}
+
+.fingerSwatch[data-finger="middle"] {
+  background: color-mix(in oklab, var(--yolk) 60%, var(--paper-raised));
+}
+
+.fingerSwatch[data-finger="ring"] {
+  background: color-mix(in oklab, var(--yolk) 28%, var(--paper-raised));
+}
+
+.fingerSwatch[data-finger="moved"] {
+  border-color: var(--error);
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 3px,
+    color-mix(in oklab, var(--error) 40%, transparent) 3px 5px
+  );
+}
+
 /* Every run: a table that scrolls sideways on small screens. */
 .tableWrap {
   overflow-x: auto;

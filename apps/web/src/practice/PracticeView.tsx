@@ -5,7 +5,9 @@ import {
   CODE_LANGUAGES,
   COMMON_WORDS,
   type CodeLanguage,
+  FINGER_ORDER,
   factors,
+  fingerDrillWords,
   forecast,
   generateCode,
   generateWords,
@@ -24,6 +26,7 @@ import {
   type Target,
   type Timeline,
   thirdsOf,
+  WORDS,
   wpmFromMs,
 } from "@peckless/core";
 import {
@@ -44,6 +47,7 @@ import { SettingsPage } from "../settings/SettingsPage.js";
 import { StatsPage } from "../stats/StatsPage.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
+import { fingersOf } from "./fingers.js";
 import { bestWpm, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
@@ -187,6 +191,20 @@ export function PracticeView() {
       undefined,
       msFromWpm(targetWpm()),
     );
+    // Keys typed with the wrong finger come first on every other drill:
+    // retraining the hands is the whole point of touch typing.
+    const fingers = fingersOf(profile);
+    if (fingers && fingers.verdict !== "touch" && round % 2 === 1) {
+      const words = fingerDrillWords(fingers, WORDS, DRILL_WORDS);
+      if (words.length >= 4) {
+        return {
+          ...drill,
+          focus: null,
+          text: buildWordDrill(words, DRILL_WORDS, round),
+          retrain: fingers.moved,
+        };
+      }
+    }
     if (drill.focus) return drill;
     // No single key stands out: once the model knows this typist, drill the
     // words it expects them to slip on, and say which habit makes them hard.
@@ -456,6 +474,23 @@ export function PracticeView() {
                 <strong className={styles.whyTitle}>Your missed words</strong>
                 <span>
                   The {custom.length} words you got wrong on the first try, each several times.
+                </span>
+              </>
+            ) : plan && "retrain" in plan && plan.retrain ? (
+              <>
+                <strong className={styles.whyTitle}>
+                  Retrain:{" "}
+                  {plan.retrain.slice(0, 5).map((move) => (
+                    <span key={move.key} className={styles.chip}>
+                      {move.key}
+                    </span>
+                  ))}
+                </strong>
+                <span>
+                  Your timing says these keys are typed by the wrong finger
+                  {plan.retrain[0] &&
+                    `: ${plan.retrain[0].key} acts like your ${FINGER_ORDER[plan.retrain[0].to]}'s key, not your ${FINGER_ORDER[plan.retrain[0].from]}'s`}
+                  . Turn on the guide and go slowly; the right finger matters more than speed here.
                 </span>
               </>
             ) : plan?.focus ? (

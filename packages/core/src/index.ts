@@ -43,6 +43,12 @@ export {
   xpFor,
 } from "./course.js";
 export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
+export {
+  type FingerMap,
+  fingerDrillWords,
+  fingerMap,
+  MIN_PAIRS_FOR_FINGERS,
+} from "./fingers.js";
 export { type BrowserEdit, type Edit, interpretEdit } from "./input.js";
 export {
   baseKey,

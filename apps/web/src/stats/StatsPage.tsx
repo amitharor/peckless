@@ -5,11 +5,13 @@ import {
   ERROR_HELP,
   type ErrorKind,
   estimate,
+  FINGER_ORDER,
   factors,
   type Group,
   handsBreakdown,
   learningCurve,
   linearFit,
+  MIN_PAIRS_FOR_FINGERS,
   MODEL_READY,
   median,
   medianInterval,
@@ -26,6 +28,7 @@ import { fetchRuns, getState, type Run, runsThisVisit, settings } from "../accou
 import menu from "../menu/Menu.module.css";
 import { Page, Section } from "../page/Page.js";
 import { GAP_BIN_MS, GAP_BINS } from "../practice/clock.js";
+import { fingersOf } from "../practice/fingers.js";
 import { loadModel } from "../practice/model.js";
 import { loadProfile } from "../practice/profile.js";
 import { targetWpm } from "../practice/target.js";
@@ -41,7 +44,7 @@ import {
   Scatter,
   Spark,
 } from "./charts.js";
-import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
+import { FingerKeyboard, KeySpeeds, keySpeeds } from "./KeySpeeds.js";
 import styles from "./Stats.module.css";
 
 /**
@@ -76,6 +79,7 @@ interface Typed {
 
 const SECTIONS = [
   { id: "overview", title: "Overview" },
+  { id: "hands", title: "Your hands" },
   { id: "progress", title: "Progress" },
   { id: "tradeoff", title: "Speed and accuracy" },
   { id: "rhythm", title: "Rhythm" },
@@ -386,6 +390,112 @@ function Overview({
         <Calendar minutesByDay={byDay} now={now} weeks={26} />
       </figure>
     </section>
+  );
+}
+
+const FINGER_NAMES = FINGER_ORDER.map((name) => name.replace(" finger", ""));
+
+function Hands({ profile, typed }: { profile: SkillProfile; typed: Typed[] }) {
+  const read = fingersOf(profile);
+  const pairs = Object.keys(profile.pairs).length;
+  const mirror = typed.reduce((sum, item) => sum + (item.s.errorKinds?.hand ?? 0), 0);
+  const slips = typed.reduce(
+    (sum, item) => sum + Object.values(item.s.errorKinds ?? {}).reduce((a, b) => a + (b ?? 0), 0),
+    0,
+  );
+  const pinkyText = (side: "left" | "right") => {
+    const used = read?.pinkies[side];
+    return used === null || used === undefined ? "n/a" : used ? "used" : "not used";
+  };
+  const byFinger = new Map<number, string[]>();
+  for (const move of read?.moved ?? []) {
+    byFinger.set(move.to, [...(byFinger.get(move.to) ?? []), move.key]);
+  }
+  const takeovers = [...byFinger].map(
+    ([finger, keys]) => `your ${FINGER_NAMES[finger]} also types ${keys.join(", ")}`,
+  );
+
+  let statement: ReactNode;
+  if (!read) {
+    statement = (
+      <Needs>
+        This reads which fingers you really use from how long each pair of letters takes. It needs
+        about {MIN_PAIRS_FOR_FINGERS} pairs typed five times each; you have{" "}
+        {Math.min(pairs, MIN_PAIRS_FOR_FINGERS)} or fewer.
+      </Needs>
+    );
+  } else if (read.verdict === "touch") {
+    statement = (
+      <p className={page.statement}>
+        You type like a <b>touch typist</b>: all <b>{read.fingersUsed}</b> fingers, each on its own
+        keys.
+      </p>
+    );
+  } else {
+    statement = (
+      <p className={page.statement}>
+        Your timing says you type with about <b>{read.fingersUsed} fingers</b>
+        {read.pinkies.left === false || read.pinkies.right === false ? (
+          <>
+            , and your <b>pinkies sit out</b>
+          </>
+        ) : null}
+        .
+      </p>
+    );
+  }
+  return (
+    <Section
+      index={at("hands")}
+      id="hands"
+      title="Your hands"
+      wide
+      lead={
+        <>
+          {statement}
+          {read && (
+            <p className={page.lead}>
+              {read.verdict === "touch"
+                ? `When one finger has to type two keys in a row, you're ${read.sameFingerCost.toFixed(1)} times slower, exactly the pattern of fingers that each own their keys.`
+                : `${cap(takeovers.slice(0, 3).join("; "))}. Every other Drill now retrains those keys, so watch this map fill back in.`}{" "}
+              Nothing watches your hands: a finger can't press two keys at once, so the pairs that
+              are slow give away which keys share a finger.
+              {slips >= 30 &&
+                ` ${percent(mirror / slips)} of your slips hit the same key on the other hand, a slip touch typists make.`}
+            </p>
+          )}
+        </>
+      }
+      preview={
+        read ? (
+          <div className={styles.stack}>
+            <div className={styles.surface}>
+              <FingerKeyboard read={read} />
+              <ul className={styles.fingerLegend}>
+                {(["index", "middle", "ring", "pinky"] as const).map((kind) => (
+                  <li key={kind}>
+                    <i className={styles.fingerSwatch} data-finger={kind} /> {kind}
+                  </li>
+                ))}
+                <li>
+                  <i className={styles.fingerSwatch} data-finger="moved" /> typed by another finger
+                </li>
+              </ul>
+            </div>
+            <Strip
+              cells={[
+                { label: "fingers", value: read.fingersUsed, note: "of 8, from timing" },
+                { label: "left pinky", value: pinkyText("left"), note: "a, q, z" },
+                { label: "right pinky", value: pinkyText("right"), note: "p, ;, /" },
+                { label: "letter pairs", value: read.pairs, note: "timed 5 times or more" },
+              ]}
+            />
+          </div>
+        ) : (
+          <Empty>Your keyboard, by the finger that types each key, appears here.</Empty>
+        )
+      }
+    />
   );
 }
 
@@ -1426,6 +1536,7 @@ export function StatsPage() {
   return (
     <Page title="Stats" subtitle={subtitle} sections={SECTIONS}>
       <Overview typed={typed} flow={flow} profile={profile} now={now} />
+      <Hands profile={profile} typed={typed} />
       <Progress typed={typed} flow={flow} target={target} />
       <Tradeoff flow={flow} />
       <Rhythm typed={typed} />

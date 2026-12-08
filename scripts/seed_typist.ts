@@ -5,8 +5,9 @@
  *   DATABASE_URL=... pnpm exec tsx scripts/seed_typist.ts <email>
  *
  * Nothing here is a mockup of the numbers. The typist is a set of rules
- * (speed that grows with practice, slips on same finger pairs, a slow
- * pinky, slower mornings, a warm up), every run is a list of keystroke
+ * (speed that grows with practice, ring fingers covering for pinkies that
+ * aren't used yet, slips when one finger types twice, slower mornings, a
+ * warm up), every run is a list of keystroke
  * events, and each one goes through the same scoring, skill, model and
  * summary code as a run typed in the app. Only the hands are simulated.
  * Never run it against production.
@@ -35,6 +36,7 @@ import {
   trainModel,
   WORDS,
 } from "../packages/core/src/index.js";
+import { fingerFor, keyPosition } from "../packages/core/src/layout.js";
 
 const email = process.argv[2];
 const url = process.env.DATABASE_URL;
@@ -42,6 +44,25 @@ if (!email || !url) throw new Error("usage: DATABASE_URL=... tsx scripts/seed_ty
 if (/neon\.tech/.test(url)) throw new Error("refusing to seed a hosted database");
 
 const random = createRandom(2026);
+
+/**
+ * This typist hasn't learned to use the pinkies yet: the ring fingers
+ * cover their keys, as many self taught typists do. The Stats page should
+ * find that from timing alone.
+ */
+function actualFinger(char: string): string {
+  const finger = fingerFor(char) ?? "";
+  return finger.replace("pinky", "ring finger");
+}
+
+/** A finger typing two different keys in a row has to travel. */
+function sameFingerTravel(prev: string | undefined, char: string): number | null {
+  if (prev === undefined || prev === char || prev === " " || char === " ") return null;
+  if (actualFinger(prev) !== actualFinger(char)) return null;
+  const p = keyPosition(prev);
+  const q = keyPosition(char);
+  return p && q ? Math.hypot(p.column - q.column, p.row - q.row) : 1;
+}
 const feature = (id: string) => FEATURES.findIndex((item) => item.id === id);
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
@@ -71,13 +92,14 @@ function typeRun(
     const progress = at / (context.durationMs ?? 30_000);
     const x = describeKey(prev, char, { progress, afterSlip });
     const has = (id: string) => (x[feature(id)] ?? 0) > 0;
+    const travel = sameFingerTravel(prev, char);
     let gap =
       (prev === undefined ? 0 : 1) *
       baseMs *
       context.slowness *
-      (has("sameFinger") ? 1.25 : 1) *
+      (travel === null ? 1 : 1.3 + 0.15 * travel) *
       (has("rowJump2") ? 1.3 : 1) *
-      (has("pinky") ? 1.2 : 1) *
+      (/[qazp;/]/.test(char) ? 1.12 : 1) *
       (has("wordStart") ? 1.1 : 1) *
       (has("late") ? 1.04 : 1) *
       Math.exp(0.28 * normal());
@@ -85,8 +107,7 @@ function typeRun(
     if (random() < 0.025) gap += 300 + random() * 500;
     at += gap;
     if (at > limit) break;
-    const slipChance =
-      0.022 * (has("sameFinger") ? 3 : 1) * (has("pinky") ? 1.6 : 1) * (has("late") ? 1.2 : 1);
+    const slipChance = 0.022 * (travel === null ? 1 : 2.5) * (has("late") ? 1.2 : 1);
     afterSlip = false;
     if (char !== " " && random() < slipChance) {
       afterSlip = true;
