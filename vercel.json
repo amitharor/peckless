@@ -16,6 +16,14 @@
     {
       "source": "/connect",
       "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/account",
+      "destination": "/index.html"
     }
   ]
 }

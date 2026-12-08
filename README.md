@@ -30,6 +30,7 @@ more than the code does.
 | Automatic sync across devices with conflict safe writes                 | Implemented  |
 | Live push between open devices (Neon Realtime)                          | Implemented  |
 | Data controls: complete history, export, reset, delete account          | Implemented  |
+| Settings and Account pages: previews, synced preferences, guide on miss | Implemented  |
 | MCP connector: read only insights for AI assistants, OAuth with consent | Implemented  |
 | Reproducible ML experiment                                              | Planned (M5) |
 
@@ -43,6 +44,8 @@ more than the code does.
 
 ![History: totals and the speed of every key against the target](docs/media/history.png)
 
+![Settings: each choice beside a preview of what it changes](docs/media/settings.png)
+
 Every capture is a real render of the production build, typed by a script
 that behaves like a person. `pnpm capture` regenerates all of them, and a
 pull request that changes a captured screen runs it.
@@ -51,17 +54,15 @@ pull request that changes a captured screen runs it.
 
 In order. Each item moves to the table above when it ships.
 
-| Next                                                                  | Why                                                 |
-| --------------------------------------------------------------------- | --------------------------------------------------- |
-| Settings as a page where every choice previews its effect             | Mocked up; the current panel is cramped             |
-| Account as one card of who you are, ways in, assistants and your data | Mocked up; same reason                              |
-| History: practice calendar, speed spread, notes as one strip          | Mocked up; the current boxes break the design rules |
-| Learn: next lesson and player bar as one card                         | Mocked up                                           |
-| Phone layout pass for the header and menus                            | The header wraps into three rows at 390 px          |
-| Google sign in                                                        | Ready in code; needs Google OAuth keys in Vercel    |
-| Illustrated hands for the finger guide                                | Needs real artwork, not drawn shapes                |
-| Reproducible ML experiment on per key outcomes (M5)                   | Every saved run already records per key data        |
-| Public repository                                                     | After the items above                               |
+| Next                                                         | Why                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------- |
+| History: practice calendar, speed spread, notes as one strip | Mocked up; the current boxes break the design rules |
+| Learn: next lesson and player bar as one card                | Mocked up                                           |
+| Phone layout pass for the header and menus                   | The header wraps into three rows at 390 px          |
+| Google sign in                                               | Ready in code; needs Google OAuth keys in Vercel    |
+| Illustrated hands for the finger guide                       | Needs real artwork, not drawn shapes                |
+| Reproducible ML experiment on per key outcomes (M5)          | Every saved run already records per key data        |
+| Public repository                                            | After the items above                               |
 
 ## What makes it different
 

@@ -299,7 +299,10 @@ export class PracticeController {
     if (after.cursor !== before.cursor) {
       this.moveCaret();
       this.pointGuide();
-      if (this.options.guideOnMiss) this.showGuide(false);
+      // After a miss the guide shows the next key; a clean key hides it again.
+      if (this.options.guideOnMiss && after.cursor > before.cursor) {
+        this.showGuide(after.firstAttempts[before.cursor] !== "correct");
+      }
     } else if (after.insertCount > before.insertCount) {
       // Stop on error: mark the key that is still wanted and bring help back.
       this.spans[after.cursor]?.classList.add(this.options.classes.miss);

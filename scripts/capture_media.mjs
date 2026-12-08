@@ -98,7 +98,12 @@ await page.getByRole("dialog").waitFor();
 await shot("history");
 await page.keyboard.press("Escape");
 
-// 6. Learn: the course map.
+// 6. Settings: every choice beside a preview of what it changes.
+await page.getByRole("button", { name: "Settings" }).click();
+await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
+await shot("settings");
+
+// 7. Learn: the course map.
 await page.getByRole("button", { name: "Learn", exact: true }).click();
 await shot("learn");
 

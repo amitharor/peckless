@@ -1,125 +1,127 @@
-# Peckless design system
+# Design
 
-The rules every screen follows, so the app reads as one thing made on
-purpose. A new screen starts from a template below; a change that breaks a
-rule changes this file first, in the same pull request.
+How Peckless looks and why. Read this before you touch a screen. If a change
+needs to break one of these rules, change the rule here in the same pull
+request, so this file and the app never disagree.
 
-## The idea: ink and yolk
+## The look
 
-Warm paper, deep ink and one loud yolk accent. The page is quiet so the
-text being typed is the loudest thing on it. Yolk marks exactly one thing at
-a time: where you are, what to do next, or the choice that is on.
+Warm paper, dark ink, and one yellow we call yolk. While you type, the page
+goes quiet and the text is the loudest thing on screen. Yolk only ever marks
+one thing at a time: where you are, the choice that's on, or the button you
+probably want next.
 
-## What makes it Peckless, not another typing site
+## What we do that other typing sites don't
 
-These are product rules as much as visual ones. Each screen should show at
-least one.
+Keep these in mind on every screen. They're the reason the app exists.
 
-1. **Every number shows its evidence.** A weak key says how many tries and
-   slips made it weak. A forecast says "at your current rate". Nothing is a
-   score without a reason.
-2. **Every choice previews its effect.** A setting shows what changes before
-   you leave it: the theme on a sample line, the target speed against your
-   own runs, the guide on a real keyboard, the metronome you can hear.
-3. **A run is a story, not a total.** Results show the run as a line with
-   the slips on it, then the numbers, then one card of what to do next.
-4. **Calm while typing, lively between.** Flow, Code and Drill fade
-   everything but the text while you type. Learn rewards each screen.
-5. **The keyboard is the map.** Key data is drawn on the keyboard's own
-   shape, so a slow region reads as a slow hand.
+- Numbers come with their reason. A weak key tells you how many tries and
+  slips made it weak. A forecast says "at your current rate" because that's
+  all it knows.
+- Settings show you their effect before you leave them. You see the theme
+  on a line of typing, the target speed against your own runs, the guide on
+  a keyboard, and you can hear the metronome.
+- A run is shown as what happened, not just a total: the speed line with
+  your slips on it first, then the numbers, then what to practice.
+- Calm while typing, lively in between. Flow, Code and Drill hide almost
+  everything while a run is going. Learn celebrates each screen.
+- Per key data goes on a picture of the keyboard, so a slow corner looks
+  like a slow hand.
 
-## Tokens
+## Colors and type
 
-All colors come from `apps/web/src/styles/tokens.css`. Never write a hex in
-a component except the fixed ink on yolk (`#1b1530`), which stays dark in
-both themes.
+Colors live in `apps/web/src/styles/tokens.css`. Don't put a hex code in a
+component. The one exception is the dark ink used on top of yolk
+(`#1b1530`), because it has to stay dark in both themes.
 
-| Token            | Use                                                      |
-| ---------------- | -------------------------------------------------------- |
-| `--paper`        | The page                                                 |
-| `--paper-raised` | The one surface that groups related things               |
-| `--ink`          | Text and the speed line                                  |
-| `--ink-soft`     | Labels and secondary text; at least 4.5:1 on both papers |
-| `--pending`      | Text not typed yet                                       |
-| `--yolk`         | The single accent: current, chosen, primary              |
-| `--error`        | A slip; always paired with a shape (wavy line, dot)      |
-| `--fixed`        | Corrected, saved, synced                                 |
-| `--rule`         | Hairlines between items on one surface                   |
+| Token            | What it's for                                    |
+| ---------------- | ------------------------------------------------ |
+| `--paper`        | The page                                         |
+| `--paper-raised` | The one surface that holds related things        |
+| `--ink`          | Text, and the speed line                         |
+| `--ink-soft`     | Labels and secondary text (4.5:1 or better)      |
+| `--pending`      | Text you haven't typed yet                       |
+| `--yolk`         | The accent: current, chosen, primary             |
+| `--error`        | A slip, always with a shape too (wavy line, dot) |
+| `--fixed`        | Corrected, saved, synced                         |
+| `--rule`         | Thin lines between things on one surface         |
 
-Type: Bricolage Grotesque for the interface, Atkinson Hyperlegible Mono for
-anything typed and for key names. Nothing is set below 15 px; body text is
-18 px.
+We use two fonts. Bricolage Grotesque for the interface, and Atkinson
+Hyperlegible Mono for anything you type and for key names. Nothing goes
+below 15 px. Body text is 18 px.
 
-| Role          | Size                       | Weight              |
-| ------------- | -------------------------- | ------------------- |
-| Hero number   | `clamp(5.5rem, …, 9.5rem)` | 800, tight tracking |
-| Page title    | 64 px                      | 800, tight tracking |
-| Section title | 32 px                      | 800                 |
-| Row title     | 22 to 24 px                | 800                 |
-| Body          | 18 px                      | 400                 |
-| Label         | 15 to 16 px                | 400 to 700          |
+| Used for      | Size                       | Weight             |
+| ------------- | -------------------------- | ------------------ |
+| Big result    | `clamp(5.5rem, …, 9.5rem)` | 800, tight spacing |
+| Page title    | 64 px                      | 800, tight spacing |
+| Section title | 32 px                      | 800                |
+| Row title     | 20 to 24 px                | 800                |
+| Body          | 18 px                      | 400                |
+| Label         | 15 to 16 px                | 400 to 700         |
 
-Spacing comes in 8 px steps. Sections are 44 px apart, separated by a
-hairline. Content is at most 1180 px wide with 48 px gutters on desktop.
+Spacing goes up in steps of 8 px. Sections sit about 44 px apart with a thin
+line between them. Content tops out at 1180 px wide.
 
-## Rules that are easy to break
+## Things that keep going wrong
 
-- **No isolated boxes.** Related numbers sit on one surface, divided by
-  hairlines (a strip). Never a grid of separate bordered cards.
-- **No wrapping labels.** Labels, button text and short values use
-  `white-space: nowrap`. If it does not fit, the layout changes, not the
-  line count.
-- **Digits line up.** Anything with numbers uses `font-variant-numeric:
-  tabular-nums`.
-- **One primary action per surface.** Yolk fill for it; everything else is
-  a quiet outline or a text link.
-- **Nothing cramped.** Controls are at least 48 px tall, rows at least 72 px.
-  When a panel feels tight, it becomes a page.
-- **No AI tropes:** no gradient washes, no left border callouts, no emoji,
-  no glows, no glassmorphism.
-- **Errors never rely on color alone:** a wavy underline or a dot as well.
-- **Copy:** plain words, sentence case, no dashes of any kind, numbers as
-  digits. Say what happened and what to do next.
+We've made each of these mistakes at least once.
 
-## Patterns
+- Separate boxes for every number. Put related numbers on one surface with
+  thin lines between them.
+- Labels that wrap onto two lines. Use `white-space: nowrap` and change the
+  layout if it doesn't fit.
+- Numbers that don't line up. Use `font-variant-numeric: tabular-nums`.
+- Two yellow buttons fighting. Each surface gets one primary button; the
+  rest are outlined or plain links.
+- Cramped panels. Controls are at least 48 px tall and rows at least 72 px.
+  If a panel feels tight, make it a page. That's why Settings and Account
+  are pages now.
+- Decoration that looks generated: gradient backgrounds, a colored bar down
+  the left edge of a box, emoji, glows, frosted glass. None of it.
+- Showing an error by color alone. Add a wavy line or a dot.
+- Copy. Plain words, sentence case, digits for numbers, no dashes. Say what
+  happened and what to do about it.
 
-Each pattern exists once in code. Reuse it; do not restyle it locally.
+## Pieces to reuse
 
-| Pattern      | What it is                                               | Lives in                    |
-| ------------ | -------------------------------------------------------- | --------------------------- |
-| Strip        | Up to five numbers on one surface, split by hairlines    | `Results.module.css .strip` |
-| Card of rows | One surface, one row per choice, the action on the right | `Results.module.css .card`  |
-| Speed line   | A run as a line, slips as dots, average dashed           | `SpeedLine.tsx`             |
-| Key map      | Per key data drawn on the keyboard's shape               | `KeySpeeds.tsx`             |
-| Segmented    | Two to four exclusive choices in one pill                | `Menu.module.css .choice`   |
-| Buttons      | `primary` (yolk), `quiet` (outline), text link           | `Results.module.css`        |
-| Chip         | A key or pair name in mono on yolk                       | `.chip`                     |
+Each of these exists once in the code. Use it instead of restyling a copy.
 
-## Templates
+| Piece          | What it is                                           | Where                                       |
+| -------------- | ---------------------------------------------------- | ------------------------------------------- |
+| Strip          | Up to five numbers on one surface, split by lines    | `practice/Results.module.css` `.strip`      |
+| Card with rows | One surface, one row per choice, action on the right | `practice/Results.module.css` `.card`       |
+| Speed line     | A run as a line, slips as dots, average dashed       | `practice/SpeedLine.tsx`                    |
+| Key map        | Data drawn on the keyboard's shape                   | `menu/KeySpeeds.tsx`                        |
+| Pill choices   | Two to four options in one pill                      | `settings/Settings.module.css` `.segmented` |
+| Tiles          | Things you own, with an add tile last                | `account/AccountPage.module.css` `.tile`    |
+| Buttons        | Yolk primary, outlined quiet, plain link             | `practice/Results.module.css`               |
+| Chip           | A key or pair in mono on yolk                        | `.chip`                                     |
 
-**A results or summary screen:** hero number with its unit and one tag;
-the evidence (line or chart); one strip of supporting numbers; one sentence
-of advice; one card of next steps; a footer with save state and the way to
-go again.
+## Starting a new screen
 
-**A settings page:** title and one line of what the page is for; a
-numbered index on the left; each section is a numbered title, one sentence,
-its control, and a preview of the effect on the right.
+**A result or summary:** the big number with its unit and at most one tag,
+then the evidence (a line or chart), one strip of the other numbers, one
+sentence of advice, one card of next steps, and a footer with whether it's
+saved and how to go again.
 
-**A list of things the typist owns** (devices, assistants): tiles on the
-raised surface, each with an icon, a title, one line of detail and one text
-link; the add action is the last tile, dashed.
+**A settings style page:** a title and one line saying what it's for, a
+numbered list of sections on the left, and for each section a short title,
+one sentence, the control, and on the right a preview of what it changes.
 
-**A destructive action:** in its own tinted zone at the end of the page,
-with the consequence written out beside the button.
+**A list of things you own** (devices, assistants): tiles, each with an
+icon, a name, one line of detail and one link. Adding a new one is the last
+tile, drawn dashed.
 
-## Before merging a change to the interface
+**Anything destructive:** at the bottom of the page in its own tinted area,
+with what will happen written right next to the button.
 
-- [ ] Follows the rules above, or this file changes in the same PR.
-- [ ] Checked in light and dark, at 1440 px and 390 px, with no overflow.
-- [ ] Text contrast at least 4.5:1.
-- [ ] README screenshots regenerated with `pnpm capture` if any captured
-      screen changed.
+## Before you merge
 
-The canvas of mockups, including options not built, is in the project's
-Claude Design file.
+- [ ] It follows this file, or this file changes in the same pull request.
+- [ ] You looked at it in light and dark, at 1440 px and at 390 px, and
+      nothing spills sideways.
+- [ ] Text contrast is 4.5:1 or better.
+- [ ] If a screen in the README changed, you ran `pnpm capture`.
+
+Mockups, including the ones we didn't build, are on the Peckless Mockups
+design canvas.

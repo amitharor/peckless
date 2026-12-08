@@ -1,0 +1,588 @@
+/*
+ * Settings: a page, not a panel. A numbered index on the left; each
+ * section a choice on the left and a preview of its effect on the right.
+ */
+.page {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.8rem, 2rem + 2.5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.subtitle {
+  margin: 0.6rem 0 0;
+  color: var(--ink-soft);
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.4rem);
+}
+
+.body {
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(2rem, 4vw, 3.5rem);
+}
+
+/* The numbered index stays in view while the sections scroll. */
+.index {
+  position: sticky;
+  top: var(--space-3);
+  display: grid;
+  gap: 0.25rem;
+  flex: 0 0 13rem;
+}
+
+.indexItem,
+.indexOn {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.25rem;
+  padding: 0 1.1rem;
+  border-radius: 1rem;
+  color: var(--ink-soft);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.indexOn {
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.indexNumber,
+.number {
+  color: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 0.95rem;
+}
+
+.indexOn .indexNumber {
+  color: var(--yolk-deep);
+}
+
+.indexItem:focus-visible,
+.indexOn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.sections {
+  flex: 1;
+  min-width: 0;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 4vw, 3rem);
+  padding: 2.75rem 0;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: var(--space-3);
+}
+
+.sectionText {
+  display: grid;
+  gap: 1.1rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.number {
+  color: var(--yolk-deep);
+}
+
+.sectionTitle {
+  margin: -0.6rem 0 0;
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--ink-soft);
+  max-width: 32em;
+}
+
+.statement {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.statement b {
+  color: var(--yolk-deep);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A pill of exclusive choices. */
+.segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 0.3rem;
+  border-radius: 99rem;
+  background: var(--paper-raised);
+}
+
+.segment,
+.segmentOn {
+  min-height: 3rem;
+  padding: 0 1.3rem;
+  border: 0;
+  border-radius: 99rem;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segmentOn {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+/* Previews share one surface. */
+.preview {
+  min-width: 0;
+}
+
+.sample,
+.pace,
+.board,
+.metronome {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  background: var(--paper-raised);
+}
+
+.previewLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.previewLabel b {
+  color: var(--ink);
+}
+
+/* Look: each theme drawn as a tiny page. */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  width: 100%;
+}
+
+.theme,
+.themeOn {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.8rem;
+  border: 3px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.themeOn {
+  border-color: var(--yolk);
+}
+
+.swatch {
+  display: grid;
+  align-content: center;
+  gap: 0.45rem;
+  height: 5.5rem;
+  padding: 0 0.9rem;
+  border-radius: 0.8rem;
+}
+
+.swatch i {
+  display: block;
+  height: 0.5rem;
+  border-radius: 99rem;
+}
+
+.swatch i:nth-child(1) {
+  width: 70%;
+}
+
+.swatch i:nth-child(2) {
+  width: 92%;
+  opacity: 0.55;
+}
+
+.swatch i:nth-child(3) {
+  width: 55%;
+  opacity: 0.55;
+}
+
+.swatch[data-swatch="light"] {
+  background: #fbf3e4;
+}
+
+.swatch[data-swatch="light"] i {
+  background: #1b1530;
+}
+
+.swatch[data-swatch="dark"] {
+  background: #38373f;
+}
+
+.swatch[data-swatch="dark"] i {
+  background: #d2cdc0;
+}
+
+.swatch[data-swatch="system"] {
+  background: linear-gradient(90deg, #fbf3e4 50%, #38373f 50%);
+}
+
+.swatch[data-swatch="system"] i {
+  background: #a2978c;
+}
+
+.themeName {
+  padding: 0 0.3rem;
+}
+
+.sampleLine {
+  margin: 0;
+  /* Room below for the wavy slip line, which overflow would clip. */
+  padding-bottom: 0.35em;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-type);
+  font-size: clamp(1.5rem, 1.1rem + 1vw, 1.9rem);
+  line-height: 1.6;
+}
+
+.sampleSlip {
+  text-decoration: underline wavy var(--error);
+  text-underline-offset: 0.4em;
+}
+
+.sampleCaret {
+  display: inline-block;
+  width: 3px;
+  height: 1.1em;
+  margin: 0 1px;
+  border-radius: 2px;
+  background: var(--yolk);
+  vertical-align: -0.15em;
+}
+
+.samplePending {
+  color: var(--pending);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.legendSlip {
+  color: var(--error);
+}
+
+.legendCaret {
+  color: var(--yolk-deep);
+}
+
+/* Pace: your runs as bars, the target as a marker you drag. */
+.keySwatch {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 0.2em;
+  background: var(--yolk);
+}
+
+.bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 9rem;
+  margin-top: 1.6rem;
+}
+
+.bar,
+.barOn {
+  flex: 1;
+  border-radius: 0.3rem 0.3rem 0.1rem 0.1rem;
+  background: var(--rule);
+}
+
+.barOn {
+  background: var(--yolk);
+}
+
+.barEmpty {
+  flex: 1;
+  background: var(--rule);
+  opacity: 0.5;
+}
+
+.usual {
+  position: absolute;
+  top: -1.6rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink-soft);
+}
+
+.usual span {
+  position: absolute;
+  top: 0;
+  left: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.slider {
+  position: relative;
+  display: block;
+  height: 2.75rem;
+}
+
+.slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  inset: 1.2rem 0 auto;
+  height: 0.35rem;
+  border-radius: 99rem;
+  background: linear-gradient(90deg, var(--ink-soft) var(--at), var(--rule) var(--at));
+}
+
+.thumbLabel {
+  position: absolute;
+  top: 0;
+  left: var(--at);
+  display: grid;
+  place-items: center;
+  min-width: 4.5rem;
+  height: 2.75rem;
+  padding: 0 0.8rem;
+  border-radius: 99rem;
+  background: var(--yolk);
+  color: #1b1530;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.slider:has(input:focus-visible) .thumbLabel {
+  box-shadow: var(--focus-ring);
+}
+
+.scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+/* Guide: a real keyboard, home row by finger, the next key lit. */
+.keys {
+  display: grid;
+  gap: 0.35rem;
+  transition: opacity 200ms ease;
+}
+
+.board[data-guide="never"] .keys {
+  opacity: 0.25;
+}
+
+.board[data-guide="miss"] .keys {
+  opacity: 0.6;
+}
+
+.keyRow {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding-left: calc(var(--row) * 1.1rem);
+}
+
+.key,
+.keyHome,
+.keyNext {
+  display: grid;
+  place-items: center;
+  height: 2.5rem;
+  border-radius: 0.55rem;
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.keyHome {
+  box-shadow: inset 0 -3px 0 var(--rule);
+  color: var(--ink);
+}
+
+.keyNext {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.space {
+  justify-self: center;
+  width: 45%;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+  background: var(--paper);
+}
+
+/* Rhythm: dots that light in time with the tick. */
+.beats,
+.beatsOn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 2.4rem;
+}
+
+.beats span,
+.beatsOn span {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: var(--rule);
+}
+
+.beatsOn span {
+  animation: beat calc(var(--beat) * 8) steps(1, end) infinite;
+  animation-delay: calc(var(--beat) * var(--i));
+}
+
+@keyframes beat {
+  0% {
+    background: var(--yolk);
+    scale: 1.45;
+  }
+  12.5% {
+    background: var(--rule);
+    scale: 1;
+  }
+}
+
+.hear {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.play {
+  flex: none;
+  min-width: 8rem;
+  min-height: 3.25rem;
+  padding: 0 1.4rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--ink);
+  color: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.segment:focus-visible,
+.segmentOn:focus-visible,
+.theme:focus-visible,
+.themeOn:focus-visible,
+.play:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 60rem) {
+  .index {
+    display: none;
+  }
+
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 30rem) {
+  .themes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .swatch {
+    height: 4rem;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .segment,
+  .segmentOn {
+    padding: 0 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beatsOn span {
+    animation: none;
+  }
+}

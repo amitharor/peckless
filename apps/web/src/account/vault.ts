@@ -186,6 +186,10 @@ export interface Settings {
   readonly theme: "system" | "light" | "dark";
   /** The speed every key is trained toward, or null to follow the typist. */
   readonly targetWpm: number | null;
+  /** When the finger guide shows in Flow, Code and Drill; null when never chosen. */
+  readonly guide: "always" | "miss" | "never" | null;
+  /** The lesson metronome; null when never chosen. */
+  readonly beat: boolean | null;
 }
 
 export function settings(): Settings {
@@ -193,7 +197,12 @@ export function settings(): Settings {
   const theme = stored?.theme === "light" || stored?.theme === "dark" ? stored.theme : "system";
   const targetWpm =
     typeof stored?.targetWpm === "number" && stored.targetWpm > 0 ? stored.targetWpm : null;
-  return { keepAll: stored?.keepAll !== false, theme, targetWpm };
+  const guide =
+    stored?.guide === "always" || stored?.guide === "miss" || stored?.guide === "never"
+      ? stored.guide
+      : null;
+  const beat = typeof stored?.beat === "boolean" ? stored.beat : null;
+  return { keepAll: stored?.keepAll !== false, theme, targetWpm, guide, beat };
 }
 
 /** Whether the account has stored a theme choice at all. */
