@@ -3,7 +3,9 @@ import {
   calibrationError,
   emptyModel,
   estimate,
+  FINGER_ORDER,
   factors,
+  fingerMap,
   forecast,
   KEYBOARD_ROWS,
   learningCurve,
@@ -264,5 +266,21 @@ export async function habits(userId: string) {
       medianPaceChangeFromMiddleToEnd: round(pace.change * 100, 1),
     },
     slipsByKind: slips,
+    fingers: (() => {
+      const read = docs.skills ? fingerMap(docs.skills, Date.now()) : null;
+      if (!read) return null;
+      return {
+        note: "Read from timing alone: a finger can't press two keys at once, so slow pairs show which keys share a finger.",
+        verdict: read.verdict,
+        fingersUsed: read.fingersUsed,
+        leftPinkyUsed: read.pinkies.left,
+        rightPinkyUsed: read.pinkies.right,
+        keysOnAnotherFinger: read.moved.map((move) => ({
+          key: move.key,
+          shouldBe: FINGER_ORDER[move.from],
+          seemsToBe: FINGER_ORDER[move.to],
+        })),
+      };
+    })(),
   };
 }

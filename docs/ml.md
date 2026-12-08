@@ -23,6 +23,50 @@ each of them, and the two pictures look nothing alike:
 Maya and Theo are made up, but every row is something Peckless does today.
 Same score, different problems, different practice. That's the whole idea.
 
+## Are you really touch typing?
+
+Plenty of people who think they touch type don't. They use three or four
+fingers per hand, and their pinkies never touch a key. No typing site can
+tell, because none of them can see your hands. Peckless can't either, but
+it doesn't need to.
+
+**A finger can't press two keys at once.** When one finger types both keys
+of a pair, it has to travel, so the pair is slow, and slower the further it
+goes. When two fingers share the work, the second one gets ready during the
+first. So the pairs that are slow, for their distance, give away which keys
+share a finger.
+
+From that, Peckless rebuilds your keyboard as you really use it:
+
+```mermaid
+flowchart LR
+  P[Time of every letter pair] --> S[Start from the<br/>touch typing map]
+  S --> M[Move one key, or merge<br/>two fingers, when the<br/>timing fits better]
+  M --> B{Does the move repeat<br/>in 10 resamples<br/>of your data?}
+  B -- yes --> K[Keep it]
+  B -- no --> D[Drop it as noise]
+```
+
+- **The search.** A small model of pair time (same finger, how far it
+  travels, same hand, distance) is fitted under the touch typing finger
+  map. Then keys move one at a time, and whole fingers merge, whenever that
+  explains your timings better: iterated conditional modes, a hard form of
+  expectation maximisation. Every key moved away from the touch typing map
+  pays a penalty, so a key only moves when the evidence is strong.
+- **Stability.** The search runs again on 10 bootstrap resamples of your
+  pairs. A key only counts as moved if it lands with the same partner keys
+  in most of them. Moves that come from noise don't repeat.
+- **Names.** Timing says which keys share a finger, not which finger it is.
+  Each group is named after the strongest finger among its keys, because
+  nobody reaches for a pinky to cover an index finger's keys.
+
+On a simulated typist whose ring fingers cover for unused pinkies, it finds
+exactly `a`, `q`, `z` and `p` on the ring fingers and nothing else, and on a
+real touch typist it moves nothing. The result drives three things: the
+**Your hands** section of Stats draws your keyboard by finger, every other
+**Drill** retrains the keys on the wrong finger, and your **AI assistant**
+can read it too. As you learn, you watch the map fill back in.
+
 ## Why counting isn't enough
 
 Most trainers keep a tally per key. Say your `e` is slow. A tally will drill
@@ -57,9 +101,8 @@ takes**.
 
 What comes out is a sentence you can act on:
 
-> A slip is **1.6 times** as likely when one finger types two keys in a row
-> (ed, un). Keys take **1.29 times** as long on jumps between the top and
-> bottom rows.
+> When one finger types two keys in a row (ed, un), a slip is **1.3 times**
+> as likely and keys take **1.51 times** as long.
 
 ## Why this kind of machine learning
 
@@ -73,7 +116,7 @@ that has to explain itself.
 | Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                  |
 | A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                         |
 | One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again.                                                                                                                 |
-| **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 16 weights is one habit's effect, read straight off as "1.6 times as likely". Trains in milliseconds, in your browser. |
+| **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 16 weights is one habit's effect, read straight off as "1.3 times as likely". Trains in milliseconds, in your browser. |
 
 Some smaller choices matter just as much:
 
@@ -146,6 +189,7 @@ and each says how sure it is.
 | Speed and accuracy per key                        |         ✓         |    ✓     |
 | Lessons built around weak keys                    |     ✓ (Keybr)     |    ✓     |
 | Causes separated, each with the others held equal |                   |    ✓     |
+| Spots that you're not really touch typing         |                   |    ✓     |
 | A model of you, tested on keys it hasn't seen     |                   |    ✓     |
 | Margins of error, and silence when it's noise     |                   |    ✓     |
 | A forecast to your target from a fitted curve     |                   |    ✓     |
@@ -180,5 +224,5 @@ that were planted.
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
 
-Code: `packages/core/src/model.ts`, `analysis.ts` and `stats.ts`. How each
+Code: `packages/core/src/model.ts`, `fingers.ts`, `analysis.ts` and `stats.ts`. How each
 run is measured: [data_and_metrics.md](data_and_metrics.md).

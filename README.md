@@ -25,8 +25,12 @@ A touch typing trainer that works out _why_ you slip, drills exactly that, and t
 ## Why Peckless
 
 Typing trainers count which keys you get wrong. That's a list, not an
-explanation. Peckless is built around four ideas:
+explanation. Peckless is built around five ideas:
 
+- **It knows if you're really touch typing.** From timing alone, it works
+  out which keys share a finger, spots pinkies that never get used, and
+  retrains the keys on the wrong finger.
+  [How](docs/ml.md#are-you-really-touch-typing)
 - **Explain, don't just measure.** A small model of your typing, trained
   in your browser, separates the causes behind slow keys: one finger
   twice in a row, row jumps, the pinky, fading late in a run.
@@ -69,13 +73,13 @@ explanation. Peckless is built around four ideas:
 <summary><b>More screens</b></summary>
 <br/>
 
-| Stats                                                                                                               | What slows you down                                                                               |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)               | ![Each habit's effect on slips and time, and the model's calibration](docs/media/stats-model.png) |
-| **Letter pairs**                                                                                                    | **Rhythm**                                                                                        |
-| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                             | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)           |
-| **Result**                                                                                                          | **Settings**                                                                                      |
-| ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                      |
+| Your hands                                                                                                                                     | Stats                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| ![The keyboard by the finger that really types each key, read from timing: the pinky keys are on the ring fingers](docs/media/stats-hands.png) | ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)               |
+| **What slows you down**                                                                                                                        | **Letter pairs**                                                                                                    |
+| ![Each habit's effect on slips and time, and the model's calibration](docs/media/stats-model.png)                                              | ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                             |
+| **Rhythm**                                                                                                                                     | **Result**                                                                                                          |
+| ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)                                                        | ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) |
 
 </details>
 
@@ -89,8 +93,8 @@ After every run, two small models learn how much each habit changes your
 chance of a slip and the time a key takes, **with every other habit held
 equal**. That's what a per key count can't do.
 
-> A slip is **1.6 times** as likely when one finger types two keys in a row.
-> Keys take **1.29 times** as long on jumps between the top and bottom rows.
+> When one finger types two keys in a row (ed, un), a slip is **1.3 times**
+> as likely and keys take **1.51 times** as long.
 
 - **Readable by design.** Logistic and linear regression over 16 named
   habits. Every weight becomes a sentence like the one above.
