@@ -1,11 +1,18 @@
 import {
   autoTargetWpm,
+  emptyModel,
   estimate,
+  factors,
   forecast,
   KEYBOARD_ROWS,
+  learningCurve,
+  MODEL_VERSION,
+  modelQuality,
   msFromWpm,
   rankTargets,
   type SkillProfile,
+  stamina,
+  type TypistModel,
   wpmFromMs,
 } from "../../packages/core/src/index.js";
 import { pool } from "./db.js";
@@ -23,6 +30,8 @@ interface Summary {
   positionsAttempted?: number;
   elapsedMs?: number;
   comparable?: boolean;
+  errorKinds?: Record<string, number>;
+  thirds?: [number, number, number] | null;
 }
 
 interface Run {
@@ -35,6 +44,7 @@ interface Documents {
   skills: SkillProfile | null;
   learn: { xp?: number; stars?: Record<string, number>; badges?: string[] } | null;
   settings: { targetWpm?: number | null } | null;
+  model: TypistModel | null;
 }
 
 const LETTERS = KEYBOARD_ROWS.join("").replace(/[^a-z]/g, "");
@@ -51,7 +61,7 @@ const median = (values: number[]) => {
 
 async function documents(userId: string): Promise<Documents> {
   const result = await pool.query<{ kind: string; data: unknown }>(
-    "select kind, data from user_data where user_id = $1 and kind in ('skills', 'learn', 'settings')",
+    "select kind, data from user_data where user_id = $1 and kind in ('skills', 'learn', 'settings', 'model')",
     [userId],
   );
   const byKind = new Map(result.rows.map((row) => [row.kind, row.data]));
@@ -59,6 +69,7 @@ async function documents(userId: string): Promise<Documents> {
     skills: (byKind.get("skills") as SkillProfile | undefined) ?? null,
     learn: (byKind.get("learn") as Documents["learn"] | undefined) ?? null,
     settings: (byKind.get("settings") as Documents["settings"] | undefined) ?? null,
+    model: (byKind.get("model") as TypistModel | undefined) ?? null,
   };
 }
 
@@ -181,5 +192,75 @@ export async function recentRuns(userId: string, limit: number, mode?: string) {
       seconds: run.summary.elapsedMs === undefined ? null : round(run.summary.elapsedMs / 1000),
       counts: run.summary.comparable !== false,
     })),
+  };
+}
+
+/**
+ * What the typing model has learned, and the slower reads from History:
+ * the learning curve, stamina and slips by kind. Model findings are only
+ * given once it predicts better than the typist's own averages.
+ */
+export async function habits(userId: string) {
+  const [docs, all] = await Promise.all([documents(userId), runs(userId)]);
+  const model = docs.model?.version === MODEL_VERSION ? docs.model : emptyModel();
+  const quality = modelQuality(model);
+  const target = targetFor(docs, all);
+
+  let minutes = 0;
+  const points: { minutes: number; wpm: number }[] = [];
+  for (const run of [...all].reverse()) {
+    minutes += (run.summary.elapsedMs ?? 0) / 60_000;
+    if (run.mode === "flow" && run.summary.comparable !== false && run.summary.wpm) {
+      points.push({ minutes, wpm: run.summary.wpm });
+    }
+  }
+  const curve = learningCurve(points, target);
+  const thirds = all
+    .filter((run) => run.mode === "flow" && Array.isArray(run.summary.thirds))
+    .map((run) => run.summary.thirds as [number, number, number]);
+  const pace = stamina(thirds);
+  const slips: Record<string, number> = {};
+  for (const run of all) {
+    for (const [kind, count] of Object.entries(run.summary.errorKinds ?? {})) {
+      slips[kind] = (slips[kind] ?? 0) + count;
+    }
+  }
+
+  return {
+    model: {
+      keysLearnedFrom: quality.keystrokes,
+      ready: quality.ready,
+      note: quality.ready
+        ? "Each factor is the effect of one habit with every other held equal, learned in the typist's browser and tested on keys before it learned from them."
+        : "The model has not seen enough keys, or does not yet predict better than the typist's averages, so it reports nothing.",
+      beatsAverageAtSlipsBy: quality.ready ? round(quality.slipLift * 100, 1) : null,
+      beatsAverageAtTimingBy: quality.ready ? round(quality.timeLift * 100, 1) : null,
+      factors: quality.ready
+        ? factors(model)
+            .map((factor) => ({
+              habit: factor.label,
+              slipChanceTimes: round(factor.slipOdds, 2),
+              timePerKeyTimes: round(factor.timeFactor, 2),
+              keysSeen: factor.seen,
+            }))
+            .sort(
+              (a, b) =>
+                Math.max(b.slipChanceTimes, b.timePerKeyTimes) -
+                Math.max(a.slipChanceTimes, a.timePerKeyTimes),
+            )
+        : [],
+    },
+    learningCurve: curve && {
+      flowRuns: curve.runs,
+      speedGrowsAsPracticeTimeToThePower: round(curve.exponent, 3),
+      fit: round(curve.fit, 2),
+      targetWpm: target,
+      practiceMinutesToTarget: curve.minutesTo === null ? null : round(curve.minutesTo),
+    },
+    stamina: pace && {
+      flowRuns: pace.runs,
+      medianPaceChangeFromMiddleToEnd: round(pace.change * 100, 1),
+    },
+    slipsByKind: slips,
   };
 }

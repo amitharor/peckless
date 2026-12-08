@@ -1,155 +1,171 @@
+<div align="center">
+
+<img src="docs/media/logo.svg" width="72" alt="" />
+
 # Peckless
 
-**Stop pecking, start flowing.** Peckless teaches touch typing and adapts as
-you learn: it watches where you slip, drills exactly that, and tells you why.
+**Stop pecking, start flowing.**<br/>
+A touch typing trainer that works out _why_ you slip, drills exactly that, and tells you why.
 
-The name comes from "hunt and peck" typing, the habit it helps you leave behind.
+[![Live](https://img.shields.io/badge/live-peckless.vercel.app-FFB81C?style=flat-square&labelColor=1B1530)](https://peckless.vercel.app)
+[![CI](https://github.com/amitharor/peckless/actions/workflows/ci.yml/badge.svg)](https://github.com/amitharor/peckless/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-1B1530?style=flat-square)
 
-![A 30 second test in progress, with one corrected and one uncorrected mistake](docs/media/typing.png)
+<img src="docs/media/demo-flow.gif" width="860" alt="A 30 second Flow run typed at double speed, ending on the result: the run drawn as a line with each slip marked, and what to practise next" />
 
-## Status
+<sub>A real run on the production build, typed by a script and played at 2× speed.</sub>
 
-Early development. Every capability is labeled so the README never claims
-more than the code does.
+</div>
 
-| Capability                                                              | Status       |
-| ----------------------------------------------------------------------- | ------------ |
-| 30 second Flow test with corrections, results and local history         | Implemented  |
-| Scoring contract with replayable fixtures                               | Implemented  |
-| CI: lint, types, tests, build, bundle budget, commit convention         | Implemented  |
-| Live deployment on Vercel, redeployed on every push                     | Implemented  |
-| Adaptive Drill that explains its choice, on this device                 | Implemented  |
-| Target speed per key, a forecast, and practice from missed words        | Implemented  |
-| Code: timed practice on TypeScript, Python and Rust lines               | Implemented  |
-| Browser tests in Chromium, Firefox and WebKit on every pull request     | Implemented  |
-| Learn: a course map, guided lessons, stars, badges and a hands keyboard | Implemented  |
-| Learn: named mistakes and a guide that fades                            | Implemented  |
-| Learn: capitals with Shift side detection, numbers, symbols             | Implemented  |
-| Rhythm: evenness score, hesitation feedback, optional beat              | Implemented  |
-| Accounts: GitHub signup (Google ready), passkey sign in, guest mode     | Implemented  |
-| Automatic sync across devices with conflict safe writes                 | Implemented  |
-| Live push between open devices (Neon Realtime)                          | Implemented  |
-| Data controls: complete history, export, reset, delete account          | Implemented  |
-| Settings and Account pages: previews, synced preferences, guide on miss | Implemented  |
-| MCP connector: read only insights for AI assistants, OAuth with consent | Implemented  |
-| History as a report: learning curve forecast, fingers, slips, stamina   | Implemented  |
-| A typing model trained in the browser, validated on unseen keys         | Implemented  |
-| Drills from the model when no single key stands out                     | Implemented  |
-| Phone header in two rows at 390 px                                      | Implemented  |
-| Reproducible ML experiment on everyone's runs                           | Planned (M5) |
+<br/>
 
-![Results: the run as a line with each slip marked, one strip of numbers, and one card of what to do next](docs/media/results.png)
+**Contents** · [Why](#why-peckless) · [See it](#see-it) · [The model](#a-model-of-how-you-type) · [Engineering](#engineering) · [Run it](#run-it) · [Docs](#docs)
 
-![A drill built from real mistakes, with its reason and the finger guide](docs/media/drill.png)
+## Why Peckless
 
-![Code practice on real looking TypeScript, mid run](docs/media/code.png)
+Typing trainers count which keys you get wrong. That's a list, not an
+explanation. Peckless is built around three ideas:
 
-![Learn: a course map of six units and 24 lessons](docs/media/learn.png)
+- **Explain, don't just measure.** A small model of your typing, trained
+  in your browser, separates the causes behind slow keys: one finger
+  twice in a row, row jumps, the pinky, fading late in a run.
+  [How it works](docs/ml.md)
+- **Practice picks itself.** Drill builds from your weakest keys, the
+  words you missed, or the habits the model found, and always says why it
+  chose them. [Learning rules](docs/learning.md)
+- **Progress you can trust.** Scoring is a written contract and every run
+  replays to the same result. Pasted or autocorrected runs don't count.
+  [Scoring contract](docs/data_and_metrics.md)
 
-![History: what your typing says so far, and a forecast of when you reach your target](docs/media/history.png)
+## See it
 
-![What slows you down: each habit's effect on slips and on time, from a model of your typing](docs/media/history-model.png)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/demo-drill.gif" alt="Drill explaining which keys it picked and why, with the finger guide on" /></td>
+    <td width="50%"><img src="docs/media/demo-history.gif" alt="Scrolling the History report: progress forecast, habits, fingers, slips and stamina" /></td>
+  </tr>
+  <tr>
+    <td><b>Drill</b> picks the practice and shows its reasons.</td>
+    <td><b>History</b> reads like a report. Every section opens with what to do.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/demo-code.gif" alt="Typing real looking TypeScript with symbols and indentation" /></td>
+    <td><img src="docs/media/demo-learn.gif" alt="The Learn course map, then the first lesson's first screens" /></td>
+  </tr>
+  <tr>
+    <td><b>Code</b> trains brackets, symbols and indents on real TypeScript, Python and Rust.</td>
+    <td><b>Learn</b> starts from zero: 24 lessons, a guide that fades, stars and badges.</td>
+  </tr>
+</table>
 
-![Settings: each choice beside a preview of what it changes](docs/media/settings.png)
+<details>
+<summary><b>More screens</b></summary>
+<br/>
 
-Every capture is a real render of the production build, typed by a script
-that behaves like a person. `pnpm capture` regenerates all of them, and a
-pull request that changes a captured screen runs it.
+| Result                                                                                                              | Settings                                                                                |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)            |
+| **What slows you down**                                                                                             | **History**                                                                             |
+| ![Each habit's effect on slips and on time, from a model of your typing](docs/media/history-model.png)              | ![What your typing says so far, and when you reach your target](docs/media/history.png) |
 
-## Coming next
+</details>
 
-In order. Each item moves to the table above when it ships.
+## A model of how you type
 
-| Next                                                | Why                                              |
-| --------------------------------------------------- | ------------------------------------------------ |
-| Learn: next lesson and player bar as one card       | Mocked up                                        |
-| The typing model on the MCP connector               | So an assistant can explain your habits too      |
-| Calibration chart for the model on the History page | Predicted slip chance against what happened      |
-| Google sign in                                      | Ready in code; needs Google OAuth keys in Vercel |
-| Illustrated hands for the finger guide              | Needs real artwork, not drawn shapes             |
-| Reproducible ML experiment on per key outcomes (M5) | Every saved run already records per key data     |
-| Public repository                                   | After the items above                            |
+After every run, two small models learn how much each habit changes your
+chance of a slip and the time a key takes, **with every other habit held
+equal**. That's what a per key count can't do.
 
-## What makes it different
+> A slip is **2.1 times** as likely when one finger types two keys in a row.
+> Keys take **1.19 times** as long on pinky keys.
 
-Adaptive practice is not new; Keybr already adapts to weak keys. Peckless aims
-for the combination: explained practice, trustworthy progress, insights you can
-connect to your own AI assistants, and a reproducible ML experiment.
+- **Readable by design.** Logistic and linear regression over 16 named
+  habits. Every weight becomes a sentence like the one above.
+- **Honest about itself.** Each key is predicted _before_ the model learns
+  from it, and the score is measured against your own averages. It says
+  nothing until it beats them.
+- **Private and free.** Trained online in your browser in milliseconds.
+  Only about 1 KB of weights syncs.
+- **Used everywhere.** In the History report, in Drill when no single key
+  stands out, and in your own AI assistant through the MCP connector.
 
-Other apps count which keys are slow. Peckless trains a small model of each
-typist in the browser that separates causes (same finger pairs, row jumps,
-the pinky, fatigue late in a run), checks it on keys it has not seen yet,
-and only shows what it can predict better than your averages. History reads
-like a report: a learning curve forecast, each finger against your target,
-slips sorted by what went wrong, and how your pace holds. See
-[docs/ml.md](docs/ml.md).
+The [model write up](docs/ml.md) covers every choice, the trade off behind
+it, and how it compares with other trainers.
 
-## How it works today
+## Engineering
 
 ```mermaid
 flowchart LR
-  K[Keypress] --> C[Controller]
-  C --> R[Pure reducer in packages/core]
-  R --> C
-  C --> D[One class change and a caret move]
-  R -. on finish .-> S[Summary and local history]
+  subgraph Browser
+    K[Keystroke] --> C[Controller] --> R[Pure reducer<br/>packages/core]
+    R --> P[One class change<br/>and a caret move]
+    R -. run ends .-> M[Typing model<br/>trains on device]
+  end
+  subgraph Vercel
+    A[One function: auth, sync, runs, MCP]
+  end
+  M --> V[(Vault: skills, history,<br/>learn, settings, model)]
+  V <--> A <--> DB[(Neon Postgres<br/>restricted role)]
+  A <--> AI[Your AI assistant<br/>OAuth 2.1 + MCP]
 ```
 
-- **The reducer is pure.** `packages/core` has no DOM, clock or storage access.
-  Events carry their own timestamps, so any recorded session replays to the
-  same result. That is what makes scoring testable.
-- **React stays off the hot path.** React renders the screen once. A keystroke
-  runs the reducer, changes one character's class and moves the caret. No
-  React state, storage or network is touched while you type.
-- **Scoring is a written contract.** See
-  [docs/data_and_metrics.md](docs/data_and_metrics.md).
+| Area            | What's there                                                                                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hot path**    | React renders once. A key runs a pure reducer and touches one element. Handler p95 **0.3 ms**, 1.8 ms with the CPU slowed 4×. [Measured](docs/performance.md)               |
+| **Correctness** | Events carry timestamps, so any session replays exactly. Input from paste, IME composition and autocorrect is detected and kept out of scores.                              |
+| **ML**          | Online logistic and linear regression with L2, progressive validation, a learning curve fitted to practice time. Tests plant habits and check that the model recovers them. |
+| **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                      |
+| **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                             |
+| **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                            |
+| **Quality**     | 123 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                  |
+| **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                        |
 
-## Measured so far
+**Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
+Better Auth · Model Context Protocol · Postgres (Neon) · Vercel · pnpm workspaces
 
-| Metric                 | Budget                 | Measured                                                                                | How                                                     |
-| ---------------------- | ---------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| First route JavaScript | 200 KB gzip            | 99 KB                                                                                   | `node scripts/bundle_budget.mjs` in CI                  |
-| Input latency          | p95 handler under 4 ms | p95 0.3 ms per key, 1.8 ms with the CPU slowed 4x; key to paint median 10.4 ms at 60 Hz | [docs/performance.md](docs/performance.md), one machine |
+## Run it
 
-## Develop
-
-Requires Node 22 and pnpm 10.
+Needs Node 22 and pnpm 10.
 
 ```sh
 pnpm install
-pnpm dev        # start the app
-pnpm check      # lint, typecheck, test, build
+pnpm dev        # the app on localhost
+pnpm check      # lint, types, tests, build
 pnpm e2e        # browser tests; needs a built app and DATABASE_URL
-pnpm capture    # regenerate README screenshots from the running app
+pnpm capture    # regenerate the screenshots and demo clips
 ```
 
-Browser tests run the real app and API against PostgreSQL in Chromium,
-Firefox and WebKit on every pull request. They cover the typing rules, a
-full timed test, lessons, sync between two devices and the menus.
-
-## Repository
+<details>
+<summary><b>Repository layout</b></summary>
 
 ```text
-apps/web          React app and the practice screen
-packages/core     scoring, skill evidence, drill builder and word list
-api               sign in, saved data and sync, as one Vercel function
+apps/web          React app: practice, Learn, History, Settings, Account
+packages/core     scoring, skill evidence, the typing model, drills, word lists
+api               auth, sync, runs and the MCP server, as one Vercel function
 db                SQL migrations
 e2e               browser tests
-docs              contracts, decisions and captures
-scripts           CI helpers
+scripts           capture, latency measurement, CI helpers
+docs              contracts, decisions, design system
 ```
+
+</details>
 
 ## Docs
 
-- [Scoring and metrics contract](docs/data_and_metrics.md)
-- [First release issues](docs/first_release.md)
-- [Performance, measured](docs/performance.md)
-- [Connecting an AI assistant (MCP)](docs/mcp.md)
-- [The typing model and the History report](docs/ml.md)
-- [Design decisions](docs/adr)
-- [Design system: principles, rules and templates](docs/design.md)
-- [Contributing and commit convention](CONTRIBUTING.md)
+| Read                                           | For                                                            |
+| ---------------------------------------------- | -------------------------------------------------------------- |
+| [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares       |
+| [Learning rules](docs/learning.md)             | How Drill, Learn and the target speed decide what's next       |
+| [Scoring contract](docs/data_and_metrics.md)   | Exactly how speed, accuracy and every saved field are measured |
+| [Performance](docs/performance.md)             | Latency and bundle size, measured                              |
+| [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling             |
+| [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice        |
+| [Design system](docs/design.md)                | The look, the rules and the screen templates                   |
+| [Decisions](docs/adr)                          | Architecture decision records                                  |
+| [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                           |
+| [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                   |
 
-## License
+<br/>
 
-MIT
+<div align="center"><sub>The name comes from "hunt and peck", the habit it helps you leave behind. MIT licensed.</sub></div>

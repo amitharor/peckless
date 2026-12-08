@@ -119,13 +119,26 @@ test.describe("MCP connector", () => {
 
     const tools = await call(request, accessToken, "tools/list");
     const names = (tools.result.tools as { name: string }[]).map((tool) => tool.name).sort();
-    expect(names).toEqual(["get_key_speeds", "get_overview", "get_recent_runs", "get_weak_spots"]);
+    expect(names).toEqual([
+      "get_habits",
+      "get_key_speeds",
+      "get_overview",
+      "get_recent_runs",
+      "get_weak_spots",
+    ]);
 
     const overview = await call(request, accessToken, "tools/call", { name: "get_overview" });
     expect(overview.result.structuredContent).toMatchObject({
       runs: 1,
       runsByMode: { learn: 1 },
       learn: { xp: 700 },
+    });
+
+    // With a few keys behind it the model says it has nothing to report yet.
+    const habits = await call(request, accessToken, "tools/call", { name: "get_habits" });
+    expect(habits.result.structuredContent).toMatchObject({
+      model: { ready: false, factors: [] },
+      learningCurve: null,
     });
 
     // The account panel lists the assistant, and disconnecting it stops renewal.

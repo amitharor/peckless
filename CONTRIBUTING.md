@@ -48,7 +48,8 @@ Breaking changes use `!` and a `BREAKING CHANGE:` footer.
 - Nothing on the keystroke path may touch React state, storage or the network.
 - Private research data and model artifacts never go in Git.
 - Update captures and docs in the same PR that changes behavior: run
-  `pnpm capture` when a captured screen changes, and keep the README's status
-  table and "Coming next" list true.
+  `pnpm capture` when a captured screen or demo clip changes, and keep
+  [docs/roadmap.md](docs/roadmap.md) true. The README stays short: details
+  belong in docs and get a link.
 - Interface changes follow [docs/design.md](docs/design.md). A change that
   breaks one of its rules changes that file in the same PR.
