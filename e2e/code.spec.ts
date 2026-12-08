@@ -28,7 +28,9 @@ test.describe("Code", () => {
     await signUp(page, freshEmail());
     await page.getByRole("button", { name: "Code", exact: true }).click();
     await page.keyboard.type((await targetOf(page)).slice(0, 30), { delay: 20 });
-    await expect(page.getByText("words per minute")).toBeVisible({ timeout: 35_000 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 35_000,
+    });
     await expect
       .poll(() =>
         page.evaluate(async () => {

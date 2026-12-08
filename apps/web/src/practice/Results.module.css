@@ -1,0 +1,310 @@
+/*
+ * The scoreboard after a run. One surface for the numbers and one for what
+ * comes next: nothing floats on its own, labels never wrap, digits line up.
+ */
+.results {
+  align-self: center;
+  display: grid;
+  gap: clamp(1rem, 2.6vh, 1.75rem);
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.headline {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.bigNumber {
+  font-size: clamp(5.5rem, 3rem + 9vw, 9.5rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+}
+
+.unit {
+  padding-bottom: 0.35em;
+  color: var(--ink-soft);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.tag {
+  margin-bottom: 0.7rem;
+  padding: 0.2rem 0.8rem;
+  border-radius: 99rem;
+  background: var(--yolk);
+  color: #1b1530;
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.against {
+  margin-left: auto;
+  padding-bottom: 0.6rem;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+  white-space: nowrap;
+}
+
+/* The run as a line. */
+.line {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.lineBox {
+  position: relative;
+  height: clamp(6rem, 14vh, 9.5rem);
+}
+
+.lineBox svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Ink, not yolk: it has to read over the yolk sun as well as the paper. */
+.linePath {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.lineAverage {
+  stroke: var(--rule);
+  stroke-width: 2;
+  stroke-dasharray: 4 8;
+  vector-effect: non-scaling-stroke;
+}
+
+.lineSlip {
+  position: absolute;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--error);
+  translate: -50% -50%;
+}
+
+.lineCaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.slipKey {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.2em;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+/* Every detail in one strip, divided by hairlines. */
+.strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0;
+  border-radius: 1.5rem;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.strip div {
+  min-width: 0;
+  padding: 1rem 1.4rem;
+}
+
+.strip div + div {
+  border-left: 1px solid var(--rule);
+}
+
+.strip dt {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.strip dd {
+  margin: 0;
+  font-size: clamp(1.8rem, 1.2rem + 1.4vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.note strong {
+  color: var(--ink);
+}
+
+/* What next: one card, one row per choice. */
+.card {
+  border-radius: 1.5rem;
+  background: var(--paper-raised);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem 1.6rem;
+}
+
+.row + .row {
+  border-top: 1px solid var(--rule);
+}
+
+.rowText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.rowTitle {
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.rowWhy {
+  color: var(--ink-soft);
+}
+
+.chip {
+  padding: 0 0.4em;
+  border-radius: 0.35em;
+  background: var(--yolk);
+  color: #1b1530;
+  font-family: var(--font-type);
+}
+
+.primary,
+.quiet,
+.again {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 12rem;
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  border-radius: 99rem;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.primary {
+  border: 2px solid var(--yolk);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.quiet,
+.again {
+  border: 2px solid var(--rule);
+  background: none;
+  color: var(--ink);
+}
+
+.primary:focus-visible,
+.quiet:focus-visible,
+.again:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.again kbd {
+  padding: 0.05rem 0.45rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0.4rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+}
+
+.saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ink-soft);
+}
+
+.dotOn,
+.dotOff {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--fixed);
+}
+
+.dotOff {
+  background: var(--pending);
+}
+
+.footer .again {
+  margin-left: auto;
+}
+
+/* A phone: the strip folds to rows of numbers, buttons go under their words. */
+@media (max-width: 44rem) {
+  .strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .strip div + div {
+    border-left: 0;
+  }
+
+  .strip div:nth-child(3n + 2),
+  .strip div:nth-child(3n + 3) {
+    border-left: 1px solid var(--rule);
+  }
+
+  .strip div:nth-child(n + 4) {
+    border-top: 1px solid var(--rule);
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .primary,
+  .quiet,
+  .again {
+    flex: 1 1 100%;
+  }
+
+  .against {
+    margin-left: 0;
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+}

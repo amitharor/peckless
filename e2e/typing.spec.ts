@@ -36,11 +36,16 @@ test.describe("typing", () => {
     await openApp(page);
     const target = await targetOf(page);
     await page.keyboard.type(target.slice(0, 40), { delay: 30 });
-    await expect(page.getByText("words per minute")).toBeVisible({ timeout: 35_000 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 35_000,
+    });
     // 40 correct characters in 30 seconds is 16 words per minute.
     await expect(page.locator(cls("bigNumber"))).toHaveText("16");
     await expect(page.getByText("not counted toward your best")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Go again/ })).toBeVisible();
+    // The run as a line, its numbers as one strip.
+    await expect(page.getByRole("img", { name: /Speed through 30 seconds/ })).toBeVisible();
+    await expect(page.locator(cls("strip")).locator("dd")).toHaveCount(5);
   });
 
   test("Escape starts over with new text", async ({ page }) => {
