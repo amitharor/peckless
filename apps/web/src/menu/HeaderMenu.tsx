@@ -9,7 +9,6 @@ import {
   runsThisVisit,
   settings,
   subscribe,
-  write,
 } from "../account/vault.js";
 import { loadLearn } from "../practice/learn.js";
 import { loadProfile } from "../practice/profile.js";
@@ -17,17 +16,6 @@ import { targetWpm } from "../practice/target.js";
 import { KeySpeeds } from "./KeySpeeds.js";
 import styles from "./Menu.module.css";
 import { movingAverage, TrendChart, type TrendPoint } from "./TrendChart.js";
-import { applyTheme, loadTheme, type Theme } from "./theme.js";
-
-const BEAT_KEY = "peckless.beat.v1";
-
-function readBeat(): boolean {
-  try {
-    return window.localStorage.getItem(BEAT_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
 
 const percent = (value: number | null) => (value === null ? "n/a" : `${Math.round(value * 100)}%`);
 
@@ -272,112 +260,42 @@ function History() {
   );
 }
 
-function Settings() {
-  const [theme, setTheme] = useState<Theme>(loadTheme);
-  const [beat, setBeat] = useState(readBeat);
-  const [target, setTarget] = useState(() => settings().targetWpm);
-  const chooseTarget = (next: number | null) => {
-    setTarget(next);
-    write("settings", { ...settings(), targetWpm: next });
-  };
-  const choose = (next: Theme) => {
-    setTheme(next);
-    applyTheme(next);
-  };
-  const toggleBeat = (on: boolean) => {
-    setBeat(on);
-    try {
-      window.localStorage.setItem(BEAT_KEY, on ? "on" : "off");
-    } catch {
-      // The setting still holds for this visit.
-    }
-  };
-  return (
-    <>
-      <h2 id="menu-title" className={panel.title}>
-        Settings
-      </h2>
-      <h3 className={panel.subtitle}>Theme</h3>
-      <div className={styles.choice} role="radiogroup" aria-label="Theme">
-        {(["system", "light", "dark"] as const).map((option) => (
-          // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
-          <button
-            key={option}
-            type="button"
-            role="radio"
-            aria-checked={theme === option}
-            className={theme === option ? styles.choiceOn : styles.choiceOff}
-            onClick={() => choose(option)}
-          >
-            {option === "system" ? "Match my device" : option === "light" ? "Light" : "Dark"}
-          </button>
-        ))}
-      </div>
-      <h3 className={panel.subtitle}>Target speed</h3>
-      <div className={styles.choice} role="radiogroup" aria-label="Target speed">
-        {([null, 40, 60, 80, 100, 120] as const).map((option) => (
-          // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
-          <button
-            key={option ?? "auto"}
-            type="button"
-            role="radio"
-            aria-checked={target === option}
-            className={target === option ? styles.choiceOn : styles.choiceOff}
-            onClick={() => chooseTarget(option)}
-          >
-            {option === null ? "Follow my speed" : option}
-          </button>
-        ))}
-      </div>
-      <p className={panel.soft}>
-        {target === null
-          ? `Right now that is ${targetWpm()} words per minute: a tenth above your usual Flow speed, so it rises as you do.`
-          : `Every key is trained toward ${target} words per minute.`}{" "}
-        Drill works on keys slower than this once your accuracy holds.
-      </p>
-      <h3 className={panel.subtitle}>Lessons</h3>
-      <label className={panel.check}>
-        <input
-          type="checkbox"
-          checked={beat}
-          onChange={(event) => toggleBeat(event.target.checked)}
-        />
-        <span>
-          Metronome
-          <small>A soft tick for each key during lessons, to train an even rhythm.</small>
-        </span>
-      </label>
-      <p className={panel.soft}>
-        Your theme follows your account to every device. The finger guide for Flow and Drill is the
-        switch beside the modes, and your data controls are in the account panel.
-      </p>
-    </>
-  );
-}
-
-/** The History and Settings buttons in the header, each opening a panel. */
-export function HeaderMenu({ onClose }: { onClose: () => void }) {
+/** History opens a panel; Settings is a page of its own. */
+export function HeaderMenu({
+  onClose,
+  onSettings,
+  current = false,
+}: {
+  onClose: () => void;
+  onSettings: () => void;
+  current?: boolean;
+}) {
   // Re-read stored data whenever the vault reports new data.
   useSyncExternalStore(subscribe, getState);
-  const [open, setOpen] = useState<"history" | "settings" | null>(null);
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={styles.trigger} onClick={() => setOpen("history")}>
+      <button type="button" className={styles.trigger} onClick={() => setOpen(true)}>
         History
       </button>
-      <button type="button" className={styles.trigger} onClick={() => setOpen("settings")}>
+      <button
+        type="button"
+        className={current ? `${styles.trigger} ${styles.triggerOn}` : styles.trigger}
+        aria-current={current ? "page" : undefined}
+        onClick={onSettings}
+      >
         Settings
       </button>
       {open && (
         <Modal
-          wide={open === "history"}
+          wide
           labelledBy="menu-title"
           onClose={() => {
-            setOpen(null);
+            setOpen(false);
             onClose();
           }}
         >
-          {open === "history" ? <History /> : <Settings />}
+          <History />
         </Modal>
       )}
     </>

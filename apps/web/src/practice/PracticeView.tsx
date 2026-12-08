@@ -31,9 +31,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
+import { setPref, usePrefs } from "../settings/prefs.js";
+import { SettingsPage } from "../settings/SettingsPage.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, loadHistory, recordSession } from "./history.js";
@@ -50,7 +53,6 @@ const FLOW_MS = 30_000;
 /** Enough text that a 200 WPM typist does not run out in 30 seconds. */
 const FLOW_WORDS = 120;
 const DRILL_WORDS = 36;
-const GUIDE_KEY = "peckless.guide.v1";
 const CODE_KEY = "peckless.code.v1";
 /** Enough code that a 150 WPM typist does not run out in 30 seconds. */
 const CODE_CHARS = 450;
@@ -104,12 +106,17 @@ function loadLanguage(): CodeLanguage {
   }
 }
 
-function loadGuide(): boolean {
-  try {
-    return window.localStorage.getItem(GUIDE_KEY) === "on";
-  } catch {
-    return false;
-  }
+type Screen = "practice" | "settings" | "account";
+
+/** Settings and Account are pages with their own address. */
+function screenFromPath(): Screen {
+  const path = window.location.pathname.replace(/\/+$/, "");
+  return path === "/settings" ? "settings" : path === "/account" ? "account" : "practice";
+}
+
+function showScreen(next: Screen): void {
+  const path = next === "practice" ? "/" : `/${next}`;
+  if (window.location.pathname !== path) window.history.pushState(null, "", path);
 }
 
 export function PracticeView() {
@@ -117,7 +124,9 @@ export function PracticeView() {
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
   const [result, setResult] = useState<Result | null>(null);
-  const [guide, setGuide] = useState(loadGuide);
+  const { guide } = usePrefs();
+  const guideOnMiss = guide === "miss";
+  const [screen, setScreen] = useState<Screen>(screenFromPath);
   const [language, setLanguage] = useState(loadLanguage);
   /** Words to drill on their own, such as the ones just missed. */
   const [custom, setCustom] = useState<ReadonlyArray<string> | null>(null);
@@ -178,7 +187,21 @@ export function PracticeView() {
     start("code");
   };
 
+  const go = useCallback((next: Screen) => {
+    showScreen(next);
+    setScreen(next);
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    const back = () => setScreen(screenFromPath());
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+
   const start = useCallback((next: Mode, words: ReadonlyArray<string> | null = null) => {
+    showScreen("practice");
+    setScreen("practice");
     setCustom(words);
     setMode(next);
     setPhase("ready");
@@ -187,8 +210,8 @@ export function PracticeView() {
   }, []);
 
   useEffect(() => {
-    // Learn has its own screen and its own typing surface.
-    if (mode === "learn") return;
+    // Learn has its own screen and its own typing surface; pages have none.
+    if (mode === "learn" || screen !== "practice") return;
     const input = inputRef.current;
     const text = textRef.current;
     const caret = caretRef.current;
@@ -222,6 +245,7 @@ export function PracticeView() {
           missed: styles.missed ?? "",
           extra: styles.extra ?? "",
         },
+        guideOnMiss,
         onStart: () => setPhase("running"),
         ...(trace ? { onEvent: (event) => trace.push(event) } : {}),
         onFinish: (state) => {
@@ -268,7 +292,7 @@ export function PracticeView() {
     );
     controller.focus();
     return () => controller.destroy();
-  }, [target, mode]);
+  }, [target, mode, screen, guideOnMiss]);
 
   /** What Enter and the main button do once a run is finished. */
   const proceed = () => start(mode, custom);
@@ -283,16 +307,15 @@ export function PracticeView() {
     }
   };
 
+  // The header switch turns the guide off, or back on in full; Settings
+  // also offers showing it only after a miss.
   const toggleGuide = () => {
-    const next = !guide;
-    setGuide(next);
-    try {
-      window.localStorage.setItem(GUIDE_KEY, next ? "on" : "off");
-    } catch {
-      // The guide still works for this visit.
-    }
+    setPref("guide", guide === "never" ? "always" : "never");
     inputRef.current?.focus();
   };
+
+  // On Settings or Account no mode is lit: you are not in one.
+  const isLit = (option: Mode) => screen === "practice" && mode === option;
 
   const isBest =
     result?.mode === "flow" &&
@@ -312,32 +335,32 @@ export function PracticeView() {
         <nav className={styles.modes} aria-label="Practice mode">
           <button
             type="button"
-            className={mode === "flow" ? styles.modeOn : styles.mode}
-            aria-pressed={mode === "flow"}
+            className={isLit("flow") ? styles.modeOn : styles.mode}
+            aria-pressed={isLit("flow")}
             onClick={() => start("flow")}
           >
             Flow
           </button>
           <button
             type="button"
-            className={mode === "code" ? styles.modeOn : styles.mode}
-            aria-pressed={mode === "code"}
+            className={isLit("code") ? styles.modeOn : styles.mode}
+            aria-pressed={isLit("code")}
             onClick={() => start("code")}
           >
             Code
           </button>
           <button
             type="button"
-            className={mode === "drill" ? styles.modeOn : styles.mode}
-            aria-pressed={mode === "drill"}
+            className={isLit("drill") ? styles.modeOn : styles.mode}
+            aria-pressed={isLit("drill")}
             onClick={() => start("drill")}
           >
             Drill
           </button>
           <button
             type="button"
-            className={mode === "learn" ? styles.modeOn : styles.mode}
-            aria-pressed={mode === "learn"}
+            className={isLit("learn") ? styles.modeOn : styles.mode}
+            aria-pressed={isLit("learn")}
             onClick={() => start("learn")}
           >
             Learn
@@ -345,17 +368,25 @@ export function PracticeView() {
           <button
             type="button"
             hidden={mode === "learn"}
-            className={guide ? styles.guideOn : styles.guide}
-            aria-pressed={guide}
+            className={guide !== "never" ? styles.guideOn : styles.guide}
+            aria-pressed={guide !== "never"}
             aria-label="Finger guide"
-            title={guide ? "Hide the finger guide" : "Show the finger guide"}
+            title={guide !== "never" ? "Hide the finger guide" : "Show the finger guide"}
             onClick={toggleGuide}
           >
             Guide
           </button>
         </nav>
-        <HeaderMenu onClose={() => inputRef.current?.focus()} />
-        <AccountPanel onClose={() => inputRef.current?.focus()} />
+        <HeaderMenu
+          onClose={() => inputRef.current?.focus()}
+          onSettings={() => go("settings")}
+          current={screen === "settings"}
+        />
+        <AccountPanel
+          onClose={() => inputRef.current?.focus()}
+          onAccount={() => go("account")}
+          current={screen === "account"}
+        />
       </header>
 
       <TypingField ref={inputRef} onKeyDown={onKeyDown} />
@@ -365,7 +396,7 @@ export function PracticeView() {
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key */}
       <section
         className={styles.stage}
-        hidden={phase === "done" || mode === "learn"}
+        hidden={phase === "done" || mode === "learn" || screen !== "practice"}
         onClick={() => inputRef.current?.focus()}
       >
         {mode === "code" && (
@@ -452,16 +483,23 @@ export function PracticeView() {
             <div ref={textRef} className={styles.text} data-practice-text />
           </div>
         </div>
-        <GuideDock keyboardRef={keyboardRef} fingerRef={fingerRef} hidden={!guide} />
+        <GuideDock
+          keyboardRef={keyboardRef}
+          fingerRef={fingerRef}
+          hidden={guide !== "always" || screen !== "practice"}
+        />
         <p className={styles.hint}>
           {phase === "ready" ? "Just start typing. The clock starts on your first key." : " "}
           <span className={styles.focusHint}> Click here to focus.</span>
         </p>
       </section>
 
-      {mode === "learn" && <LearnView revision={vault.revision} />}
+      {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
+      {screen === "account" && vault.account && <AccountPage />}
 
-      {mode !== "learn" && phase === "done" && result && (
+      {screen === "practice" && mode === "learn" && <LearnView revision={vault.revision} />}
+
+      {screen === "practice" && mode !== "learn" && phase === "done" && result && (
         <Results
           summary={result.summary}
           rhythm={result.rhythm}
@@ -489,9 +527,11 @@ export function PracticeView() {
         />
       )}
 
-      <footer className={styles.footer}>
-        <kbd>Esc</kbd> restarts at any time
-      </footer>
+      {screen === "practice" && (
+        <footer className={styles.footer}>
+          <kbd>Esc</kbd> restarts at any time
+        </footer>
+      )}
     </main>
   );
 }

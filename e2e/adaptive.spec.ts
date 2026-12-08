@@ -27,9 +27,12 @@ test.describe("adaptive practice", () => {
   test("the target speed can follow the typist or be fixed", async ({ page }) => {
     await openApp(page);
     await page.getByRole("button", { name: "Settings" }).click();
-    await expect(page.getByRole("radio", { name: "Follow my speed" })).toBeChecked();
-    await expect(page.getByText("Right now that is 40 words per minute")).toBeVisible();
-    await page.getByRole("radio", { name: "100" }).click();
-    await expect(page.getByText("Every key is trained toward 100 words per minute.")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Follow me" })).toBeChecked();
+    await expect(page.getByText("Aim for 40 wpm")).toBeVisible();
+    await page.getByLabel("Target speed in words per minute").fill("100");
+    await expect(page.getByRole("radio", { name: "Fixed" })).toBeChecked();
+    await expect(page.getByText("Aim for 100 wpm")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Aim for 100 wpm")).toBeVisible();
   });
 });

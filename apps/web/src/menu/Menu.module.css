@@ -10,9 +10,14 @@
   cursor: pointer;
 }
 
-.trigger:hover {
+.trigger:hover,
+.triggerOn {
   color: var(--ink);
   background: var(--paper-raised);
+}
+
+.triggerOn {
+  font-weight: 800;
 }
 
 .figures {

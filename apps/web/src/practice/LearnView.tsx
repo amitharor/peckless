@@ -25,6 +25,7 @@ import {
 } from "@peckless/core";
 import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
+import { setPref, usePrefs } from "../settings/prefs.js";
 import { beatInterval, startBeat, stopBeat } from "./beat.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
@@ -38,7 +39,6 @@ import { loadProfile, saveProfile } from "./profile.js";
 import { playKey, playMiss, playWin, setSound, soundOn } from "./sound.js";
 import { TypingField } from "./TypingField.js";
 
-const BEAT_KEY = "peckless.beat.v1";
 const PACE_KEY = "peckless.pace.v1";
 
 type View =
@@ -95,14 +95,6 @@ const emptyTally = (): Tally => ({
   kinds: new Map(),
 });
 
-function readFlag(key: string): boolean {
-  try {
-    return window.localStorage.getItem(key) === "on";
-  } catch {
-    return false;
-  }
-}
-
 function Stars({ count, big = false }: { count: number; big?: boolean }) {
   return (
     <span
@@ -133,7 +125,7 @@ const shortTitle = (index: number) =>
 export function LearnView({ revision }: { revision: number }) {
   const [view, setView] = useState<View>({ name: "map" });
   const [learn, setLearn] = useState<LearnState>(loadLearn);
-  const [beat, setBeat] = useState(() => readFlag(BEAT_KEY));
+  const { beat } = usePrefs();
   const tally = useRef<Tally>(emptyTally());
   const keyboardRef = useRef<HTMLDivElement>(null);
   const fingerRef = useRef<HTMLSpanElement>(null);
@@ -361,14 +353,7 @@ export function LearnView({ revision }: { revision: number }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [isTyping]);
 
-  const toggleBeat = (on: boolean) => {
-    setBeat(on);
-    try {
-      window.localStorage.setItem(BEAT_KEY, on ? "on" : "off");
-    } catch {
-      // The setting still holds for this visit.
-    }
-  };
+  const toggleBeat = (on: boolean) => setPref("beat", on);
 
   // The guide lives outside the screens, so it slides instead of popping:
   // up for a lesson's intro and its typing screens, down everywhere else.
