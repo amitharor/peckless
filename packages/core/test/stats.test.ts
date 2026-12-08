@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  correlationIsClear,
   difference,
   histogram,
   linearFit,
+  meanIsClear,
   medianInterval,
   quantile,
   streaks,
@@ -71,5 +73,18 @@ describe("statistics", () => {
     const read = timeOfDay(runs);
     expect(read.best?.id).toBe("evening");
     expect(read.verdict?.clear).toBe(true);
+  });
+});
+
+describe("is it more than noise", () => {
+  it("needs a strong enough correlation for the number of points", () => {
+    expect(correlationIsClear(0.3, 10)).toBe(false);
+    expect(correlationIsClear(0.3, 60)).toBe(true);
+    expect(correlationIsClear(0.9, 5)).toBe(false);
+  });
+
+  it("calls a mean clear of zero only beyond its error", () => {
+    expect(meanIsClear([4, 5, 6, 5, 4])).toBe(true);
+    expect(meanIsClear([4, -5, 6, -3, 1])).toBe(false);
   });
 });

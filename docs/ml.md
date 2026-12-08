@@ -61,8 +61,10 @@ takes**.
 
 What comes out is a sentence you can act on:
 
-> On pairs like ed, un, ki and ft, a slip is **1.3 times** as likely and
-> keys take **1.51 times** as long.
+> Keys take **1.51 times** as long on pairs like ed, un, ki and ft.
+
+The slip model on that account didn't beat the typist's own slip rate, so
+it says nothing about slips. Each side has to earn its findings.
 
 ## Why this kind of machine learning
 
@@ -145,6 +147,19 @@ it honest, and each one shows on the Stats page.
 | **The bar is you**            | It's compared with your own slip rate and your own typical key time.                            | A tally already knows your averages. If the model can't beat them, it has nothing to add. |
 | **Calibration**               | Predictions are grouped and checked against what happened; the gap is the calibration error.    | When it says a 3% chance, it should be 3%. Stats plots this so you can check.             |
 | **Silence until it's earned** | No findings before 1,500 keys and a win over your averages; no habit before it's seen 80 times. | Wrong advice wastes practice. Saying "not yet" is part of the product.                    |
+| **Each side earns its own**   | Slip factors only show if the slip model beats your average by 1%; time factors likewise.       | One model can be useful while the other is guessing. Only the useful one gets to speak.   |
+
+The statistics are held to the same bar. A forecast needs a curve that
+explains at least half the spread across three days or more. Speed against
+accuracy is only called a trade off when the correlation clears noise for
+that many runs. A run of the day is only your peak when its gain repeats
+across at least five days. Stamina needs ten runs and a 90% interval that
+leaves out zero. Anything short of that says so, with the numbers.
+
+What the model learns from matters as much. Guided Learn lessons on brand
+new keys don't show how you type, so only Flow and Drill train it, and a
+Learn screen to find one key isn't saved as a run at all. Models trained
+before that change were reset.
 
 ## Where it changes your practice
 

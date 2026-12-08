@@ -7,6 +7,7 @@ import {
   type ErrorKind,
   earnedBadges,
   fingerFor,
+  isMeasurable,
   keyName,
   keyProgress,
   lessonScreens,
@@ -33,7 +34,6 @@ import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
 import { type LearnState, loadLearn, today, updateLearn } from "./learn.js";
-import { learnFrom } from "./model.js";
 import { LearnCard, PlayerBar } from "./PlayerBar.js";
 import practice from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
@@ -170,12 +170,13 @@ export function LearnView({ revision }: { revision: number }) {
     const now = Date.now();
     saveProfile(applySession(loadProfile(), state, now));
     const summary = summarizeSession(state);
-    learnFrom(state);
-    recordRun({
-      finishedAt: new Date(now).toISOString(),
-      mode: "learn",
-      summary: savedSummary(summary, state),
-    });
+    // Guided lessons on new keys don't show how you type, so the typing
+    // model only learns from Flow and Drill. A screen to find one key is
+    // too short to measure, so it isn't saved as a run.
+    const saved = savedSummary(summary, state);
+    if (isMeasurable(saved)) {
+      recordRun({ finishedAt: new Date(now).toISOString(), mode: "learn", summary: saved });
+    }
     const rhythm = rhythmOf(state);
     if (rhythm.medianMs !== null) {
       try {

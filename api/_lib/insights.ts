@@ -9,6 +9,7 @@ import {
   estimate,
   factors,
   forecast,
+  isMeasurable,
   KEYBOARD_ROWS,
   learningCurve,
   MODEL_VERSION,
@@ -85,7 +86,8 @@ async function runs(userId: string, mode?: string, limit = 10_000): Promise<Run[
      order by finished_at desc limit $3`,
     [userId, mode ?? null, limit],
   );
-  return result.rows;
+  // Screens too short to measure, like finding one key in Learn, are left out.
+  return result.rows.filter((run) => isMeasurable(run.summary));
 }
 
 /** Comparable Flow speeds, oldest first. */
@@ -219,7 +221,15 @@ export async function habits(userId: string) {
       points.push({ minutes, wpm: run.summary.wpm });
     }
   }
-  const curve = learningCurve(points, target);
+  const fitted = learningCurve(points, target);
+  const days = new Set(
+    all
+      .filter((run) => run.mode === "flow")
+      .map((run) => new Date(run.finishedAt).toISOString().slice(0, 10)),
+  ).size;
+  // Same bar as the Stats page: no forecast from a curve that explains less
+  // than half the spread, or from fewer than three days.
+  const curve = fitted && fitted.fit >= 0.5 && days >= 3 ? fitted : null;
   const thirds = all
     .filter((run) => run.mode === "flow" && Array.isArray(run.summary.thirds))
     .map((run) => run.summary.thirds as [number, number, number]);
@@ -238,8 +248,10 @@ export async function habits(userId: string) {
       note: quality.ready
         ? "Each factor is the effect of one habit with every other held equal, learned in the typist's browser and tested on keys before it learned from them."
         : "The model has not seen enough keys, or does not yet predict better than the typist's averages, so it reports nothing.",
-      beatsAverageAtSlipsBy: quality.ready ? round(quality.slipLift * 100, 1) : null,
-      beatsAverageAtTimingBy: quality.ready ? round(quality.timeLift * 100, 1) : null,
+      beatsAverageAtSlipsBy: round(quality.slipLift * 100, 1),
+      beatsAverageAtTimingBy: round(quality.timeLift * 100, 1),
+      slipFactorsShown: quality.slipsTrusted,
+      timingFactorsShown: quality.timingTrusted,
       calibrationErrorPoints: quality.ready ? round((calibrationError(model) ?? 0) * 100, 2) : null,
       factors: quality.ready
         ? factors(model)
@@ -256,16 +268,25 @@ export async function habits(userId: string) {
             )
         : [],
     },
-    learningCurve: curve && {
-      flowRuns: curve.runs,
-      speedGrowsAsPracticeTimeToThePower: round(curve.exponent, 3),
-      fit: round(curve.fit, 2),
-      targetWpm: target,
-      practiceMinutesToTarget: curve.minutesTo === null ? null : round(curve.minutesTo),
-    },
+    learningCurve: !curve
+      ? {
+          forecast: null,
+          why: fitted
+            ? `The curve explains ${round(fitted.fit * 100)}% of the spread over ${days} days; a forecast needs 50% and three days.`
+            : "Not enough Flow runs yet.",
+        }
+      : {
+          flowRuns: curve.runs,
+          speedGrowsAsPracticeTimeToThePower: round(curve.exponent, 3),
+          fit: round(curve.fit, 2),
+          targetWpm: target,
+          practiceMinutesToTarget: curve.minutesTo === null ? null : round(curve.minutesTo),
+        },
     stamina: pace && {
       flowRuns: pace.runs,
       medianPaceChangeFromMiddleToEnd: round(pace.change * 100, 1),
+      interval90: [round(pace.low * 100, 1), round(pace.high * 100, 1)],
+      clearChange: pace.clear,
     },
     slipsByKind: slips,
     drillsThatHelp: (() => {

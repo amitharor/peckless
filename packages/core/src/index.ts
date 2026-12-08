@@ -1,6 +1,8 @@
 export {
+  isMeasurable,
   type LearningCurve,
   learningCurve,
+  MIN_STAMINA_RUNS,
   stamina,
   thirdsOf,
 } from "./analysis.js";
@@ -97,6 +99,7 @@ export {
   hardestWords,
   type Keystroke,
   keystrokes,
+  MIN_LIFT,
   MIN_TYPISTS_FOR_PRIOR,
   MODEL_READY,
   MODEL_READY_WITH_PRIOR,
@@ -164,12 +167,14 @@ export {
   wpmFromMs,
 } from "./speed.js";
 export {
+  correlationIsClear,
   DAY_PARTS,
   dayOf,
   difference,
   histogram,
   linearFit,
   mean,
+  meanIsClear,
   median,
   medianInterval,
   quantile,

@@ -1,13 +1,16 @@
 import {
   calibration,
   calibrationError,
+  correlationIsClear,
   dayOf,
   ERROR_HELP,
   type ErrorKind,
   estimate,
   factors,
+  isMeasurable,
   learningCurve,
   linearFit,
+  MIN_STAMINA_RUNS,
   MODEL_READY,
   MODEL_READY_WITH_PRIOR,
   median,
@@ -91,6 +94,8 @@ type Id = (typeof SECTIONS)[number]["id"];
 const at = (id: Id) => SECTIONS.findIndex((section) => section.id === id);
 
 const PAGE = 25;
+/** A forecast needs a curve that explains at least half the spread. */
+const MIN_CURVE_FIT = 0.5;
 const percent = (value: number, places = 0) => `${(value * 100).toFixed(places)}%`;
 const round = (value: number) => Math.round(value);
 const signed = (value: number, digits = 0) =>
@@ -254,7 +259,7 @@ function NextGains({ gains, wpm }: { gains: ReturnType<typeof nextGains>; wpm: n
   return (
     <figure className={styles.gains}>
       <figcaption className={page.previewLabel}>
-        <span>where your next wpm are, one change at a time</span>
+        <span>rough estimates: where your next wpm are, one change at a time</span>
         <span>from {round(wpm)} wpm</span>
       </figcaption>
       <ol className={styles.gainList}>
@@ -397,7 +402,8 @@ function Overview({
 function Progress({ typed, flow, target }: { typed: Typed[]; flow: Typed[]; target: number }) {
   const points = flow.map((item) => ({ minutes: item.practiced, wpm: item.s.wpm ?? 0 }));
   const curve = learningCurve(points, target);
-  const usable = curve && curve.fit >= 0.25 ? curve : null;
+  const days = new Set(flow.map((item) => dayOf(item.at))).size;
+  const usable = curve && curve.fit >= MIN_CURVE_FIT && days >= 3 ? curve : null;
   const last = points.at(-1)?.minutes ?? 0;
   const intercept = usable ? Math.log(usable.now) - usable.exponent * Math.log(last) : 0;
   const curveAt = (minutes: number) =>
@@ -427,8 +433,9 @@ function Progress({ typed, flow, target }: { typed: Typed[]; flow: Typed[]; targ
   } else if (!usable) {
     statement = (
       <Needs>
-        Your Flow runs vary too much from one to the next for a forecast yet. It firms up as the
-        runs pile up.
+        No forecast yet: the curve only explains {percent(curve.fit)} of the spread between your
+        Flow runs{days < 3 ? `, over ${days} ${days === 1 ? "day" : "days"}` : ""}. It needs half,
+        across three days or more, before it predicts anything.
       </Needs>
     );
   } else if (usable.minutesTo === 0) {
@@ -536,7 +543,10 @@ function Tradeoff({ flow }: { flow: Typed[] }) {
   const ceiling = quantile(speeds, 0.9);
   const peak = Math.max(0, ...flow.map((item) => item.s.peakWpm ?? 0));
   const enough = points.length >= 8 && fit;
-  const costs = enough && fit.r < -0.3;
+  // A correlation only counts when it's more than noise for this many runs.
+  const clear = enough ? correlationIsClear(fit.r, fit.n) : false;
+  const costs = enough && clear && fit.r < 0;
+  const helps = enough && clear && fit.r > 0;
   return (
     <Section
       index={at("tradeoff")}
@@ -551,20 +561,20 @@ function Tradeoff({ flow }: { flow: Typed[] }) {
                   Every <b>10 wpm</b> faster costs you{" "}
                   <b>{Math.abs(fit.slope * 1000).toFixed(1)}</b> points of first try accuracy.
                 </>
-              ) : fit.r > 0.3 ? (
+              ) : helps ? (
                 <>
                   Your faster runs are also your <b>cleaner</b> ones (r = {fit.r.toFixed(2)}): speed
                   comes from flow, not from rushing.
                 </>
               ) : (
                 <>
-                  Going faster <b>doesn't cost you accuracy</b>: the two barely move together (r ={" "}
-                  {fit.r.toFixed(2)}).
+                  Speed and accuracy <b>don't clearly move together</b> yet (r = {fit.r.toFixed(2)}{" "}
+                  over {fit.n} runs, within the noise).
                 </>
               )}
             </p>
             <p className={page.lead}>
-              {fit.r > 0.3
+              {helps
                 ? "When you're in rhythm, everything works at once. Runs that go badly go badly on both counts, so a calm start matters more than a fast one."
                 : costs
                   ? "You're trading accuracy for speed. Slow down until slips are rare, then let speed come back; fixing a slip costs more time than typing carefully."
@@ -747,9 +757,9 @@ function Habits() {
             <p className={page.statement}>{statement}</p>
             <p className={page.lead}>
               A model of your typing weighs every habit against all the others at once, so each one
-              is its own effect. It learns in this browser after every run and is tested on each key
-              before it learns from it. When no single key stands out, Drill uses it to pick words
-              full of these habits.
+              is its own effect. It learns in this browser after every Flow and Drill run and is
+              tested on each key before it learns from it. When no single key stands out, Drill uses
+              it to pick words full of these habits.
             </p>
           </>
         ) : (
@@ -772,13 +782,17 @@ function Habits() {
                 },
                 {
                   label: "slips",
-                  value: `${signed(Math.max(0, quality.slipLift) * 100, 0)}%`,
-                  note: "better than your average",
+                  value: quality.slipsTrusted ? `${signed(quality.slipLift * 100, 0)}%` : "none",
+                  note: quality.slipsTrusted
+                    ? "better than your average"
+                    : "no better than your average, so not shown",
                 },
                 {
                   label: "timing",
-                  value: `${signed(Math.max(0, quality.timeLift) * 100, 0)}%`,
-                  note: "better than your average",
+                  value: quality.timingTrusted ? `${signed(quality.timeLift * 100, 0)}%` : "none",
+                  note: quality.timingTrusted
+                    ? "better than your average"
+                    : "no better than your average, so not shown",
                 },
                 {
                   label: "calibration",
@@ -790,12 +804,16 @@ function Habits() {
             <div className={styles.split}>
               <figure className={styles.surface}>
                 <figcaption className={page.previewLabel}>
-                  <span>
-                    <i className={styles.swatchSlip} aria-hidden="true" /> chance of a slip
-                  </span>
-                  <span>
-                    <i className={styles.swatchTime} aria-hidden="true" /> time per key
-                  </span>
+                  {quality.slipsTrusted && (
+                    <span>
+                      <i className={styles.swatchSlip} aria-hidden="true" /> chance of a slip
+                    </span>
+                  )}
+                  {quality.timingTrusted && (
+                    <span>
+                      <i className={styles.swatchTime} aria-hidden="true" /> time per key
+                    </span>
+                  )}
                 </figcaption>
                 {rows.length === 0 ? (
                   <p className={styles.caption}>
@@ -811,18 +829,22 @@ function Habits() {
                             ["slip", factor.slipOdds, `${factor.slipOdds.toFixed(1)}×`],
                             ["time", factor.timeFactor, `${factor.timeFactor.toFixed(2)}×`],
                           ] as const
-                        ).map(([kind, value, text]) => (
-                          <span
-                            key={kind}
-                            className={styles.factorBar}
-                            data-kind={kind}
-                            data-side={value >= 1 ? "worse" : "better"}
-                            style={css({ "--size": scale(value) })}
-                          >
-                            <i className={styles.factorFill} aria-hidden="true" />
-                            <b className={styles.factorValue}>{text}</b>
-                          </span>
-                        ))}
+                        )
+                          .filter(([kind]) =>
+                            kind === "slip" ? quality.slipsTrusted : quality.timingTrusted,
+                          )
+                          .map(([kind, value, text]) => (
+                            <span
+                              key={kind}
+                              className={styles.factorBar}
+                              data-kind={kind}
+                              data-side={value >= 1 ? "worse" : "better"}
+                              style={css({ "--size": scale(value) })}
+                            >
+                              <i className={styles.factorFill} aria-hidden="true" />
+                              <b className={styles.factorValue}>{text}</b>
+                            </span>
+                          ))}
                       </li>
                     ))}
                   </ul>
@@ -1025,7 +1047,10 @@ function Timing({ flow }: { flow: Typed[] }) {
   const runs = flow.map((item) => ({ at: item.at, wpm: item.s.wpm ?? 0 }));
   const curve = warmUp(runs, 5);
   const usable = curve.filter((place) => place.runs >= 2 && place.change !== null);
-  const peak = [...usable].sort((a, b) => (b.change ?? 0) - (a.change ?? 0))[0];
+  // A run of the day only counts as your peak when its gain is more than noise.
+  const peak = [...usable]
+    .filter((place) => place.clear && (place.change ?? 0) > 0)
+    .sort((a, b) => (b.change ?? 0) - (a.change ?? 0))[0];
   const day = timeOfDay(runs);
   const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
   const maxChange = Math.max(1, ...usable.map((place) => place.change ?? 0));
@@ -1046,7 +1071,7 @@ function Timing({ flow }: { flow: Typed[] }) {
                   <b>{signed(peak.change ?? 0)} wpm</b> over your first.{" "}
                 </>
               ) : (
-                <>You're at full speed from your first run. </>
+                <>No run of the day is clearly faster than your first yet. </>
               )}
               {day.verdict?.clear && day.best ? (
                 <>
@@ -1060,7 +1085,7 @@ function Timing({ flow }: { flow: Typed[] }) {
             <p className={page.lead}>
               {peak && (peak.change ?? 0) > 1
                 ? `Warm up with ${peak.place - 1} easy ${peak.place === 2 ? "run" : "runs"} before anything you want to count.`
-                : "Skip the warm up and go straight to what matters."}{" "}
+                : "A gain only counts when it repeats across at least five days."}{" "}
               {day.verdict?.clear
                 ? `We're 95% sure the difference is between ${round(day.verdict.low)} and ${round(day.verdict.high)} wpm.`
                 : "A time of day is only called faster when the difference is bigger than the noise between your runs."}
@@ -1144,8 +1169,10 @@ function Stamina({ flow }: { flow: Typed[] }) {
           <>
             <p className={page.statement}>
               From the middle of a run to its end your pace{" "}
-              {Math.abs(change) < 0.03 ? (
-                <b>holds steady</b>
+              {!read.clear ? (
+                <>
+                  shows <b>no clear change</b>
+                </>
               ) : (
                 <>
                   {change < 0 ? "drops" : "climbs"} <b>{percent(Math.abs(change))}</b>
@@ -1154,15 +1181,17 @@ function Stamina({ flow }: { flow: Typed[] }) {
               .
             </p>
             <p className={page.lead}>
-              {change < -0.03
+              {read.clear && change < 0
                 ? "Tension builds as a run goes on. Relax your shoulders and keep a steady beat instead of sprinting the start."
-                : "You keep your pace once you're warmed up. The first seconds are slow for everyone, so they're left out."}
+                : read.clear
+                  ? "You speed up once you're warmed up. The first seconds are slow for everyone, so they're left out."
+                  : `Over ${read.runs} runs the change is somewhere between ${signed(read.low * 100)}% and ${signed(read.high * 100)}%, which includes none at all.`}
             </p>
           </>
         ) : (
           <Needs>
-            Stamina needs {5 - thirds.length} more Flow runs, comparing the middle third of each run
-            with its last.
+            Stamina needs {MIN_STAMINA_RUNS - thirds.length} more Flow runs, comparing the middle
+            third of each run with its last.
           </Needs>
         )
       }
@@ -1337,13 +1366,17 @@ export function StatsPage() {
   const profile = loadProfile();
   const typed = useMemo(() => {
     let practiced = 0;
-    return [...(runs ?? [])]
-      .map((run) => ({ run, at: new Date(run.finishedAt).getTime(), s: run.summary as Summary }))
-      .sort((a, b) => a.at - b.at)
-      .map((item) => {
-        practiced += (item.s.elapsedMs ?? 0) / 60_000;
-        return { ...item, practiced };
-      });
+    return (
+      [...(runs ?? [])]
+        .map((run) => ({ run, at: new Date(run.finishedAt).getTime(), s: run.summary as Summary }))
+        // A Learn screen where you find one key is not a run worth measuring.
+        .filter((item) => isMeasurable(item.s))
+        .sort((a, b) => a.at - b.at)
+        .map((item) => {
+          practiced += (item.s.elapsedMs ?? 0) / 60_000;
+          return { ...item, practiced };
+        })
+    );
   }, [runs]);
   const flow = typed.filter(
     (item) => item.run.mode === "flow" && item.s.comparable !== false && (item.s.wpm ?? 0) > 0,

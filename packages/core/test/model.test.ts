@@ -9,6 +9,7 @@ import {
   FEATURES,
   factors,
   hardestWords,
+  isMeasurable,
   learningCurve,
   modelQuality,
   replaySession,
@@ -100,8 +101,12 @@ group("the typist model", () => {
 group("deeper reads", () => {
   it("reads stamina from the middle of a run to its end", () => {
     expect(stamina([[60, 70, 70]])).toBeNull();
-    const fading = Array.from({ length: 6 }, () => [60, 80, 72] as const);
-    expect(stamina(fading)?.change).toBeCloseTo(-0.1);
+    const fading = Array.from({ length: 12 }, (_, at) => [60, 80, 72 + (at % 3)] as const);
+    expect(stamina(fading)?.change).toBeCloseTo(-0.0875, 2);
+    expect(stamina(fading)?.clear).toBe(true);
+    // Up some runs, down others: no clear change.
+    const mixed = Array.from({ length: 12 }, (_, at) => [60, 80, at % 2 ? 88 : 72] as const);
+    expect(stamina(mixed)?.clear).toBe(false);
   });
 
   it("recovers the power law of practice", () => {
@@ -162,5 +167,12 @@ group("a prior from other typists", () => {
     expect(warm.score.slipModel).toBeLessThan(cold.score.slipModel);
     expect(modelQuality(warm).ready).toBe(true);
     expect(modelQuality(cold).ready).toBe(false);
+  });
+});
+
+group("measurable runs", () => {
+  it("leaves out a screen that found one key", () => {
+    expect(isMeasurable({ elapsedMs: 0, positionsAttempted: 1 })).toBe(false);
+    expect(isMeasurable({ elapsedMs: 30_000, positionsAttempted: 120 })).toBe(true);
   });
 });
