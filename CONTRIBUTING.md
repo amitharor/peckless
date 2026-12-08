@@ -47,4 +47,8 @@ Breaking changes use `!` and a `BREAKING CHANGE:` footer.
   `SCORER_VERSION`.
 - Nothing on the keystroke path may touch React state, storage or the network.
 - Private research data and model artifacts never go in Git.
-- Update captures and docs in the same PR that changes behavior.
+- Update captures and docs in the same PR that changes behavior: run
+  `pnpm capture` when a captured screen changes, and keep the README's status
+  table and "Coming next" list true.
+- Interface changes follow [docs/design.md](docs/design.md). A change that
+  breaks one of its rules changes that file in the same PR.

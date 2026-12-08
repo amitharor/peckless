@@ -18,7 +18,8 @@
     "format": "biome check --write .",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "measure:latency": "node scripts/measure_latency.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "capture": "node scripts/capture_media.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
