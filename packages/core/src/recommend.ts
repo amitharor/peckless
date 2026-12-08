@@ -1,5 +1,11 @@
 import { createRandom, WORDS } from "./corpus.js";
-import { estimate, PRIOR_FAILURES, PRIOR_SUCCESSES, type SkillProfile } from "./skills.js";
+import {
+  estimate,
+  PRIOR_FAILURES,
+  PRIOR_SUCCESSES,
+  reviewsDue,
+  type SkillProfile,
+} from "./skills.js";
 
 /**
  * Chooses what to practice next and builds the drill text.
@@ -9,8 +15,11 @@ import { estimate, PRIOR_FAILURES, PRIOR_SUCCESSES, type SkillProfile } from "./
 export interface Target {
   readonly kind: "key" | "pair";
   readonly id: string;
-  /** Why this is a weak spot: it is missed too often, or it is too slow. */
-  readonly reason: "errors" | "speed";
+  /**
+   * Why it is in the drill: it is missed too often, it is too slow, or it
+   * was learned and is due for review before it fades.
+   */
+  readonly reason: "errors" | "speed" | "review";
   readonly attempts: number;
   readonly errors: number;
   readonly errorRate: number;
@@ -90,7 +99,24 @@ export function buildDrill(
     (target) => wordsWith(target.id, words).length >= MIN_WORDS,
   );
   const focus = usable[0] ?? null;
-  const review = usable.slice(1, 3);
+  // Skills due for review go first, so a fixed weakness comes back before
+  // it fades; then the next weak spots.
+  const due: Target[] = reviewsDue(profile, nowMs, 4)
+    .filter((item) => item.id !== focus?.id && wordsWith(item.id, words).length >= MIN_WORDS)
+    .map((item) => {
+      const stat = (item.kind === "key" ? profile.keys : profile.pairs)[item.id];
+      const read = stat ? estimate(stat, nowMs) : null;
+      return {
+        kind: item.kind,
+        id: item.id,
+        reason: "review" as const,
+        attempts: read?.attempts ?? 0,
+        errors: read?.errors ?? 0,
+        errorRate: read?.errorRate ?? 0,
+        cleanMs: read?.cleanMs ?? null,
+      };
+    });
+  const review = [...due, ...usable.slice(1)].slice(0, 3);
 
   const focusPool = focus ? wordsWith(focus.id, words) : [];
   const reviewPool = review.flatMap((target) => wordsWith(target.id, words));

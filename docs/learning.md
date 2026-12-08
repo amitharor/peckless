@@ -103,11 +103,28 @@ the fastest loop in the app, from a mistake to practice on exactly that.
 A drill is 36 words:
 
 - about **60%** contain the worst weak spot
-- about **20%** contain the next two weak spots, as review
+- about **20%** are review: skills due back first (below), then the next
+  weak spots
 - about **20%** are drawn from the whole word list, so nothing gets rusty
 
 The words are shuffled so the weak spot is spread through the drill. With no
 weak spot yet, the drill is a broad warm up and says so.
+
+Every other drill retrains keys your timing says are typed by the wrong
+finger ([how](ml.md#are-you-really-touch-typing)), and when no single key
+stands out, the typing model picks the words.
+
+### Spaced review
+
+Fixing a weak spot once isn't the same as keeping it. Each key and pair has
+a **half life**: how many days it holds without practice. It starts at a
+day, doubles after every session with at least three clean tries on it, and
+halves after a session with a slip, the way flashcard schedulers work. When
+a skill goes longer than its half life without practice, it's **due**, and
+it comes back in the next drill's review words, with the drill saying so.
+
+Common letters come up in every run, so they are never due. This is for the
+rare ones (q, z, x) and pairs that used to be weak.
 
 ## 5. Showing the reason
 

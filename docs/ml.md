@@ -159,6 +159,9 @@ it honest, and each one shows on the Stats page.
   of the same.
 - **When you fade.** Stamina compares the middle of each run with its end.
   If you fade, it points you to the beat in Settings, not harder text.
+- **When a fix starts to fade.** Every key and pair has a half life that
+  doubles each time you type it cleanly and halves when you slip. Rare ones
+  that go past it come back in Drill before you lose them.
 - **When you warm up slowly.** If your third run of the day is reliably
   your best, Stats tells you to warm up before the runs that count.
 - **When you ask your assistant.** Over MCP, Claude or another assistant

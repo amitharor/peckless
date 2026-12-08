@@ -8,6 +8,7 @@ import {
   fingerFor,
   rankTargets,
   replaySession,
+  reviewsDue,
   type SessionEvent,
   type SkillProfile,
 } from "../src/index.js";
@@ -143,5 +144,39 @@ describe("finger guide", () => {
     expect(fingerFor(";")).toBe("right pinky");
     expect(fingerFor(" ")).toBe("thumb");
     expect(fingerFor("~")).toBeNull();
+  });
+});
+
+describe("spaced review", () => {
+  const DAY = 86_400_000;
+  const clean = (target: string, at: number) =>
+    replaySession(
+      { target },
+      [...target].map((char, index) => ({ type: "insert" as const, char, at: at + index * 150 })),
+    );
+
+  it("doubles a skill's half life after clean sessions and halves it after a slip", () => {
+    let profile = emptyProfile();
+    for (let day = 0; day < 3; day++)
+      profile = applySession(profile, clean("quiz quiz quiz", 0), day * DAY);
+    expect(profile.keys.q?.halfLife).toBe(8);
+    const slip = replaySession({ target: "quiz quiz quiz" }, [
+      { type: "insert", char: "w", at: 0 },
+      ...[..."uiz quiz quiz"].map((char, index) => ({
+        type: "insert" as const,
+        char,
+        at: 150 + index * 150,
+      })),
+    ]);
+    profile = applySession(profile, slip, 3 * DAY);
+    expect(profile.keys.q?.halfLife).toBe(4);
+  });
+
+  it("brings a learned skill back once it has gone longer than its half life", () => {
+    let profile = emptyProfile();
+    for (let day = 0; day < 3; day++)
+      profile = applySession(profile, clean("quiz quiz quiz", 0), day * DAY);
+    expect(reviewsDue(profile, 3 * DAY).map((item) => item.id)).not.toContain("q");
+    expect(reviewsDue(profile, 12 * DAY).map((item) => item.id)).toContain("q");
   });
 });
