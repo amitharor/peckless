@@ -75,6 +75,8 @@ export {
 } from "./mastery.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
+  calibration,
+  calibrationError,
   describe,
   emptyModel,
   expectedMs,
@@ -104,7 +106,7 @@ export {
   SLOW_MARGIN,
   type Target,
 } from "./recommend.js";
-export { type Rhythm, rhythmOf } from "./rhythm.js";
+export { cleanGaps, type Rhythm, rhythmOf } from "./rhythm.js";
 export {
   type AttemptRecord,
   createSession,
@@ -146,6 +148,21 @@ export {
   msFromWpm,
   wpmFromMs,
 } from "./speed.js";
+export {
+  DAY_PARTS,
+  dayOf,
+  difference,
+  histogram,
+  linearFit,
+  mean,
+  median,
+  medianInterval,
+  quantile,
+  streaks,
+  type TimedRun,
+  timeOfDay,
+  warmUp,
+} from "./stats.js";
 export { speedTimeline, type Timeline } from "./timeline.js";
 export { measureTimerResolution } from "./timer.js";
 

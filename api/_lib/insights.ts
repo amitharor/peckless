@@ -1,5 +1,6 @@
 import {
   autoTargetWpm,
+  calibrationError,
   emptyModel,
   estimate,
   factors,
@@ -235,6 +236,7 @@ export async function habits(userId: string) {
         : "The model has not seen enough keys, or does not yet predict better than the typist's averages, so it reports nothing.",
       beatsAverageAtSlipsBy: quality.ready ? round(quality.slipLift * 100, 1) : null,
       beatsAverageAtTimingBy: quality.ready ? round(quality.timeLift * 100, 1) : null,
+      calibrationErrorPoints: quality.ready ? round((calibrationError(model) ?? 0) * 100, 2) : null,
       factors: quality.ready
         ? factors(model)
             .map((factor) => ({

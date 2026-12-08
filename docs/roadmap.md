@@ -28,7 +28,9 @@ more than the code does.
 | Data controls: complete history, export, reset, delete account          | Implemented  |
 | Settings and Account pages: previews, synced preferences, guide on miss | Implemented  |
 | MCP connector: read only insights for AI assistants, OAuth with consent | Implemented  |
-| History as a report: learning curve forecast, fingers, slips, stamina   | Implemented  |
+| Stats: a report with intervals, forecasts, rhythm, pairs, warm up       | Implemented  |
+| Where your next wpm are: each fix priced in wpm                         | Implemented  |
+| Model calibration on the Stats page                                     | Implemented  |
 | A typing model trained in the browser, validated on unseen keys         | Implemented  |
 | Drills from the model when no single key stands out                     | Implemented  |
 | Phone header in two rows at 390 px                                      | Implemented  |
@@ -43,7 +45,6 @@ In order. Each item moves up to Shipped when it ships.
 | Next                                                | Why                                              |
 | --------------------------------------------------- | ------------------------------------------------ |
 | Learn: next lesson and player bar as one card       | Mocked up                                        |
-| Calibration chart for the model on the History page | Predicted slip chance against what happened      |
 | Google sign in                                      | Ready in code; needs Google OAuth keys in Vercel |
 | Illustrated hands for the finger guide              | Needs real artwork, not drawn shapes             |
 | Reproducible ML experiment on per key outcomes (M5) | Every saved run already records per key data     |

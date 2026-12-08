@@ -4,7 +4,7 @@
  * screencast; each clip is a stretch of those frames, turned into a GIF
  * with ffmpeg so it plays inline on GitHub.
  *
- *   pnpm build && pnpm capture [url]
+ *   pnpm build && DATABASE_URL=<owner url> pnpm capture [url]
  *
  * Needs the app and API running (scripts/local_server.ts) and Chrome; set
  * CHROME_PATH if it is not at /usr/bin/google-chrome, and have ffmpeg on
@@ -49,11 +49,11 @@ await screencast.send("Page.startScreencast", {
 
 /** Stretches of the recording to keep, in seconds, and how fast to play them. */
 const clips = [];
-const clip = (name, start, end = now(), speed = 1, fps = 14) =>
-  clips.push({ name, start, end, speed, fps });
+const clip = (name, start, end = now(), speed = 1, fps = 14, width = 960) =>
+  clips.push({ name, start, end, speed, fps, width });
 
 /** Turns one clip's frames into a GIF that loops, 960 px wide. */
-function toGif({ name, start, end, speed, fps }) {
+function toGif({ name, start, end, speed, fps, width }) {
   const before = frames.filter((frame) => frame.at <= start).at(-1);
   const inside = frames.filter((frame) => frame.at > start && frame.at <= end);
   const shown = before ? [{ ...before, at: start }, ...inside] : inside;
@@ -68,7 +68,7 @@ function toGif({ name, start, end, speed, fps }) {
   writeFileSync(listFile, `${list}\nfile '${shown.at(-1)?.file}'\n`);
   const filters = [
     `fps=${fps}`,
-    "scale=960:-1:flags=lanczos",
+    `scale=${width}:-1:flags=lanczos`,
     "split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
   ].join(",");
   execFileSync("ffmpeg", [
@@ -108,34 +108,22 @@ const next = random(11);
 /** Keys this scripted typist reaches for, as a real one would. */
 const SLOW = new Set([..."bnyqxzvp"]);
 
-/** Keys typed by the same finger, so this typist can stumble between them. */
-const COLUMNS = ["qaz", "wsx", "edc", "rfvtgb", "yhnujm", "ik,", "ol.", "p;/"];
-const column = (char) => COLUMNS.findIndex((keys) => keys.includes(char));
-const sameFinger = (a, b) => a !== b && column(a) >= 0 && column(a) === column(b);
-
 /**
  * Types like a person at about 70 WPM: uneven gaps, slower on far keys, and
- * a slip on every `every`th letter. With `habits`, slips come instead from
- * one finger typing two keys in a row, the habit the History page should
- * find. `pace` scales every gap, so a series of runs can get faster. Every
- * other slip is fixed with Backspace; the rest stand.
+ * a slip on every `every`th letter. Every other slip is fixed with
+ * Backspace; the rest stand. `seconds` stops typing once a timed run ends.
  */
 async function typeLikeAPerson(
   target,
-  { every = 0, limit = target.length, habits = false, pace = 1, seconds = Infinity } = {},
+  { every = 0, limit = target.length, seconds = Infinity } = {},
 ) {
   const stop = Date.now() + seconds * 1000;
   let letters = 0;
   let slips = 0;
-  let previous;
   for (const char of target.slice(0, limit)) {
     if (Date.now() > stop) return;
-    const stumble = sameFinger(previous, char);
-    previous = char;
-    await page.waitForTimeout(pace * (110 + next() * 90 + (SLOW.has(char) ? 140 : 0)));
-    const slip = habits
-      ? char !== " " && next() < (stumble ? 0.35 : 0.015)
-      : char !== " " && every && ++letters % every === 0;
+    await page.waitForTimeout(110 + next() * 90 + (SLOW.has(char) ? 140 : 0));
+    const slip = char !== " " && every && ++letters % every === 0;
     if (slip) {
       await page.keyboard.type(char === "x" ? "z" : "x");
       if (++slips % 2 === 1) continue;
@@ -195,33 +183,6 @@ await typeLikeAPerson(code.slice(44), { every: 17, limit: 50 });
 clip("demo-code", codeStarted, now(), 1.5);
 await page.keyboard.press("Escape");
 
-// 5. History needs a few weeks of evidence: nine more Flow runs, each a
-// little faster, with one planted habit for the typing model to find.
-for (let run = 0; run < 9; run++) {
-  await page.getByRole("button", { name: "Flow", exact: true }).click();
-  await text().locator("span").first().waitFor();
-  const words = (await text().textContent()) ?? "";
-  await typeLikeAPerson(words, { habits: true, pace: 1.15 - run * 0.05, seconds: 31 });
-  await page.getByRole("region", { name: "Your result" }).waitFor({ timeout: 40_000 });
-}
-await page.getByRole("button", { name: "History" }).click();
-await page.getByRole("heading", { name: "History", level: 1 }).waitFor();
-await shot("history");
-// A slow scroll through the whole report, for the demo clip.
-await page.mouse.move(VIEWPORT.width / 2, VIEWPORT.height / 2);
-const historyStarted = now();
-await page.waitForTimeout(1500);
-for (const id of ["progress", "habits", "fingers", "slips", "stamina"]) {
-  await page.evaluate((section) => {
-    document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, id);
-  await page.waitForTimeout(2200);
-}
-// Scrolling repaints the whole screen, so fewer frames keep the file small.
-clip("demo-history", historyStarted, now(), 1.2, 8);
-await page.locator("#habits").scrollIntoViewIfNeeded();
-await shot("history-model");
-
 // 6. Settings: every choice beside a preview of what it changes.
 await page.getByRole("button", { name: "Settings" }).click();
 await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
@@ -252,6 +213,72 @@ await page.waitForTimeout(2200);
 clip("demo-learn", learnStarted);
 
 await screencast.send("Page.stopScreencast");
+
+// 8. Stats needs weeks of practice, which a script can't type in a few
+// minutes. A fresh account gets a month from the simulated typist in
+// scripts/seed_typist.ts: keystroke events run through the app's own
+// scoring, skills and model code. Only the hands are simulated.
+const owner = process.env.DATABASE_URL;
+if (!owner) throw new Error("set DATABASE_URL (the database owner) so Stats can be seeded");
+const statsContext = await browser.newContext({ viewport: VIEWPORT, colorScheme: "light" });
+const stats = await statsContext.newPage();
+await stats.goto(base);
+const email = `demo-${Date.now()}@test.dev`;
+await stats.evaluate(async (address) => {
+  await fetch("/api/auth/sign-up/email", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: address, password: "correct horse 1", name: "Demo Typist" }),
+  });
+}, email);
+execFileSync("pnpm", ["exec", "tsx", "scripts/seed_typist.ts", email], {
+  env: { ...process.env, DATABASE_URL: owner },
+  stdio: "inherit",
+});
+const statsCast = await statsContext.newCDPSession(stats);
+statsCast.on("Page.screencastFrame", ({ data, sessionId }) => {
+  const file = join(videoDir, `${String(frames.length).padStart(6, "0")}.jpg`);
+  writeFileSync(file, Buffer.from(data, "base64"));
+  frames.push({ at: now(), file });
+  statsCast.send("Page.screencastFrameAck", { sessionId }).catch(() => {});
+});
+await stats.goto(`${base}/stats`);
+await stats.getByRole("heading", { name: "Stats", level: 1 }).waitFor();
+await stats.waitForTimeout(2500);
+await statsCast.send("Page.startScreencast", {
+  format: "jpeg",
+  quality: 85,
+  maxWidth: VIEWPORT.width,
+  maxHeight: VIEWPORT.height,
+});
+const statsShot = async (name) => {
+  await stats.waitForTimeout(400);
+  await stats.screenshot({ path: `${OUT}${name}.png` });
+  console.log(`docs/media/${name}.png`);
+};
+await statsShot("stats");
+const statsStarted = now();
+await stats.waitForTimeout(1800);
+for (const id of ["progress", "tradeoff", "rhythm", "habits", "pairs", "fingers", "timing"]) {
+  await stats.evaluate((section) => {
+    document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, id);
+  await stats.waitForTimeout(2300);
+}
+// Scrolling repaints the whole screen, so fewer frames keep the file small.
+clip("demo-stats", statsStarted, now(), 1.3, 7, 880);
+await statsCast.send("Page.stopScreencast");
+for (const [id, name] of [
+  ["habits", "stats-model"],
+  ["pairs", "stats-pairs"],
+  ["rhythm", "stats-rhythm"],
+]) {
+  await stats.evaluate((section) => {
+    document.getElementById(section)?.scrollIntoView({ block: "start" });
+  }, id);
+  await statsShot(name);
+}
+
 for (const each of clips) toGif(each);
 rmSync(videoDir, { recursive: true, force: true });
 await browser.close();

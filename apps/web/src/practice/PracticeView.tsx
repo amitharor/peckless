@@ -38,10 +38,10 @@ import {
 import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
-import { HistoryPage } from "../history/HistoryPage.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { setPref, usePrefs } from "../settings/prefs.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
+import { StatsPage } from "../stats/StatsPage.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { bestWpm, loadHistory, recordSession } from "./history.js";
@@ -112,13 +112,15 @@ function loadLanguage(): CodeLanguage {
   }
 }
 
-type Screen = "practice" | "history" | "settings" | "account";
+type Screen = "practice" | "stats" | "settings" | "account";
 
-const PAGES: ReadonlyArray<Screen> = ["history", "settings", "account"];
+const PAGES: ReadonlyArray<Screen> = ["stats", "settings", "account"];
 
-/** History, Settings and Account are pages with their own address. */
+/** Stats, Settings and Account are pages with their own address. */
 function screenFromPath(): Screen {
   const path = window.location.pathname.replace(/\/+$/, "").slice(1);
+  // History was the old name for Stats; old links still land there.
+  if (path === "history") return "stats";
   return PAGES.find((page) => page === path) ?? "practice";
 }
 
@@ -355,7 +357,7 @@ export function PracticeView() {
       : null;
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-screen={screen}>
       <header className={styles.header}>
         <Mascot className={phase === "done" ? `${styles.mascot} ${styles.hop}` : styles.mascot} />
         <span className={styles.wordmark}>peckless</span>
@@ -526,7 +528,7 @@ export function PracticeView() {
         </p>
       </section>
 
-      {screen === "history" && <HistoryPage />}
+      {screen === "stats" && <StatsPage />}
       {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
       {screen === "account" && vault.account && <AccountPage />}
 

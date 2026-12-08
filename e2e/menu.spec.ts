@@ -21,12 +21,15 @@ test.describe("menus", () => {
     await expect(dialog).toBeHidden();
   });
 
-  test("History is a report page that fills in as you type", async ({ page }) => {
-    await page.goto("/history");
-    await expect(page.getByRole("heading", { name: "History", level: 1 })).toBeVisible();
-    await expect(page.getByText("Nothing yet.")).toBeVisible();
-    // Each section says what it still needs rather than guessing.
+  test("Stats is a report that says what it still needs", async ({ page }) => {
+    await page.goto("/stats");
+    await expect(page.getByRole("heading", { name: "Stats", level: 1 })).toBeVisible();
+    // Each section says how much more data it needs rather than guessing.
+    await expect(page.getByText(/Five Flow runs give a typical speed/)).toBeVisible();
     await expect(page.getByText(/Your typing model has learned from 0 of the/)).toBeVisible();
+    // The old address still works.
+    await page.goto("/history");
+    await expect(page.getByRole("heading", { name: "Stats", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Flow", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
   });

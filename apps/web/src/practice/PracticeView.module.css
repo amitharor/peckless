@@ -654,6 +654,16 @@
   transition: opacity 400ms ease;
 }
 
+/*
+ * On the long pages the sun stays at the top and scrolls away, so yolk
+ * numbers further down never sit on top of it. The page is centred, so
+ * the offset adds back the margin to keep the sun where it was.
+ */
+.page:not([data-screen="practice"])::before {
+  position: absolute;
+  right: calc(-14vmin - (100vw - 100%) / 2);
+}
+
 :global(html[data-typing="true"]) .page::before {
   opacity: 0;
 }

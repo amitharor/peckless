@@ -1,8 +1,8 @@
 import styles from "./Menu.module.css";
 
-type Page = "history" | "settings";
+type Page = "stats" | "settings";
 
-/** History and Settings are pages; the header links to them. */
+/** Stats and Settings are pages; the header links to them. */
 export function HeaderMenu<S extends string>({
   screen,
   onPage,
@@ -12,7 +12,7 @@ export function HeaderMenu<S extends string>({
 }) {
   return (
     <>
-      {(["history", "settings"] as const).map((page) => {
+      {(["stats", "settings"] as const).map((page) => {
         const current = (screen as string) === page;
         return (
           <button
@@ -22,7 +22,7 @@ export function HeaderMenu<S extends string>({
             aria-current={current ? "page" : undefined}
             onClick={() => onPage(page)}
           >
-            {page === "history" ? "History" : "Settings"}
+            {page === "stats" ? "Stats" : "Settings"}
           </button>
         );
       })}
