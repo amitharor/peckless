@@ -1,6 +1,5 @@
 import { expect, describe as group, it } from "vitest";
 import {
-  applySession,
   averageModels,
   calibration,
   calibrationError,
@@ -9,7 +8,6 @@ import {
   emptyModel,
   FEATURES,
   factors,
-  handsBreakdown,
   hardestWords,
   learningCurve,
   modelQuality,
@@ -100,22 +98,6 @@ group("the typist model", () => {
 });
 
 group("deeper reads", () => {
-  it("groups key evidence by finger, hand and row", () => {
-    const run = replaySession(
-      { target: "asdf jkl; asdf" },
-      [..."asdf jkl; asdf"].map((char, at) => ({ type: "insert" as const, char, at: at * 200 })),
-    );
-    const { fingers, hands, rows } = handsBreakdown(
-      applySession({ version: 1, keys: {}, pairs: {}, sessions: 0 }, run, 0),
-      0,
-    );
-    expect(fingers).toHaveLength(8);
-    expect(fingers[0]?.attempts).toBe(2);
-    expect(hands.map((item) => item.attempts)).toEqual([8, 4]);
-    expect(rows[1]?.attempts).toBe(12);
-    expect(rows[0]?.attempts).toBe(0);
-  });
-
   it("reads stamina from the middle of a run to its end", () => {
     expect(stamina([[60, 70, 70]])).toBeNull();
     const fading = Array.from({ length: 6 }, () => [60, 80, 72] as const);

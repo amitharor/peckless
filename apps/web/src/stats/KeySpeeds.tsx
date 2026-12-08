@@ -1,7 +1,5 @@
 import {
   estimate,
-  FINGER_ORDER,
-  type FingerMap,
   forecast,
   KEYBOARD_ROWS,
   msFromWpm,
@@ -72,49 +70,6 @@ export function KeySpeeds({ profile, targetWpm }: { profile: SkillProfile; targe
               >
                 <b>{key}</b>
                 <small>{item ? Math.round(item.wpm) : ""}</small>
-              </span>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-const FINGER_SHORT = ["P", "R", "M", "I", "I", "M", "R", "P"];
-const FINGER_KIND = ["pinky", "ring", "middle", "index", "index", "middle", "ring", "pinky"];
-
-/**
- * The keyboard as your timing says you type it: each key marked with the
- * finger that types it, and keys that left their touch typing finger
- * striped, with the finger that took them over.
- */
-export function FingerKeyboard({ read }: { read: FingerMap }) {
-  const moved = new Map(read.moved.map((move) => [move.key, move]));
-  return (
-    <div className={styles.keyRows} role="img" aria-label="Which finger types each key">
-      {LETTER_ROWS.map((row, index) => (
-        <div
-          key={row.join("")}
-          className={styles.keyRow}
-          style={{ "--indent": index } as CSSProperties}
-        >
-          {row.map((key) => {
-            const group = read.groups[key];
-            const move = moved.get(key);
-            return (
-              <span
-                key={key}
-                className={move ? `${styles.fingerKey} ${styles.fingerMoved}` : styles.fingerKey}
-                data-finger={group === undefined ? undefined : FINGER_KIND[group]}
-                title={
-                  group === undefined
-                    ? `${key.toUpperCase()}: not enough typing yet`
-                    : `${key.toUpperCase()}: your ${FINGER_ORDER[group]}${move ? `, not your ${FINGER_ORDER[move.from]}` : ""}`
-                }
-              >
-                <b>{key}</b>
-                <small>{group === undefined ? "" : FINGER_SHORT[group]}</small>
               </span>
             );
           })}

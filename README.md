@@ -25,15 +25,11 @@ A touch typing trainer that works out _why_ you slip, drills exactly that, and t
 ## Why Peckless
 
 Typing trainers count which keys you get wrong. That's a list, not an
-explanation. Peckless is built around five ideas:
+explanation. Peckless is built around four ideas:
 
-- **It knows if you're really touch typing.** From timing alone, it works
-  out which keys share a finger, spots pinkies that never get used, and
-  retrains the keys on the wrong finger.
-  [How](docs/ml.md#are-you-really-touch-typing)
 - **Explain, don't just measure.** A small model of your typing, trained
-  in your browser, separates the causes behind slow keys: one finger
-  twice in a row, row jumps, the pinky, fading late in a run.
+  in your browser, separates the causes behind slow keys: pairs like
+  `ed` and `un`, row jumps, the outer keys, fading late in a run.
   [How it works](docs/ml.md)
 - **Practice picks itself.** Drill builds from your weakest keys, the
   words you missed, or the habits the model found, and always says why it
@@ -73,28 +69,28 @@ explanation. Peckless is built around five ideas:
 <summary><b>More screens</b></summary>
 <br/>
 
-| Your hands                                                                                                                                     | Stats                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| ![The keyboard by the finger that really types each key, read from timing: the pinky keys are on the ring fingers](docs/media/stats-hands.png) | ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)               |
-| **What slows you down**                                                                                                                        | **Letter pairs**                                                                                                    |
-| ![Each habit's effect on slips and time, and the model's calibration](docs/media/stats-model.png)                                              | ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                             |
-| **Rhythm**                                                                                                                                     | **Result**                                                                                                          |
-| ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)                                                        | ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) |
+| Stats                                                                                                               | What slows you down                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)               | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png) |
+| **Letter pairs**                                                                                                    | **Rhythm**                                                                                          |
+| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                             | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)             |
+| **Result**                                                                                                          | **Settings**                                                                                        |
+| ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                        |
 
 </details>
 
 ## A model of how you type
 
 Two people can both type 55 wpm for completely different reasons: one
-slips when a finger has to type twice in a row, the other just keeps
+slips on pairs like `ed` and `un`, the other just keeps
 pausing. A generic trainer gives them the same lesson. Peckless doesn't.
 
 After every run, two small models learn how much each habit changes your
 chance of a slip and the time a key takes, **with every other habit held
 equal**. That's what a per key count can't do.
 
-> When one finger types two keys in a row (ed, un), a slip is **1.3 times**
-> as likely and keys take **1.51 times** as long.
+> On pairs like ed, un, ki and ft, a slip is **1.3 times** as likely and
+> keys take **1.51 times** as long.
 
 - **Readable by design.** Logistic and linear regression over 16 named
   habits. Every weight becomes a sentence like the one above.
@@ -128,16 +124,16 @@ flowchart LR
   A <--> AI[Your AI assistant<br/>OAuth 2.1 + MCP]
 ```
 
-| Area            | What's there                                                                                                                                                                                                                                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hot path**    | React renders once. A key runs a pure reducer and touches one element. Handler p95 **0.3 ms**, 1.8 ms with the CPU slowed 4×. [Measured](docs/performance.md)                                                                                                                                                   |
-| **Correctness** | Events carry timestamps, so any session replays exactly. Input from paste, IME composition and autocorrect is detected and kept out of scores.                                                                                                                                                                  |
-| **ML**          | Online logistic and linear regression with L2 and a population prior, progressive validation and calibration, a finger map from timing (ICM with bootstrap stability), a Thompson sampling bandit, spaced review, bootstrap and Welch intervals. A [reproducible experiment](docs/experiment.md) checked in CI. |
-| **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                                                                          |
-| **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                                                                                 |
-| **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                                                                                |
-| **Quality**     | 132 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                                                                                                                                                      |
-| **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                                                                            |
+| Area            | What's there                                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Hot path**    | React renders once. A key runs a pure reducer and touches one element. Handler p95 **0.3 ms**, 1.8 ms with the CPU slowed 4×. [Measured](docs/performance.md)                                                                                          |
+| **Correctness** | Events carry timestamps, so any session replays exactly. Input from paste, IME composition and autocorrect is detected and kept out of scores.                                                                                                         |
+| **ML**          | Online logistic and linear regression with L2 and a population prior, progressive validation and calibration, a Thompson sampling bandit, spaced review, bootstrap and Welch intervals. A [reproducible experiment](docs/experiment.md) checked in CI. |
+| **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                 |
+| **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                        |
+| **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                       |
+| **Quality**     | 132 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                                                                                             |
+| **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                   |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
 Better Auth · Model Context Protocol · Postgres (Neon) · Vercel · pnpm workspaces

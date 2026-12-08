@@ -12,7 +12,6 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
-  applySession,
   averageModels,
   baseKey,
   chooseArm,
@@ -21,9 +20,7 @@ import {
   type DrillArm,
   emptyBandit,
   emptyModel,
-  emptyProfile,
   expectedMs,
-  fingerMap,
   keystrokes,
   playArm,
   rewardArm,
@@ -32,8 +29,7 @@ import {
   type TypistModel,
   trainModel,
 } from "../packages/core/src/index.js";
-import { fingerFor } from "../packages/core/src/layout.js";
-import { actualFinger, makeTypist, type Typist, typeRun } from "./simulate.js";
+import { makeTypist, type Typist, typeRun } from "./simulate.js";
 
 const TYPISTS = 40;
 const TRAIN_RUNS = 20;
@@ -183,42 +179,7 @@ const relative = (name: string, runs: number, pick: (score: Score) => number) =>
   return { value, lift: 1 - value / base };
 };
 
-// 2. Which fingers: does the finger map find keys on the wrong finger?
-let truePositives = 0;
-let falsePositives = 0;
-let falseNegatives = 0;
-let verdictsRight = 0;
-let read = 0;
-const byHands: Record<Typist["hands"], { right: number; read: number }> = {
-  touch: { right: 0, read: 0 },
-  "no-pinky": { right: 0, read: 0 },
-  "two-finger": { right: 0, read: 0 },
-};
-for (const [who, runs] of runsOf.entries()) {
-  const typist = typists[who] as Typist;
-  const profile = runs.reduce(
-    (current, run, at) => applySession(current, run, at * 3_600_000),
-    emptyProfile(),
-  );
-  const map = fingerMap(profile, runs.length * 3_600_000);
-  if (!map) continue;
-  read += 1;
-  const found = new Set(map.moved.map((move) => move.key));
-  for (const key of Object.keys(map.groups)) {
-    const moved = actualFinger(typist, key) !== fingerFor(key);
-    if (moved && found.has(key)) truePositives += 1;
-    else if (!moved && found.has(key)) falsePositives += 1;
-    else if (moved && !found.has(key)) falseNegatives += 1;
-  }
-  const right = (typist.hands === "touch") === (map.verdict === "touch");
-  if (right) verdictsRight += 1;
-  byHands[typist.hands].read += 1;
-  byHands[typist.hands].right += right ? 1 : 0;
-}
-const precision = truePositives / Math.max(1, truePositives + falsePositives);
-const recall = truePositives / Math.max(1, truePositives + falseNegatives);
-
-// 3. Choosing drills: regret of the bandit against picking at random.
+// 2. Choosing drills: regret of the bandit against picking at random.
 const ROUNDS = 150;
 function regret(policy: "thompson" | "random", seed: number) {
   const random = createRandom(seed);
@@ -285,18 +246,7 @@ Lower is better; the percentage is the improvement over your own average.
 | --- | --- | --- | --- | --- |
 ${["Your average", "Per key counts", "Typing model", "Typing model + prior"].map((name) => `| ${name} | ${line(name)} |`).join("\n")}
 
-## 2. Finding keys typed with the wrong finger
-
-From timing alone, over ${read} typists with enough pairs to read:
-
-| Measure | Result |
-| --- | --- |
-| Precision: keys it said were on the wrong finger, that were | ${pct(precision)} |
-| Recall: keys on the wrong finger that it found | ${pct(recall)} |
-| Touch typist or not, called right | ${pct(verdictsRight / Math.max(1, read))} |
-${(["touch", "no-pinky", "two-finger"] as const).map((hands) => `| ... for typists who ${hands === "touch" ? "touch type" : hands === "no-pinky" ? "skip their pinkies" : "use two fingers a hand"} | ${pct(byHands[hands].right / Math.max(1, byHands[hands].read))} of ${byHands[hands].read} |`).join("\n")}
-
-## 3. Choosing the kind of drill
+## 2. Choosing the kind of drill
 
 ${thompson.length} simulated typists, each with a hidden best kind of drill and noisy
 rewards, over ${ROUNDS} drills.

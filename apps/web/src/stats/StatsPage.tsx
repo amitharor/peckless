@@ -5,13 +5,9 @@ import {
   ERROR_HELP,
   type ErrorKind,
   estimate,
-  FINGER_ORDER,
   factors,
-  type Group,
-  handsBreakdown,
   learningCurve,
   linearFit,
-  MIN_PAIRS_FOR_FINGERS,
   MODEL_READY,
   MODEL_READY_WITH_PRIOR,
   median,
@@ -29,7 +25,6 @@ import { fetchRuns, getState, type Run, runsThisVisit, settings } from "../accou
 import menu from "../menu/Menu.module.css";
 import { Page, Section } from "../page/Page.js";
 import { GAP_BIN_MS, GAP_BINS } from "../practice/clock.js";
-import { fingersOf } from "../practice/fingers.js";
 import { loadModel } from "../practice/model.js";
 import { loadProfile } from "../practice/profile.js";
 import { targetWpm } from "../practice/target.js";
@@ -45,7 +40,7 @@ import {
   Scatter,
   Spark,
 } from "./charts.js";
-import { FingerKeyboard, KeySpeeds, keySpeeds } from "./KeySpeeds.js";
+import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
 import styles from "./Stats.module.css";
 
 /**
@@ -80,13 +75,11 @@ interface Typed {
 
 const SECTIONS = [
   { id: "overview", title: "Overview" },
-  { id: "hands", title: "Your hands" },
   { id: "progress", title: "Progress" },
   { id: "tradeoff", title: "Speed and accuracy" },
   { id: "rhythm", title: "Rhythm" },
   { id: "habits", title: "What slows you" },
   { id: "pairs", title: "Letter pairs" },
-  { id: "fingers", title: "Fingers" },
   { id: "slips", title: "Slips" },
   { id: "timing", title: "When you're fastest" },
   { id: "stamina", title: "Stamina" },
@@ -207,20 +200,27 @@ function nextGains(typed: Typed[], profile: SkillProfile, now: number, wpm: numb
       how: "Read a word ahead; turn on the beat.",
     });
   }
-  const { fingers } = handsBreakdown(profile, now);
-  const known = fingers.filter((finger) => finger.wpm !== null && finger.attempts >= 20);
-  const keys = known.reduce((sum, finger) => sum + finger.attempts, 0);
-  if (known.length >= 6 && keys > 0) {
-    const ms = (finger: Group) => 12_000 / (finger.wpm ?? 1);
-    const time = known.reduce((sum, finger) => sum + finger.attempts * ms(finger), 0);
+  // Your slowest letters brought up to your average letter.
+  const letters = Object.entries(profile.keys)
+    .filter(([key]) => /^[a-z]$/.test(key))
+    .map(([key, stat]) => ({ key, ...estimate(stat, now) }))
+    .filter((item) => item.cleanMs !== null && item.attempts >= 20);
+  const keys = letters.reduce((sum, item) => sum + item.attempts, 0);
+  if (letters.length >= 10 && keys > 0) {
+    const time = letters.reduce((sum, item) => sum + item.attempts * (item.cleanMs ?? 0), 0);
     const average = time / keys;
-    const slowest = [...known].sort((a, b) => ms(b) - ms(a))[0];
-    if (slowest && ms(slowest) > average) {
-      const better = time - slowest.attempts * (ms(slowest) - average);
+    const slowest = [...letters]
+      .sort((a, b) => (b.cleanMs ?? 0) - (a.cleanMs ?? 0))
+      .slice(0, 5)
+      .filter((item) => (item.cleanMs ?? 0) > average);
+    if (slowest.length > 0) {
+      const better =
+        time -
+        slowest.reduce((sum, item) => sum + item.attempts * ((item.cleanMs ?? 0) - average), 0);
       gains.push({
-        what: `Your ${slowest.name} at your average`,
+        what: `Your slowest keys (${slowest.map((item) => item.key).join(", ")}) at your average`,
         gain: wpm * (time / better) - wpm,
-        how: "A few Drills on that finger's keys.",
+        how: "Drill picks them once your accuracy holds.",
       });
     }
   }
@@ -391,112 +391,6 @@ function Overview({
         <Calendar minutesByDay={byDay} now={now} weeks={26} />
       </figure>
     </section>
-  );
-}
-
-const FINGER_NAMES = FINGER_ORDER.map((name) => name.replace(" finger", ""));
-
-function Hands({ profile, typed }: { profile: SkillProfile; typed: Typed[] }) {
-  const read = fingersOf(profile);
-  const pairs = Object.keys(profile.pairs).length;
-  const mirror = typed.reduce((sum, item) => sum + (item.s.errorKinds?.hand ?? 0), 0);
-  const slips = typed.reduce(
-    (sum, item) => sum + Object.values(item.s.errorKinds ?? {}).reduce((a, b) => a + (b ?? 0), 0),
-    0,
-  );
-  const pinkyText = (side: "left" | "right") => {
-    const used = read?.pinkies[side];
-    return used === null || used === undefined ? "n/a" : used ? "used" : "not used";
-  };
-  const byFinger = new Map<number, string[]>();
-  for (const move of read?.moved ?? []) {
-    byFinger.set(move.to, [...(byFinger.get(move.to) ?? []), move.key]);
-  }
-  const takeovers = [...byFinger].map(
-    ([finger, keys]) => `your ${FINGER_NAMES[finger]} also types ${keys.join(", ")}`,
-  );
-
-  let statement: ReactNode;
-  if (!read) {
-    statement = (
-      <Needs>
-        This reads which fingers you really use from how long each pair of letters takes. It needs
-        about {MIN_PAIRS_FOR_FINGERS} pairs typed five times each; you have{" "}
-        {Math.min(pairs, MIN_PAIRS_FOR_FINGERS)} or fewer.
-      </Needs>
-    );
-  } else if (read.verdict === "touch") {
-    statement = (
-      <p className={page.statement}>
-        You type like a <b>touch typist</b>: all <b>{read.fingersUsed}</b> fingers, each on its own
-        keys.
-      </p>
-    );
-  } else {
-    statement = (
-      <p className={page.statement}>
-        Your timing says you type with about <b>{read.fingersUsed} fingers</b>
-        {read.pinkies.left === false || read.pinkies.right === false ? (
-          <>
-            , and your <b>pinkies sit out</b>
-          </>
-        ) : null}
-        .
-      </p>
-    );
-  }
-  return (
-    <Section
-      index={at("hands")}
-      id="hands"
-      title="Your hands"
-      wide
-      lead={
-        <>
-          {statement}
-          {read && (
-            <p className={page.lead}>
-              {read.verdict === "touch"
-                ? `When one finger has to type two keys in a row, you're ${read.sameFingerCost.toFixed(1)} times slower, exactly the pattern of fingers that each own their keys.`
-                : `${cap(takeovers.slice(0, 3).join("; "))}. Every other Drill now retrains those keys, so watch this map fill back in.`}{" "}
-              Nothing watches your hands: a finger can't press two keys at once, so the pairs that
-              are slow give away which keys share a finger.
-              {slips >= 30 &&
-                ` ${percent(mirror / slips)} of your slips hit the same key on the other hand, a slip touch typists make.`}
-            </p>
-          )}
-        </>
-      }
-      preview={
-        read ? (
-          <div className={styles.stack}>
-            <div className={styles.surface}>
-              <FingerKeyboard read={read} />
-              <ul className={styles.fingerLegend}>
-                {(["index", "middle", "ring", "pinky"] as const).map((kind) => (
-                  <li key={kind}>
-                    <i className={styles.fingerSwatch} data-finger={kind} /> {kind}
-                  </li>
-                ))}
-                <li>
-                  <i className={styles.fingerSwatch} data-finger="moved" /> typed by another finger
-                </li>
-              </ul>
-            </div>
-            <Strip
-              cells={[
-                { label: "fingers", value: read.fingersUsed, note: "of 8, from timing" },
-                { label: "left pinky", value: pinkyText("left"), note: "a, q, z" },
-                { label: "right pinky", value: pinkyText("right"), note: "p, ;, /" },
-                { label: "letter pairs", value: read.pairs, note: "timed 5 times or more" },
-              ]}
-            />
-          </div>
-        ) : (
-          <Empty>Your keyboard, by the finger that types each key, appears here.</Empty>
-        )
-      }
-    />
   );
 }
 
@@ -1071,81 +965,6 @@ function Pairs({ profile, now }: { profile: SkillProfile; now: number }) {
   );
 }
 
-function Fingers({ profile, target, now }: { profile: SkillProfile; target: number; now: number }) {
-  const { fingers, hands, rows } = handsBreakdown(profile, now);
-  const known = fingers.filter((finger) => finger.wpm !== null && finger.attempts >= 20);
-  const slowest = [...known].sort((a, b) => (a.wpm ?? 0) - (b.wpm ?? 0))[0];
-  const sloppiest = [...known].sort((a, b) => (b.errorRate ?? 0) - (a.errorRate ?? 0))[0];
-  const top = Math.max(target, ...known.map((finger) => finger.wpm ?? 0));
-  const bars = (hand: ReadonlyArray<Group>): Bar[] =>
-    hand.map((finger) => ({
-      key: finger.name,
-      label: cap(finger.name.replace(/^(left|right) /, "").replace(" finger", "")),
-      share: finger.wpm === null ? 0 : finger.wpm / top,
-      value: finger.wpm === null ? "n/a" : String(Math.round(finger.wpm)),
-      note: finger.errorRate === null ? "" : percent(finger.errorRate),
-      marked: finger === slowest,
-    }));
-  const byRow = (name: string) => rows.find((item) => item.name === name);
-  const [left, right] = hands;
-  const load =
-    left && right && left.attempts + right.attempts > 0
-      ? left.attempts / (left.attempts + right.attempts)
-      : null;
-  return (
-    <Section
-      index={at("fingers")}
-      id="fingers"
-      title="Fingers"
-      lead={
-        known.length >= 4 && slowest && sloppiest ? (
-          <>
-            <p className={page.statement}>
-              Your <b>{slowest.name}</b> is the slowest at {Math.round(slowest.wpm ?? 0)} wpm.
-              {sloppiest !== slowest &&
-                ` Your ${sloppiest.name} slips most, on ${percent(sloppiest.errorRate ?? 0)} of first tries.`}
-            </p>
-            <p className={page.lead}>
-              Top row {Math.round(byRow("top")?.wpm ?? 0)}, home{" "}
-              {Math.round(byRow("home")?.wpm ?? 0)}, bottom {Math.round(byRow("bottom")?.wpm ?? 0)}{" "}
-              wpm.
-              {load !== null &&
-                ` Your left hand types ${percent(load)} of letters at ${round(left?.wpm ?? 0)} wpm; your right ${round(right?.wpm ?? 0)}.`}{" "}
-              A Drill aimed at one finger's keys helps more than more Flow.
-            </p>
-          </>
-        ) : (
-          <Needs>Each finger needs about 20 tries before its speed means anything.</Needs>
-        )
-      }
-      preview={
-        <figure className={styles.surface}>
-          <figcaption className={page.previewLabel}>
-            <span>wpm, then first try slips</span>
-            <span>
-              target <b>{target}</b> marked
-            </span>
-          </figcaption>
-          <h3 className={styles.group}>Left hand</h3>
-          <Bars
-            bars={bars(fingers.slice(0, 4))}
-            tone="yolk"
-            target={target / top}
-            label="Left hand"
-          />
-          <h3 className={styles.group}>Right hand</h3>
-          <Bars
-            bars={bars(fingers.slice(4))}
-            tone="yolk"
-            target={target / top}
-            label="Right hand"
-          />
-        </figure>
-      }
-    />
-  );
-}
-
 function Slips({ typed }: { typed: Typed[] }) {
   const counts = new Map<ErrorKind, number>();
   for (const item of typed) {
@@ -1539,13 +1358,11 @@ export function StatsPage() {
   return (
     <Page title="Stats" subtitle={subtitle} sections={SECTIONS}>
       <Overview typed={typed} flow={flow} profile={profile} now={now} />
-      <Hands profile={profile} typed={typed} />
       <Progress typed={typed} flow={flow} target={target} />
       <Tradeoff flow={flow} />
       <Rhythm typed={typed} />
       <Habits />
       <Pairs profile={profile} now={now} />
-      <Fingers profile={profile} target={target} now={now} />
       <Slips typed={typed} />
       <Timing flow={flow} />
       <Stamina flow={flow} />

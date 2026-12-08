@@ -259,7 +259,7 @@ const statsShot = async (name) => {
 await statsShot("stats");
 const statsStarted = now();
 await stats.waitForTimeout(1800);
-for (const id of ["hands", "progress", "tradeoff", "rhythm", "habits", "pairs", "timing"]) {
+for (const id of ["progress", "tradeoff", "rhythm", "habits", "pairs", "timing"]) {
   await stats.evaluate((section) => {
     document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, id);
@@ -269,7 +269,6 @@ for (const id of ["hands", "progress", "tradeoff", "rhythm", "habits", "pairs", 
 clip("demo-stats", statsStarted, now(), 1.3, 7, 880);
 await statsCast.send("Page.stopScreencast");
 for (const [id, name] of [
-  ["hands", "stats-hands"],
   ["habits", "stats-model"],
   ["pairs", "stats-pairs"],
   ["rhythm", "stats-rhythm"],

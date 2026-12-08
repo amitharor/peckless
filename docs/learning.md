@@ -110,8 +110,7 @@ A drill is 36 words:
 The words are shuffled so the weak spot is spread through the drill. With no
 weak spot yet, the drill is a broad warm up and says so.
 
-Every other drill retrains keys your timing says are typed by the wrong
-finger ([how](ml.md#are-you-really-touch-typing)). The rest are chosen by a
+Drills are chosen by a
 bandit that learns which kind of drill (your weakest spot, the typing
 model's words, or a broad mix) lifts your next Flow run the most
 ([how](ml.md#which-drill-helps-you-most)).

@@ -23,17 +23,21 @@ import type { SessionState } from "./session.js";
 
 export const MODEL_VERSION = 1;
 
-/** Labels read after "on", as in "a slip is twice as likely on ...". */
+/**
+ * Labels read after "on", as in "a slip is twice as likely on ...". They
+ * name keys and where they sit, never fingers: the app can't see which
+ * finger anyone uses, so it doesn't claim to know.
+ */
 export const FEATURES = [
   { id: "bias", label: "any key" },
-  { id: "sameFinger", label: "one finger twice in a row (ed, un)" },
+  { id: "sameFinger", label: "pairs like ed, un, ki and ft" },
   { id: "repeat", label: "double letters (ll, ee)" },
-  { id: "sameHand", label: "two keys on one hand" },
+  { id: "sameHand", label: "two keys on the same side of the keyboard" },
   { id: "rowJump2", label: "jumps between top and bottom rows" },
   { id: "rowJump1", label: "moves up or down a row" },
-  { id: "offHome", label: "keys off the home row" },
-  { id: "pinky", label: "pinky keys" },
-  { id: "ring", label: "ring finger keys" },
+  { id: "offHome", label: "keys off the middle row" },
+  { id: "pinky", label: "the outer keys, like q, a, z and p" },
+  { id: "ring", label: "keys like w, s, x, o and l" },
   { id: "shifted", label: "capitals and shifted symbols" },
   { id: "symbol", label: "numbers and symbols" },
   { id: "wordStart", label: "the first letter of a word" },

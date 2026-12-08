@@ -12,72 +12,32 @@ the same person, and they get the same lessons.
 After a week in Peckless, the model has seen a few thousand keystrokes from
 each of them, and the two pictures look nothing alike:
 
-|                              | Maya                                                     | Theo                                                           |
-| ---------------------------- | -------------------------------------------------------- | -------------------------------------------------------------- |
-| **What the model found**     | Slips 2.3× as often when one finger types twice (ed, un) | Pinky keys take 1.4× as long; first letters of words lag       |
-| **What Stats tells them**    | "Every 10 wpm faster costs you 1.8 points of accuracy."  | "Pauses over 400 ms are 6% of your keys but 19% of your time." |
-| **What Drill gives them**    | Words packed with same finger pairs: _cede, number, fun_ | Pinky heavy words, typed to a steady beat                      |
-| **Where their next wpm are** | +3.1 from half as many slips                             | +4.2 from no long pauses                                       |
-| **When they're fastest**     | Evenings, by 5 wpm, and the interval clears zero         | No clear time of day; peaks on the 3rd run, so warm up first   |
+|                              | Maya                                                    | Theo                                                           |
+| ---------------------------- | ------------------------------------------------------- | -------------------------------------------------------------- |
+| **What the model found**     | Slips 2.3× as often on pairs like ed and un             | Outer keys (q, a, z, p) take 1.4× as long; first letters lag   |
+| **What Stats tells them**    | "Every 10 wpm faster costs you 1.8 points of accuracy." | "Pauses over 400 ms are 6% of your keys but 19% of your time." |
+| **What Drill gives them**    | Words packed with those pairs: _cede, number, fun_      | Words heavy in the outer keys, typed to a steady beat          |
+| **Where their next wpm are** | +3.1 from half as many slips                            | +4.2 from no long pauses                                       |
+| **When they're fastest**     | Evenings, by 5 wpm, and the interval clears zero        | No clear time of day; peaks on the 3rd run, so warm up first   |
 
 Maya and Theo are made up, but every row is something Peckless does today.
 Same score, different problems, different practice. That's the whole idea.
 
-## Are you really touch typing?
-
-Plenty of people who think they touch type don't. They use three or four
-fingers per hand, and their pinkies never touch a key. No typing site can
-tell, because none of them can see your hands. Peckless can't either, but
-it doesn't need to.
-
-**A finger can't press two keys at once.** When one finger types both keys
-of a pair, it has to travel, so the pair is slow, and slower the further it
-goes. When two fingers share the work, the second one gets ready during the
-first. So the pairs that are slow, for their distance, give away which keys
-share a finger.
-
-From that, Peckless rebuilds your keyboard as you really use it:
-
-```mermaid
-flowchart LR
-  P[Time of every letter pair] --> S[Start from the<br/>touch typing map]
-  S --> M[Move one key, or merge<br/>two fingers, when the<br/>timing fits better]
-  M --> B{Does the move repeat<br/>in 10 resamples<br/>of your data?}
-  B -- yes --> K[Keep it]
-  B -- no --> D[Drop it as noise]
-```
-
-- **The search.** A small model of pair time (same finger, how far it
-  travels, same hand, distance) is fitted under the touch typing finger
-  map. Then keys move one at a time, and whole fingers merge, whenever that
-  explains your timings better: iterated conditional modes, a hard form of
-  expectation maximisation. Every key moved away from the touch typing map
-  pays a penalty, so a key only moves when the evidence is strong.
-- **Stability.** The search runs again on 10 bootstrap resamples of your
-  pairs. A key only counts as moved if it lands with the same partner keys
-  in most of them. Moves that come from noise don't repeat.
-- **Names.** Timing says which keys share a finger, not which finger it is.
-  Each group is named after the strongest finger among its keys, because
-  nobody reaches for a pinky to cover an index finger's keys.
-
-On a simulated typist whose ring fingers cover for unused pinkies, it finds
-exactly `a`, `q`, `z` and `p` on the ring fingers and nothing else, and on a
-real touch typist it moves nothing. The result drives three things: the
-**Your hands** section of Stats draws your keyboard by finger, every other
-**Drill** retrains the keys on the wrong finger, and your **AI assistant**
-can read it too. As you learn, you watch the map fill back in.
-
 ## Why counting isn't enough
 
 Most trainers keep a tally per key. Say your `e` is slow. A tally will drill
-`e`. But maybe `e` is only slow after `d`, because one finger has to jump a
-row to reach both. Drilling `e` alone won't fix that. The cause is the
-finger, not the letter.
+`e`. But maybe `e` is only slow after `d`, two keys stacked in one column,
+and fine everywhere else. Drilling `e` alone won't fix that. The cause is
+the pair, not the letter.
 
-Habits overlap: a pinky key is often off the home row, and a same finger
-pair often jumps a row. A tally blames whichever letter happens to be
-there. A model can pull them apart, by weighing every habit **with all the
-others held equal**.
+Patterns overlap: the outer keys are often off the middle row, and pairs
+like `ed` often jump a row. A tally blames whichever letter happens to be
+there. A model can pull them apart, by weighing every pattern **with all
+the others held equal**.
+
+**What it doesn't do: guess your fingers.** No keyboard reports which
+finger pressed a key, and timing can't tell reliably, so Peckless never
+claims to know. Every pattern is described by keys and where they sit.
 
 ## What happens after every run
 
@@ -92,8 +52,8 @@ flowchart LR
   V -- not yet --> W[It says how many<br/>more keys it needs]
 ```
 
-Each keystroke is described by sixteen habits it might involve: one finger
-twice, a jump from the top row to the bottom, a pinky or ring finger, a
+Each keystroke is described by sixteen patterns it might involve: a pair
+like `ed` or `un`, a jump from the top row to the bottom, the outer keys, a
 capital, a symbol, the first letter of a word, the key right after a slip,
 the start or the tired end of a run. Two small models learn, for you alone,
 how much each habit changes **the chance you slip** and **the time the key
@@ -101,8 +61,8 @@ takes**.
 
 What comes out is a sentence you can act on:
 
-> When one finger types two keys in a row (ed, un), a slip is **1.3 times**
-> as likely and keys take **1.51 times** as long.
+> On pairs like ed, un, ki and ft, a slip is **1.3 times** as likely and
+> keys take **1.51 times** as long.
 
 ## Why this kind of machine learning
 
@@ -121,15 +81,15 @@ that has to explain itself.
 
 Some smaller choices matter just as much:
 
-- **Time on a log scale.** Effects multiply (a pinky on a row jump is slow
-  twice over), and one long pause shouldn't outweigh a hundred normal keys.
+- **Time on a log scale.** Effects multiply (an outer key on a row jump is
+  slow twice over), and one long pause shouldn't outweigh a hundred normal keys.
   On a log scale each weight reads as "times as long".
 - **Online learning, one key at a time.** Stochastic gradient descent
   updates the model as soon as a run ends, so it follows you as you
   improve. The learning rate falls slowly, so it settles once it knows you.
 - **L2 regularisation.** Habits you rarely hit, like symbols and capitals,
   can't swing to extreme values on thin evidence.
-- **Hand picked habits.** Every feature has a fix: a finger, a row, a
+- **Hand picked patterns.** Every feature has a fix: a pair, a row, a
   rhythm. If nobody could act on a feature, it isn't in the model.
 - **On your device.** Your keystrokes never leave the browser to train it.
   About 1 KB of weights syncs with your account; when two devices disagree,
@@ -139,7 +99,7 @@ Some smaller choices matter just as much:
 
 A brand new model knows nothing, so it stays quiet for your first 1,500
 keys. That's a long time to wait. But typists share a lot: almost everyone
-is slower on two row jumps and slips more on the pinky. So a new model can
+is slower on two row jumps and slips more on the outer keys. So a new model can
 start from **what typists in general look like**, and let your own evidence
 take over.
 
@@ -173,11 +133,6 @@ evidence get wide draws, so they still get tried; arms that keep helping
 win more and more often. In the tests, a simulated typist for whom weak
 spot drills help plays them in over 70% of drills after 200 rounds, having
 tried every arm early on.
-
-One thing is deliberately left out: **finger retraining isn't an arm.**
-Using the right finger is slower at first, so a bandit chasing next run
-speed would learn to skip it, the opposite of what a touch typing trainer
-should do. Retraining keeps its fixed place in every other drill.
 
 ## How it knows it's right
 
@@ -221,16 +176,16 @@ Not everything needs a model. These are plain statistics, each chosen
 because it answers a question that leads to a different kind of practice,
 and each says how sure it is.
 
-| Question                         | How it's measured                                                                                       | Why it matters                                                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **How fast am I, really?**       | The median of your last ten Flow runs, with a 90% bootstrap interval.                                   | One lucky run moves a "best". A median with a margin tells you whether this week was really better.                |
-| **When will I hit my target?**   | The power law of practice, fitted to speed against total practice time, then projected.                 | Skill grows fast, then slower. The curve tells a normal slowdown from a plateau, and turns a goal into hours.      |
-| **Where are my next wpm?**       | Each fix (no long pauses, half the slips, your slowest finger at average) priced in wpm, one at a time. | Practice time is limited. This says where it pays most.                                                            |
-| **Does speed cost me accuracy?** | A line through every run's speed and accuracy, with its correlation.                                    | Negative means you're rushing. Positive means your good runs are good on both counts.                              |
-| **Where does my time go?**       | A histogram of the gap before every clean key, added up over your runs.                                 | Fast typists aren't fast everywhere; they just never stop. Pauses usually cost more than slow fingers.             |
-| **Which transitions?**           | Every letter pair among your most used letters, against your typical pair.                              | Speed lives between keys. A pair grid shows the slow motions a per key view hides.                                 |
-| **When am I fastest?**           | Speed by run of the day against that day's first run; time of day with a 95% Welch interval.            | Comparing within a day cancels out good and bad days. A time of day is only called faster when it beats the noise. |
-| **Do I fade?**                   | Each run's pace in thirds, middle against end.                                                          | The start is slow for everyone, so it's left out. What's left is stamina.                                          |
+| Question                         | How it's measured                                                                                     | Why it matters                                                                                                     |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **How fast am I, really?**       | The median of your last ten Flow runs, with a 90% bootstrap interval.                                 | One lucky run moves a "best". A median with a margin tells you whether this week was really better.                |
+| **When will I hit my target?**   | The power law of practice, fitted to speed against total practice time, then projected.               | Skill grows fast, then slower. The curve tells a normal slowdown from a plateau, and turns a goal into hours.      |
+| **Where are my next wpm?**       | Each fix (no long pauses, half the slips, your slowest keys at average) priced in wpm, one at a time. | Practice time is limited. This says where it pays most.                                                            |
+| **Does speed cost me accuracy?** | A line through every run's speed and accuracy, with its correlation.                                  | Negative means you're rushing. Positive means your good runs are good on both counts.                              |
+| **Where does my time go?**       | A histogram of the gap before every clean key, added up over your runs.                               | Fast typists aren't fast everywhere; they just never stop. Pauses usually cost more than slow keys.                |
+| **Which transitions?**           | Every letter pair among your most used letters, against your typical pair.                            | Speed lives between keys. A pair grid shows the slow motions a per key view hides.                                 |
+| **When am I fastest?**           | Speed by run of the day against that day's first run; time of day with a 95% Welch interval.          | Comparing within a day cancels out good and bad days. A time of day is only called faster when it beats the noise. |
+| **Do I fade?**                   | Each run's pace in thirds, middle against end.                                                        | The start is slow for everyone, so it's left out. What's left is stamina.                                          |
 
 ## How it compares
 
@@ -239,7 +194,6 @@ and each says how sure it is.
 | Speed and accuracy per key                        |         ✓         |    ✓     |
 | Lessons built around weak keys                    |     ✓ (Keybr)     |    ✓     |
 | Causes separated, each with the others held equal |                   |    ✓     |
-| Spots that you're not really touch typing         |                   |    ✓     |
 | A model of you, tested on keys it hasn't seen     |                   |    ✓     |
 | Margins of error, and silence when it's noise     |                   |    ✓     |
 | A forecast to your target from a fitted curve     |                   |    ✓     |
@@ -257,9 +211,6 @@ checks that it gives the same numbers on every commit. The full table is in
   times 11% better than your own average, ahead of per key counts. After
   only 3 runs, counts are _worse_ than your average while the model with a
   prior is already about 9% better.
-- **Wrong fingers.** When it says a key is on the wrong finger it's right
-  84% of the time, and it calls touch typist or not correctly for 79% of
-  typists. It's most careful with pinkies, which have the fewest pairs.
 - **Choosing drills.** Thompson sampling cuts regret by more than half
   against picking at random, and plays the best kind of drill in about
   70% of the last 50 drills.
@@ -269,14 +220,14 @@ planted habits are found and nothing else, the model is well calibrated, a
 pasted run teaches nothing.
 
 The Stats captures in the README come from `scripts/seed_typist.ts`: a
-simulated month from a typist whose ring fingers cover for unused pinkies.
-The page finds exactly that.
+simulated month from a typist with planted habits, run through the app's
+own code.
 
 ## Honest limits
 
 - **Habits overlap.** Early on, the model can split credit between two
-  habits that usually come together, like a same finger pair and a row
-  jump. More keys sort it out.
+  habits that usually come together, like a pair such as `ed` and a
+  row jump. More keys sort it out.
 - **QWERTY only, for now.** The habits are read from QWERTY positions.
 - **The prior needs people.** Until five typists opt in, new models start
   from zero as before.
@@ -287,5 +238,5 @@ The page finds exactly that.
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
 
-Code: `packages/core/src/model.ts`, `fingers.ts`, `bandit.ts`, `analysis.ts` and `stats.ts`. How each
+Code: `packages/core/src/model.ts`, `bandit.ts`, `analysis.ts` and `stats.ts`. How each
 run is measured: [data_and_metrics.md](data_and_metrics.md).

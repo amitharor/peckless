@@ -47,8 +47,8 @@ const random = createRandom(2026);
 
 /**
  * This typist hasn't learned to use the pinkies yet: the ring fingers
- * cover their keys, as many self taught typists do. The Stats page should
- * find that from timing alone.
+ * cover their keys, as many self taught typists do. It shapes which pairs
+ * are slow; the app never claims to know which finger typed what.
  */
 function actualFinger(char: string): string {
   const finger = fingerFor(char) ?? "";
