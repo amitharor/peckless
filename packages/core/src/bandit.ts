@@ -11,10 +11,6 @@ import { median } from "./stats.js";
  * for each arm from what is known about it, and play the highest. Arms
  * with little evidence have wide draws, so they still get tried; arms that
  * keep helping win more and more often.
- *
- * Finger retraining is deliberately not an arm. Using the right finger is
- * slower at first, so a bandit chasing next run speed would learn to skip
- * it, which is the opposite of what a touch typing trainer should do.
  */
 
 export const DRILL_ARMS = ["weak", "model", "broad"] as const;

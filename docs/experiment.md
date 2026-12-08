@@ -28,20 +28,7 @@ Lower is better; the percentage is the improvement over your own average.
 | Typing model         | 0.1458 (-0.0%)     | 0.1131 (6.6%)      | 0.1403 (3.1%)       | 0.1071 (11.2%)      |
 | Typing model + prior | 0.1415 (2.9%)      | 0.1104 (8.8%)      | 0.1383 (4.5%)       | 0.1071 (11.2%)      |
 
-## 2. Finding keys typed with the wrong finger
-
-From timing alone, over 38 typists with enough pairs to read:
-
-| Measure                                                     | Result      |
-| ----------------------------------------------------------- | ----------- |
-| Precision: keys it said were on the wrong finger, that were | 84.3%       |
-| Recall: keys on the wrong finger that it found              | 46.1%       |
-| Touch typist or not, called right                           | 78.9%       |
-| ... for typists who touch type                              | 88.2% of 17 |
-| ... for typists who skip their pinkies                      | 63.6% of 11 |
-| ... for typists who use two fingers a hand                  | 80.0% of 10 |
-
-## 3. Choosing the kind of drill
+## 2. Choosing the kind of drill
 
 200 simulated typists, each with a hidden best kind of drill and noisy
 rewards, over 150 drills.

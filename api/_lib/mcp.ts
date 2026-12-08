@@ -53,7 +53,7 @@ function serverFor(userId: string): McpServer {
     {
       title: "Timing of every letter pair",
       description:
-        "Every letter pair typed: tries, mean and recent clean time in ms, first try error rate, and whether a touch typist would use one finger for it. Also the full finger map read from these timings. Use it to look into how this person really types.",
+        "Every letter pair typed: tries, mean and recent clean time in ms, and first try error rate.",
       annotations: readOnly,
     },
     async () => asText(await pairTimings(userId)),
@@ -63,7 +63,7 @@ function serverFor(userId: string): McpServer {
     {
       title: "Habits and trends",
       description:
-        "What slows this typist down, from a model trained on their keystrokes: how much each habit (same finger pairs, row jumps, pinky keys, the end of a run and so on) multiplies the chance of a slip and the time per key, with how well the model predicts unseen keys. Also the learning curve forecast to the target speed, stamina across a run, and slips counted by kind.",
+        "What slows this typist down, from a model trained on their keystrokes: how much each pattern (pairs like ed and un, row jumps, the outer keys, the end of a run and so on) multiplies the chance of a slip and the time per key, with how well the model predicts unseen keys. Also the learning curve forecast to the target speed, stamina across a run, and slips counted by kind.",
       annotations: readOnly,
     },
     async () => asText(await habits(userId)),

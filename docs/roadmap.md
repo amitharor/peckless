@@ -31,7 +31,6 @@ more than the code does.
 | Stats: a report with intervals, forecasts, rhythm, pairs, warm up       | Implemented |
 | Where your next wpm are: each fix priced in wpm                         | Implemented |
 | Model calibration on the Stats page                                     | Implemented |
-| Finger use read from timing, with Drills that retrain wrong fingers     | Implemented |
 | Spaced review: a half life per key and pair, due ones back in Drill     | Implemented |
 | A bandit that learns which kind of drill helps each typist most         | Implemented |
 | New models start from an opt in prior of other typists' models          | Implemented |

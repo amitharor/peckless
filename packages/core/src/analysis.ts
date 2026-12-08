@@ -1,75 +1,10 @@
-import { fingerFor, keyPosition } from "./layout.js";
-import { estimate, type SkillProfile } from "./skills.js";
-import { wpmFromMs } from "./speed.js";
 import type { Timeline } from "./timeline.js";
 
 /**
  * Deeper reads of a typist's data. Each answers a question that leads to a
- * different kind of practice: which finger, how long you hold pace, and how
- * fast you are still improving.
+ * different kind of practice: how long you hold pace, and how fast you are
+ * still improving.
  */
-
-export const FINGER_ORDER = [
-  "left pinky",
-  "left ring finger",
-  "left middle finger",
-  "left index finger",
-  "right index finger",
-  "right middle finger",
-  "right ring finger",
-  "right pinky",
-] as const;
-
-export interface Group {
-  readonly name: string;
-  readonly attempts: number;
-  readonly errorRate: number | null;
-  readonly wpm: number | null;
-}
-
-function pool(name: string, stats: ReadonlyArray<ReturnType<typeof estimate>>): Group {
-  const attempts = stats.reduce((sum, stat) => sum + stat.attempts, 0);
-  const errors = stats.reduce((sum, stat) => sum + stat.errors, 0);
-  const timed = stats.filter((stat) => stat.cleanMs !== null);
-  const weight = timed.reduce((sum, stat) => sum + stat.attempts, 0);
-  const ms = weight
-    ? timed.reduce((sum, stat) => sum + (stat.cleanMs ?? 0) * stat.attempts, 0) / weight
-    : null;
-  return {
-    name,
-    attempts,
-    errorRate: attempts >= 1 ? errors / attempts : null,
-    wpm: ms === null ? null : wpmFromMs(ms),
-  };
-}
-
-/** Speed and accuracy per finger, per hand and per row, from letter keys. */
-export function handsBreakdown(profile: SkillProfile, nowMs: number) {
-  const letters = Object.entries(profile.keys)
-    .filter(([key]) => /^[a-z;,./]$/.test(key))
-    .map(([key, stat]) => ({ key, stat: estimate(stat, nowMs) }));
-  const by = (test: (key: string) => boolean) =>
-    letters.filter((item) => test(item.key)).map((item) => item.stat);
-  const fingers = FINGER_ORDER.map((finger) =>
-    pool(
-      finger,
-      by((key) => fingerFor(key) === finger),
-    ),
-  );
-  const hands = (["left", "right"] as const).map((side) =>
-    pool(
-      side,
-      by((key) => (fingerFor(key) ?? "").startsWith(side)),
-    ),
-  );
-  const rows = (["top", "home", "bottom"] as const).map((name, row) =>
-    pool(
-      name,
-      by((key) => keyPosition(key)?.row === row),
-    ),
-  );
-  return { fingers, hands, rows };
-}
 
 /** Speed in each third of one run, from its timeline. */
 export function thirdsOf(timeline: Timeline): [number, number, number] | null {
