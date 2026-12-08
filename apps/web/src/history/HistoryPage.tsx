@@ -580,10 +580,14 @@ function Stamina({ runs }: { runs: ReadonlyArray<Run> }) {
             </figcaption>
             <ol className={styles.thirds}>
               {["start", "middle", "end"].map((name, index) => (
-                <li key={name} style={{ "--height": (parts[index] ?? 0) / top } as CSSProperties}>
-                  <b>{Math.round(parts[index] ?? 0)}</b>
-                  <i aria-hidden="true" />
-                  <span>{name}</span>
+                <li
+                  key={name}
+                  className={styles.third}
+                  style={{ "--height": (parts[index] ?? 0) / top } as CSSProperties}
+                >
+                  <b className={styles.thirdValue}>{Math.round(parts[index] ?? 0)}</b>
+                  <i className={styles.thirdBar} aria-hidden="true" />
+                  <span className={styles.thirdName}>{name}</span>
                 </li>
               ))}
             </ol>

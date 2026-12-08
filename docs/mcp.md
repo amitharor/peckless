@@ -23,12 +23,13 @@ assistants**, each with a **Disconnect** button.
 All four are read only. None of them can type, change settings or delete
 anything.
 
-| Tool              | Answers                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| `get_overview`    | Runs by mode, time typing, Flow best and recent median, accuracy, target, Learn progress |
-| `get_weak_spots`  | Keys and pairs worth practicing, worst first, and whether the reason is errors or speed  |
-| `get_key_speeds`  | Every letter's speed, error rate, amount of evidence, and sessions to target             |
-| `get_recent_runs` | Finished runs, newest first, optionally one mode, up to 200                              |
+| Tool              | Answers                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------- |
+| `get_overview`    | Runs by mode, time typing, Flow best and recent median, accuracy, target, Learn progress                  |
+| `get_weak_spots`  | Keys and pairs worth practicing, worst first, and whether the reason is errors or speed                   |
+| `get_key_speeds`  | Every letter's speed, error rate, amount of evidence, and sessions to target                              |
+| `get_habits`      | The typing model's habits with their effect on slips and time, the learning curve, stamina, slips by kind |
+| `get_recent_runs` | Finished runs, newest first, optionally one mode, up to 200                                               |
 
 Every number is computed by the same code the app uses, from the data the
 app already keeps. The rules are in [learning.md](learning.md).

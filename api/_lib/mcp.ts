@@ -2,7 +2,7 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { auth, mcpResource } from "./auth.js";
-import { keySpeeds, overview, recentRuns, weakSpots } from "./insights.js";
+import { habits, keySpeeds, overview, recentRuns, weakSpots } from "./insights.js";
 
 /**
  * The Peckless MCP server: read only insight into one typist's practice,
@@ -47,6 +47,16 @@ function serverFor(userId: string): McpServer {
       annotations: readOnly,
     },
     async () => asText(await keySpeeds(userId)),
+  );
+  server.registerTool(
+    "get_habits",
+    {
+      title: "Habits and trends",
+      description:
+        "What slows this typist down, from a model trained on their keystrokes: how much each habit (same finger pairs, row jumps, pinky keys, the end of a run and so on) multiplies the chance of a slip and the time per key, with how well the model predicts unseen keys. Also the learning curve forecast to the target speed, stamina across a run, and slips counted by kind.",
+      annotations: readOnly,
+    },
+    async () => asText(await habits(userId)),
   );
   server.registerTool(
     "get_recent_runs",

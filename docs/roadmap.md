@@ -1,0 +1,50 @@
+# Roadmap
+
+What exists and what comes next. Every line is labeled so the README never
+claims more than the code does.
+
+## Shipped
+
+Early development. Every capability is labeled so the README never claims
+more than the code does.
+
+| Capability                                                              | Status       |
+| ----------------------------------------------------------------------- | ------------ |
+| 30 second Flow test with corrections, results and local history         | Implemented  |
+| Scoring contract with replayable fixtures                               | Implemented  |
+| CI: lint, types, tests, build, bundle budget, commit convention         | Implemented  |
+| Live deployment on Vercel, redeployed on every push                     | Implemented  |
+| Adaptive Drill that explains its choice, on this device                 | Implemented  |
+| Target speed per key, a forecast, and practice from missed words        | Implemented  |
+| Code: timed practice on TypeScript, Python and Rust lines               | Implemented  |
+| Browser tests in Chromium, Firefox and WebKit on every pull request     | Implemented  |
+| Learn: a course map, guided lessons, stars, badges and a hands keyboard | Implemented  |
+| Learn: named mistakes and a guide that fades                            | Implemented  |
+| Learn: capitals with Shift side detection, numbers, symbols             | Implemented  |
+| Rhythm: evenness score, hesitation feedback, optional beat              | Implemented  |
+| Accounts: GitHub signup (Google ready), passkey sign in, guest mode     | Implemented  |
+| Automatic sync across devices with conflict safe writes                 | Implemented  |
+| Live push between open devices (Neon Realtime)                          | Implemented  |
+| Data controls: complete history, export, reset, delete account          | Implemented  |
+| Settings and Account pages: previews, synced preferences, guide on miss | Implemented  |
+| MCP connector: read only insights for AI assistants, OAuth with consent | Implemented  |
+| History as a report: learning curve forecast, fingers, slips, stamina   | Implemented  |
+| A typing model trained in the browser, validated on unseen keys         | Implemented  |
+| Drills from the model when no single key stands out                     | Implemented  |
+| Phone header in two rows at 390 px                                      | Implemented  |
+| The typing model on the MCP connector (`get_habits`)                    | Implemented  |
+| Demo clips recorded from the real app by `pnpm capture`                 | Implemented  |
+| Reproducible ML experiment on everyone's runs                           | Planned (M5) |
+
+## Coming next
+
+In order. Each item moves up to Shipped when it ships.
+
+| Next                                                | Why                                              |
+| --------------------------------------------------- | ------------------------------------------------ |
+| Learn: next lesson and player bar as one card       | Mocked up                                        |
+| Calibration chart for the model on the History page | Predicted slip chance against what happened      |
+| Google sign in                                      | Ready in code; needs Google OAuth keys in Vercel |
+| Illustrated hands for the finger guide              | Needs real artwork, not drawn shapes             |
+| Reproducible ML experiment on per key outcomes (M5) | Every saved run already records per key data     |
+| Public repository                                   | After the items above                            |

@@ -130,7 +130,7 @@ with what will happen written right next to the button.
 - [ ] You looked at it in light and dark, at 1440 px and at 390 px, and
       nothing spills sideways.
 - [ ] Text contrast is 4.5:1 or better.
-- [ ] If a screen in the README changed, you ran `pnpm capture`.
+- [ ] If a screen or clip in the README changed, you ran `pnpm capture`.
 
 Mockups, including the ones we didn't build, are on the Peckless Mockups
 design canvas.
