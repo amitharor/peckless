@@ -90,7 +90,9 @@ export function AccountPanel({
             {account.name.split(" ")[0] || "Account"}
           </>
         ) : (
-          "Sign in to save"
+          <span>
+            Sign in<span className={styles.long}> to save</span>
+          </span>
         )}
       </button>
 

@@ -33,6 +33,7 @@ import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
 import { type LearnState, loadLearn, today, updateLearn } from "./learn.js";
+import { learnFrom } from "./model.js";
 import { PlayerBar } from "./PlayerBar.js";
 import practice from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
@@ -169,6 +170,7 @@ export function LearnView({ revision }: { revision: number }) {
     const now = Date.now();
     saveProfile(applySession(loadProfile(), state, now));
     const summary = summarizeSession(state);
+    learnFrom(state);
     recordRun({
       finishedAt: new Date(now).toISOString(),
       mode: "learn",

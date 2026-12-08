@@ -32,7 +32,11 @@ more than the code does.
 | Data controls: complete history, export, reset, delete account          | Implemented  |
 | Settings and Account pages: previews, synced preferences, guide on miss | Implemented  |
 | MCP connector: read only insights for AI assistants, OAuth with consent | Implemented  |
-| Reproducible ML experiment                                              | Planned (M5) |
+| History as a report: learning curve forecast, fingers, slips, stamina   | Implemented  |
+| A typing model trained in the browser, validated on unseen keys         | Implemented  |
+| Drills from the model when no single key stands out                     | Implemented  |
+| Phone header in two rows at 390 px                                      | Implemented  |
+| Reproducible ML experiment on everyone's runs                           | Planned (M5) |
 
 ![Results: the run as a line with each slip marked, one strip of numbers, and one card of what to do next](docs/media/results.png)
 
@@ -42,7 +46,9 @@ more than the code does.
 
 ![Learn: a course map of six units and 24 lessons](docs/media/learn.png)
 
-![History: totals and the speed of every key against the target](docs/media/history.png)
+![History: what your typing says so far, and a forecast of when you reach your target](docs/media/history.png)
+
+![What slows you down: each habit's effect on slips and on time, from a model of your typing](docs/media/history-model.png)
 
 ![Settings: each choice beside a preview of what it changes](docs/media/settings.png)
 
@@ -54,21 +60,29 @@ pull request that changes a captured screen runs it.
 
 In order. Each item moves to the table above when it ships.
 
-| Next                                                         | Why                                                 |
-| ------------------------------------------------------------ | --------------------------------------------------- |
-| History: practice calendar, speed spread, notes as one strip | Mocked up; the current boxes break the design rules |
-| Learn: next lesson and player bar as one card                | Mocked up                                           |
-| Phone layout pass for the header and menus                   | The header wraps into three rows at 390 px          |
-| Google sign in                                               | Ready in code; needs Google OAuth keys in Vercel    |
-| Illustrated hands for the finger guide                       | Needs real artwork, not drawn shapes                |
-| Reproducible ML experiment on per key outcomes (M5)          | Every saved run already records per key data        |
-| Public repository                                            | After the items above                               |
+| Next                                                | Why                                              |
+| --------------------------------------------------- | ------------------------------------------------ |
+| Learn: next lesson and player bar as one card       | Mocked up                                        |
+| The typing model on the MCP connector               | So an assistant can explain your habits too      |
+| Calibration chart for the model on the History page | Predicted slip chance against what happened      |
+| Google sign in                                      | Ready in code; needs Google OAuth keys in Vercel |
+| Illustrated hands for the finger guide              | Needs real artwork, not drawn shapes             |
+| Reproducible ML experiment on per key outcomes (M5) | Every saved run already records per key data     |
+| Public repository                                   | After the items above                            |
 
 ## What makes it different
 
 Adaptive practice is not new; Keybr already adapts to weak keys. Peckless aims
 for the combination: explained practice, trustworthy progress, insights you can
 connect to your own AI assistants, and a reproducible ML experiment.
+
+Other apps count which keys are slow. Peckless trains a small model of each
+typist in the browser that separates causes (same finger pairs, row jumps,
+the pinky, fatigue late in a run), checks it on keys it has not seen yet,
+and only shows what it can predict better than your averages. History reads
+like a report: a learning curve forecast, each finger against your target,
+slips sorted by what went wrong, and how your pace holds. See
+[docs/ml.md](docs/ml.md).
 
 ## How it works today
 
@@ -131,6 +145,7 @@ scripts           CI helpers
 - [First release issues](docs/first_release.md)
 - [Performance, measured](docs/performance.md)
 - [Connecting an AI assistant (MCP)](docs/mcp.md)
+- [The typing model and the History report](docs/ml.md)
 - [Design decisions](docs/adr)
 - [Design system: principles, rules and templates](docs/design.md)
 - [Contributing and commit convention](CONTRIBUTING.md)

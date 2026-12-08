@@ -5,10 +5,13 @@ import {
   CODE_LANGUAGES,
   COMMON_WORDS,
   type CodeLanguage,
+  factors,
   forecast,
   generateCode,
   generateWords,
+  hardestWords,
   missedWords,
+  modelQuality,
   msFromWpm,
   type Rhythm,
   rankTargets,
@@ -20,6 +23,7 @@ import {
   summarizeSession,
   type Target,
   type Timeline,
+  thirdsOf,
   wpmFromMs,
 } from "@peckless/core";
 import {
@@ -34,6 +38,7 @@ import {
 import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
+import { HistoryPage } from "../history/HistoryPage.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { setPref, usePrefs } from "../settings/prefs.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
@@ -43,6 +48,7 @@ import { bestWpm, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
 import { Mascot } from "./Mascot.js";
+import { learnFrom, loadModel } from "./model.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { Results } from "./Results.js";
@@ -106,12 +112,14 @@ function loadLanguage(): CodeLanguage {
   }
 }
 
-type Screen = "practice" | "settings" | "account";
+type Screen = "practice" | "history" | "settings" | "account";
 
-/** Settings and Account are pages with their own address. */
+const PAGES: ReadonlyArray<Screen> = ["history", "settings", "account"];
+
+/** History, Settings and Account are pages with their own address. */
 function screenFromPath(): Screen {
-  const path = window.location.pathname.replace(/\/+$/, "");
-  return path === "/settings" ? "settings" : path === "/account" ? "account" : "practice";
+  const path = window.location.pathname.replace(/\/+$/, "").slice(1);
+  return PAGES.find((page) => page === path) ?? "practice";
 }
 
 function showScreen(next: Screen): void {
@@ -169,7 +177,25 @@ export function PracticeView() {
     if (mode !== "drill" || !profile) return null;
     if (custom)
       return { text: buildWordDrill(custom, DRILL_WORDS, round), focus: null, review: [] };
-    return buildDrill(profile, Date.now(), DRILL_WORDS, round, undefined, msFromWpm(targetWpm()));
+    const drill = buildDrill(
+      profile,
+      Date.now(),
+      DRILL_WORDS,
+      round,
+      undefined,
+      msFromWpm(targetWpm()),
+    );
+    if (drill.focus) return drill;
+    // No single key stands out: once the model knows this typist, drill the
+    // words it expects them to slip on, and say which habit makes them hard.
+    const model = loadModel();
+    if (!modelQuality(model).ready) return drill;
+    const habit = factors(model).sort((a, b) => b.slipOdds - a.slipOdds)[0];
+    return {
+      ...drill,
+      text: hardestWords(model, DRILL_WORDS, round).join(" "),
+      habit: habit && habit.slipOdds > 1.2 ? habit : undefined,
+    };
   }, [mode, round, custom]);
   const target = useMemo(() => {
     if (plan) return plan.text;
@@ -268,13 +294,15 @@ export function PracticeView() {
               // The beat falls back to its default pace.
             }
           }
+          const timeline = speedTimeline(state);
+          learnFrom(state);
           const learned = applySession(loadProfile(), state, now);
           profileRef.current = learned;
           let saved = saveProfile(learned);
           let previousBest: number | null = null;
           if (mode === "flow") {
             previousBest = bestWpm(loadHistory(), FLOW_MS);
-            const recorded = recordSession(summary, FLOW_MS);
+            const recorded = recordSession(summary, FLOW_MS, thirdsOf(timeline));
             saved = saved && recorded.saved;
           }
           recordRun({
@@ -284,7 +312,6 @@ export function PracticeView() {
           });
           const next = rankTargets(learned, now, 1, msFromWpm(targetWpm()))[0] ?? null;
           const missed = missedWords(state);
-          const timeline = speedTimeline(state);
           setResult({ mode, summary, saved, previousBest, next, missed, rhythm, timeline });
           setPhase("done");
         },
@@ -377,11 +404,7 @@ export function PracticeView() {
             Guide
           </button>
         </nav>
-        <HeaderMenu
-          onClose={() => inputRef.current?.focus()}
-          onSettings={() => go("settings")}
-          current={screen === "settings"}
-        />
+        <HeaderMenu screen={screen} onPage={go} />
         <AccountPanel
           onClose={() => inputRef.current?.focus()}
           onAccount={() => go("account")}
@@ -444,6 +467,15 @@ export function PracticeView() {
                     " An estimate from few attempts, not a mastery score."}
                 </span>
               </>
+            ) : plan && "habit" in plan ? (
+              <>
+                <strong className={styles.whyTitle}>Words your hands find hard</strong>
+                <span>
+                  Your typing model picked the words you are most likely to slip on.
+                  {plan.habit &&
+                    ` Most of them have ${plan.habit.label}, where a slip is ${plan.habit.slipOdds.toFixed(1)} times as likely for you.`}
+                </span>
+              </>
             ) : (
               <>
                 <strong className={styles.whyTitle}>Warm up</strong>
@@ -494,6 +526,7 @@ export function PracticeView() {
         </p>
       </section>
 
+      {screen === "history" && <HistoryPage />}
       {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
       {screen === "account" && vault.account && <AccountPage />}
 

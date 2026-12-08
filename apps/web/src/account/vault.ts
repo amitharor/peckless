@@ -9,8 +9,8 @@ import { detachLearnWriter, learnWriter, prepareLearnWriter } from "./learnWrite
  * the server after every change and refreshed whenever the app comes back
  * into view, so every device shows the same progress without a sync button.
  */
-export type Kind = "skills" | "history" | "learn" | "settings";
-const KINDS: ReadonlyArray<Kind> = ["skills", "history", "learn", "settings"];
+export type Kind = "skills" | "history" | "learn" | "settings" | "model";
+const KINDS: ReadonlyArray<Kind> = ["skills", "history", "learn", "settings", "model"];
 
 export interface Account {
   readonly id: string;
@@ -150,6 +150,12 @@ export function merge(
   }
   // Settings are a choice, not evidence: the copy just changed here wins.
   if (kind === "settings") return local;
+  // A model can not be averaged with another: keep the one that has learned more.
+  if (kind === "model") {
+    const keys = (model: unknown) =>
+      (model as { score?: { keys?: number } } | null)?.score?.keys ?? 0;
+    return keys(local) >= keys(server) ? local : server;
+  }
   type Learn = Counted & {
     placed?: string[];
     checked?: boolean;

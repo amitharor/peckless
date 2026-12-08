@@ -257,3 +257,10 @@
   color: var(--pending);
   border-style: dashed;
 }
+
+@media (max-width: 30rem) {
+  .trigger,
+  .triggerOn {
+    padding-inline: 0.7rem;
+  }
+}

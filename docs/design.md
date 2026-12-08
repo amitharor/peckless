@@ -96,6 +96,9 @@ Each of these exists once in the code. Use it instead of restyling a copy.
 | Tiles          | Things you own, with an add tile last                | `account/AccountPage.module.css` `.tile`    |
 | Buttons        | Yolk primary, outlined quiet, plain link             | `practice/Results.module.css`               |
 | Chip           | A key or pair in mono on yolk                        | `.chip`                                     |
+| Long page      | Title, numbered index, sections of words and picture | `page/Page.tsx`                             |
+| Labelled bars  | Label, bar, value written beside it, optional tick   | `history/HistoryPage.tsx` `Bars`            |
+| Not yet        | Dashed area saying how much more data a chart needs  | `history/History.module.css` `.empty`       |
 
 ## Starting a new screen
 
@@ -107,6 +110,12 @@ saved and how to go again.
 **A settings style page:** a title and one line saying what it's for, a
 numbered list of sections on the left, and for each section a short title,
 one sentence, the control, and on the right a preview of what it changes.
+
+**A report** (History): the long page again, but each section opens with
+the finding as one sentence with its numbers in yolk, then what to do about
+it, then the chart. If there isn't enough data, say how much more is needed
+instead of drawing a chart from three points. Charts write their own values;
+don't make anyone hover to read a number.
 
 **A list of things you own** (devices, assistants): tiles, each with an
 icon, a name, one line of detail and one link. Adding a new one is the last
