@@ -45,6 +45,13 @@ export interface SkillStat {
    * session with one, the way flashcard schedulers work. See reviewsDue.
    */
   readonly halfLife?: number;
+  /**
+   * Sum of log clean times, and how many, faded like the counts. Their
+   * ratio is a steadier average than cleanMs, which follows the last few.
+   * The finger map reads pairs this way.
+   */
+  readonly logSum?: number;
+  readonly timed?: number;
 }
 
 export interface SkillProfile {
@@ -107,9 +114,13 @@ function record(
         : previous + TIMING_WEIGHT * (transitionMs - previous);
   const sameDay = before && Math.floor(before.lastAt / DAY_MS) === Math.floor(nowMs / DAY_MS);
   const days = (before?.days ?? (before ? 1 : 0)) + (sameDay ? 0 : 1);
+  const timed = (before?.timed ?? 0) * decay + (transitionMs === null ? 0 : 1);
+  const logSum =
+    (before?.logSum ?? 0) * decay + (transitionMs === null ? 0 : Math.log(transitionMs));
   table[id] = {
     ...(before?.trend ? { trend: before.trend } : {}),
     ...(before?.halfLife ? { halfLife: before.halfLife } : {}),
+    ...(timed > 0 ? { timed, logSum } : {}),
     successes,
     failures,
     cleanMs,

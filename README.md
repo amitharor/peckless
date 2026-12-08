@@ -128,16 +128,16 @@ flowchart LR
   A <--> AI[Your AI assistant<br/>OAuth 2.1 + MCP]
 ```
 
-| Area            | What's there                                                                                                                                                                |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hot path**    | React renders once. A key runs a pure reducer and touches one element. Handler p95 **0.3 ms**, 1.8 ms with the CPU slowed 4×. [Measured](docs/performance.md)               |
-| **Correctness** | Events carry timestamps, so any session replays exactly. Input from paste, IME composition and autocorrect is detected and kept out of scores.                              |
-| **ML**          | Online logistic and linear regression with L2, progressive validation, a learning curve fitted to practice time. Tests plant habits and check that the model recovers them. |
-| **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                      |
-| **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                             |
-| **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                            |
-| **Quality**     | 132 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                  |
-| **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                        |
+| Area            | What's there                                                                                                                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hot path**    | React renders once. A key runs a pure reducer and touches one element. Handler p95 **0.3 ms**, 1.8 ms with the CPU slowed 4×. [Measured](docs/performance.md)                                                                                                                                                   |
+| **Correctness** | Events carry timestamps, so any session replays exactly. Input from paste, IME composition and autocorrect is detected and kept out of scores.                                                                                                                                                                  |
+| **ML**          | Online logistic and linear regression with L2 and a population prior, progressive validation and calibration, a finger map from timing (ICM with bootstrap stability), a Thompson sampling bandit, spaced review, bootstrap and Welch intervals. A [reproducible experiment](docs/experiment.md) checked in CI. |
+| **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                                                                          |
+| **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                                                                                 |
+| **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                                                                                |
+| **Quality**     | 132 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                                                                                                                                                      |
+| **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                                                                            |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
 Better Auth · Model Context Protocol · Postgres (Neon) · Vercel · pnpm workspaces
@@ -171,18 +171,19 @@ docs              contracts, decisions, design system
 
 ## Docs
 
-| Read                                           | For                                                            |
-| ---------------------------------------------- | -------------------------------------------------------------- |
-| [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares       |
-| [Learning rules](docs/learning.md)             | How Drill, Learn and the target speed decide what's next       |
-| [Scoring contract](docs/data_and_metrics.md)   | Exactly how speed, accuracy and every saved field are measured |
-| [Performance](docs/performance.md)             | Latency and bundle size, measured                              |
-| [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling             |
-| [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice        |
-| [Design system](docs/design.md)                | The look, the rules and the screen templates                   |
-| [Decisions](docs/adr)                          | Architecture decision records                                  |
-| [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                           |
-| [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                   |
+| Read                                           | For                                                               |
+| ---------------------------------------------- | ----------------------------------------------------------------- |
+| [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares          |
+| [Learning rules](docs/learning.md)             | How Drill, Learn and the target speed decide what's next          |
+| [Scoring contract](docs/data_and_metrics.md)   | Exactly how speed, accuracy and every saved field are measured    |
+| [Performance](docs/performance.md)             | Latency and bundle size, measured                                 |
+| [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling                |
+| [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice           |
+| [Design system](docs/design.md)                | The look, the rules and the screen templates                      |
+| [Decisions](docs/adr)                          | Architecture decision records                                     |
+| [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers |
+| [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                              |
+| [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                      |
 
 <br/>
 
