@@ -8,6 +8,18 @@ export {
   thirdsOf,
 } from "./analysis.js";
 export {
+  ARM_LABELS,
+  armEstimate,
+  type Bandit,
+  chooseArm,
+  DRILL_ARMS,
+  type DrillArm,
+  emptyBandit,
+  flowReward,
+  playArm,
+  rewardArm,
+} from "./bandit.js";
+export {
   CODE_LANGUAGES,
   CODE_VERSION,
   type CodeLanguage,

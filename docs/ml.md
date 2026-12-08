@@ -116,6 +116,7 @@ that has to explain itself.
 | Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                  |
 | A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                         |
 | One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again.                                                                                                                 |
+| Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                              |
 | **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 16 weights is one habit's effect, read straight off as "1.3 times as likely". Trains in milliseconds, in your browser. |
 
 Some smaller choices matter just as much:
@@ -133,6 +134,26 @@ Some smaller choices matter just as much:
 - **On your device.** Your keystrokes never leave the browser to train it.
   About 1 KB of weights syncs with your account; when two devices disagree,
   the one that has seen more keys wins.
+
+## Which drill helps you most
+
+Some people improve fastest on their single weakest key, some on words full
+of their habits, some on plain variety. Peckless finds out, per typist,
+with a **multi armed bandit**: each kind of drill is an arm, and the reward
+is the Flow run that follows it, scored against your last ten runs in units
+of your usual spread.
+
+**Thompson sampling** picks the next drill: draw a plausible payoff for each
+arm from what's known about it, and play the highest. Arms with little
+evidence get wide draws, so they still get tried; arms that keep helping
+win more and more often. In the tests, a simulated typist for whom weak
+spot drills help plays them in over 70% of drills after 200 rounds, having
+tried every arm early on.
+
+One thing is deliberately left out: **finger retraining isn't an arm.**
+Using the right finger is slower at first, so a bandit chasing next run
+speed would learn to skip it, the opposite of what a touch typing trainer
+should do. Retraining keeps its fixed place in every other drill.
 
 ## How it knows it's right
 
@@ -162,6 +183,8 @@ it honest, and each one shows on the Stats page.
 - **When a fix starts to fade.** Every key and pair has a half life that
   doubles each time you type it cleanly and halves when you slip. Rare ones
   that go past it come back in Drill before you lose them.
+- **When you need a different kind of drill.** The bandit shifts toward
+  whichever kind of drill your next Flow runs say is working.
 - **When you warm up slowly.** If your third run of the day is reliably
   your best, Stats tells you to warm up before the runs that count.
 - **When you ask your assistant.** Over MCP, Claude or another assistant
@@ -227,5 +250,5 @@ that were planted.
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
 
-Code: `packages/core/src/model.ts`, `fingers.ts`, `analysis.ts` and `stats.ts`. How each
+Code: `packages/core/src/model.ts`, `fingers.ts`, `bandit.ts`, `analysis.ts` and `stats.ts`. How each
 run is measured: [data_and_metrics.md](data_and_metrics.md).
