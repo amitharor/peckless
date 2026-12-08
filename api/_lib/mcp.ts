@@ -2,7 +2,7 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { auth, mcpResource } from "./auth.js";
-import { habits, keySpeeds, overview, recentRuns, weakSpots } from "./insights.js";
+import { habits, keySpeeds, overview, pairTimings, recentRuns, weakSpots } from "./insights.js";
 
 /**
  * The Peckless MCP server: read only insight into one typist's practice,
@@ -47,6 +47,16 @@ function serverFor(userId: string): McpServer {
       annotations: readOnly,
     },
     async () => asText(await keySpeeds(userId)),
+  );
+  server.registerTool(
+    "get_pair_timings",
+    {
+      title: "Timing of every letter pair",
+      description:
+        "Every letter pair typed: tries, mean and recent clean time in ms, first try error rate, and whether a touch typist would use one finger for it. Also the full finger map read from these timings. Use it to look into how this person really types.",
+      annotations: readOnly,
+    },
+    async () => asText(await pairTimings(userId)),
   );
   server.registerTool(
     "get_habits",
