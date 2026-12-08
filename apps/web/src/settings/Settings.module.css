@@ -95,6 +95,11 @@
   scroll-margin-top: var(--space-3);
 }
 
+/* A section whose picture needs the full width sits under its words. */
+.wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sectionText {
   display: grid;
   gap: 1.1rem;
@@ -562,6 +567,11 @@
 }
 
 @media (max-width: 30rem) {
+  .previewLabel {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
   .themes {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.5rem;

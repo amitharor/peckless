@@ -1,0 +1,348 @@
+import { WORDS } from "./corpus.js";
+import { baseKey, fingerFor, HOME_KEYS, keyPosition, needsShift } from "./layout.js";
+import type { SessionState } from "./session.js";
+
+/**
+ * A small model of one typist, trained in the browser after every run.
+ *
+ * Two online regressions share one set of features that describe a single
+ * keystroke in context (which finger, which row, what came before, how far
+ * into the run):
+ *
+ * - slip: logistic regression for the chance that this keystroke is wrong
+ *   on the first try.
+ * - time: linear regression on the log of the clean gap before the key, so
+ *   each weight reads as a speed multiplier.
+ *
+ * Both learn by stochastic gradient descent with L2 regularisation, one
+ * keystroke at a time. Every keystroke is predicted before the model learns
+ * from it (progressive validation), so the model is always being tested on
+ * data it has not seen. That running score is what decides whether its
+ * findings are shown. See docs/ml.md.
+ */
+
+export const MODEL_VERSION = 1;
+
+/** Labels read after "on", as in "a slip is twice as likely on ...". */
+export const FEATURES = [
+  { id: "bias", label: "any key" },
+  { id: "sameFinger", label: "one finger twice in a row (ed, un)" },
+  { id: "repeat", label: "double letters (ll, ee)" },
+  { id: "sameHand", label: "two keys on one hand" },
+  { id: "rowJump2", label: "jumps between top and bottom rows" },
+  { id: "rowJump1", label: "moves up or down a row" },
+  { id: "offHome", label: "keys off the home row" },
+  { id: "pinky", label: "pinky keys" },
+  { id: "ring", label: "ring finger keys" },
+  { id: "shifted", label: "capitals and shifted symbols" },
+  { id: "symbol", label: "numbers and symbols" },
+  { id: "wordStart", label: "the first letter of a word" },
+  { id: "afterSlip", label: "the key right after a slip" },
+  { id: "late", label: "the last third of a run" },
+  { id: "early", label: "the first seconds of a run" },
+  { id: "space", label: "the space bar" },
+] as const;
+
+export type FeatureId = (typeof FEATURES)[number]["id"];
+const SIZE = FEATURES.length;
+
+interface Regression {
+  readonly w: ReadonlyArray<number>;
+  /** Keystrokes learned from. */
+  readonly n: number;
+}
+
+export interface TypistModel {
+  readonly version: typeof MODEL_VERSION;
+  readonly slip: Regression;
+  readonly time: Regression;
+  /** How often each feature has been seen, so thin evidence is not shown. */
+  readonly seen: ReadonlyArray<number>;
+  /** Progressive validation: losses on keystrokes before they were learned. */
+  readonly score: {
+    readonly slipModel: number;
+    readonly slipBase: number;
+    readonly timeModel: number;
+    readonly timeBase: number;
+    readonly slips: number;
+    readonly keys: number;
+    readonly timed: number;
+    readonly logSum: number;
+  };
+}
+
+/** One keystroke, described by where it falls and what came before. */
+export interface Keystroke {
+  readonly x: ReadonlyArray<number>;
+  readonly slipped: boolean;
+  /** Clean gap from the previous key, or null when there is none. */
+  readonly gapMs: number | null;
+}
+
+const START_SLIP = Math.log(0.05 / 0.95);
+const START_TIME = Math.log(220);
+const RATE = 0.05;
+const L2 = 1e-4;
+const MAX_GAP_MS = 2000;
+const MIN_SEEN = 80;
+/** Keystrokes before the model's findings are worth showing. */
+export const MODEL_READY = 1500;
+
+export function emptyModel(): TypistModel {
+  const zero = () => new Array<number>(SIZE).fill(0);
+  return {
+    version: MODEL_VERSION,
+    slip: { w: [START_SLIP, ...zero().slice(1)], n: 0 },
+    time: { w: [START_TIME, ...zero().slice(1)], n: 0 },
+    seen: zero(),
+    score: {
+      slipModel: 0,
+      slipBase: 0,
+      timeModel: 0,
+      timeBase: 0,
+      slips: 0,
+      keys: 0,
+      timed: 0,
+      logSum: 0,
+    },
+  };
+}
+
+const hand = (finger: string | null) =>
+  finger === null || finger === "thumb" ? null : finger.startsWith("left") ? "left" : "right";
+
+/** The features of typing `char` after `prev`. Shared by training and prediction. */
+export function describe(
+  prev: string | undefined,
+  char: string,
+  context: { progress: number; afterSlip: boolean },
+): number[] {
+  const x = new Array<number>(SIZE).fill(0);
+  x[0] = 1;
+  const key = baseKey(char);
+  const set = (id: FeatureId) => {
+    x[FEATURES.findIndex((feature) => feature.id === id)] = 1;
+  };
+  if (key === " ") set("space");
+  if (prev === undefined || prev === " ") {
+    if (key !== " ") set("wordStart");
+  } else if (key !== " ") {
+    const before = baseKey(prev);
+    const fingerA = fingerFor(before);
+    const fingerB = fingerFor(key);
+    if (before === key) set("repeat");
+    else if (fingerA !== null && fingerA === fingerB) set("sameFinger");
+    else if (hand(fingerA) !== null && hand(fingerA) === hand(fingerB)) set("sameHand");
+    const a = keyPosition(before);
+    const b = keyPosition(key);
+    if (a && b) {
+      const rows = Math.abs(a.row - b.row);
+      if (rows >= 2) set("rowJump2");
+      else if (rows === 1) set("rowJump1");
+    }
+  }
+  if (key !== " ") {
+    if (!HOME_KEYS.includes(key)) set("offHome");
+    const finger = fingerFor(key) ?? "";
+    if (finger.endsWith("pinky")) set("pinky");
+    if (finger.includes("ring")) set("ring");
+    if (needsShift(char)) set("shifted");
+    if (!/[a-z]/.test(key)) set("symbol");
+  }
+  if (context.afterSlip) set("afterSlip");
+  if (context.progress > 2 / 3) set("late");
+  if (context.progress < 1 / 6) set("early");
+  return x;
+}
+
+/** Every first attempt of a finished run, as model input. */
+export function keystrokes(session: SessionState): Keystroke[] {
+  const out: Keystroke[] = [];
+  const total =
+    session.startedAt !== null && session.endedAt !== null
+      ? Math.max(1, session.endedAt - session.startedAt)
+      : 1;
+  let previous: (typeof session.attempts)[number] | undefined;
+  for (const attempt of session.attempts) {
+    const slipped = attempt.actual !== attempt.expected;
+    const follows =
+      previous !== undefined &&
+      previous.position === attempt.position - 1 &&
+      previous.actual === previous.expected;
+    const gap = follows && previous ? attempt.atMs - previous.atMs : null;
+    out.push({
+      x: describe(session.target[attempt.position - 1], attempt.expected, {
+        progress: attempt.atMs / total,
+        afterSlip: previous !== undefined && previous.actual !== previous.expected,
+      }),
+      slipped,
+      gapMs: !slipped && gap !== null && gap > 0 && gap <= MAX_GAP_MS ? gap : null,
+    });
+    previous = attempt;
+  }
+  return out;
+}
+
+const dot = (w: ReadonlyArray<number>, x: ReadonlyArray<number>) =>
+  w.reduce((sum, weight, index) => sum + weight * (x[index] ?? 0), 0);
+const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
+const clampP = (p: number) => Math.min(1 - 1e-6, Math.max(1e-6, p));
+
+export function slipChance(model: TypistModel, x: ReadonlyArray<number>): number {
+  return sigmoid(dot(model.slip.w, x));
+}
+
+export function expectedMs(model: TypistModel, x: ReadonlyArray<number>): number {
+  return Math.exp(dot(model.time.w, x));
+}
+
+function step(w: ReadonlyArray<number>, x: ReadonlyArray<number>, error: number, n: number) {
+  // A slowly falling learning rate: quick to start, steady once it knows you.
+  const rate = RATE / Math.sqrt(1 + n / 2000);
+  return w.map((weight, index) => {
+    const decay = index === 0 ? 0 : L2 * weight;
+    return weight - rate * (error * (x[index] ?? 0) + decay);
+  });
+}
+
+/**
+ * Learns from one finished run. Each keystroke is scored before it is
+ * learned, against a baseline that only knows the typist's average.
+ * Pasted, composed or unverified runs teach nothing.
+ */
+export function trainModel(model: TypistModel, session: SessionState): TypistModel {
+  const { pasted, composed, unverified } = session.flags;
+  if (pasted || composed || unverified) return model;
+  let slipW = [...model.slip.w];
+  let timeW = [...model.time.w];
+  let slipN = model.slip.n;
+  let timeN = model.time.n;
+  const seen = [...model.seen];
+  const score = { ...model.score };
+  for (const stroke of keystrokes(session)) {
+    // Score first, on a keystroke the model has not learned from yet.
+    const p = clampP(sigmoid(dot(slipW, stroke.x)));
+    const base = clampP((score.slips + 1) / (score.keys + 20));
+    const y = stroke.slipped ? 1 : 0;
+    score.slipModel -= y ? Math.log(p) : Math.log(1 - p);
+    score.slipBase -= y ? Math.log(base) : Math.log(1 - base);
+    score.keys += 1;
+    score.slips += y;
+    slipW = step(slipW, stroke.x, p - y, slipN);
+    slipN += 1;
+    stroke.x.forEach((value, index) => {
+      seen[index] = (seen[index] ?? 0) + value;
+    });
+
+    if (stroke.gapMs !== null) {
+      const target = Math.log(stroke.gapMs);
+      const guess = dot(timeW, stroke.x);
+      const mean = score.timed ? score.logSum / score.timed : START_TIME;
+      score.timeModel += (guess - target) ** 2;
+      score.timeBase += (mean - target) ** 2;
+      score.timed += 1;
+      score.logSum += target;
+      timeW = step(timeW, stroke.x, guess - target, timeN);
+      timeN += 1;
+    }
+  }
+  return {
+    version: MODEL_VERSION,
+    slip: { w: slipW, n: slipN },
+    time: { w: timeW, n: timeN },
+    seen,
+    score,
+  };
+}
+
+export interface ModelQuality {
+  readonly keystrokes: number;
+  /** Share of the baseline's log loss the model removes, on unseen keys. */
+  readonly slipLift: number;
+  /** Share of the baseline's squared error on log time the model removes. */
+  readonly timeLift: number;
+  readonly ready: boolean;
+}
+
+export function modelQuality(model: TypistModel): ModelQuality {
+  const { score } = model;
+  const slipLift = score.slipBase > 0 ? 1 - score.slipModel / score.slipBase : 0;
+  const timeLift = score.timeBase > 0 ? 1 - score.timeModel / score.timeBase : 0;
+  return {
+    keystrokes: score.keys,
+    slipLift,
+    timeLift,
+    ready: score.keys >= MODEL_READY && (slipLift > 0 || timeLift > 0),
+  };
+}
+
+export interface Factor {
+  readonly id: FeatureId;
+  readonly label: string;
+  /** How much this multiplies the odds of a slip, all else equal. */
+  readonly slipOdds: number;
+  /** How much this multiplies the time a key takes, all else equal. */
+  readonly timeFactor: number;
+  readonly seen: number;
+}
+
+/** What the model has learned, each factor with enough evidence behind it. */
+export function factors(model: TypistModel): Factor[] {
+  return FEATURES.flatMap((feature, index) => {
+    const seen = model.seen[index] ?? 0;
+    if (index === 0 || seen < MIN_SEEN) return [];
+    return [
+      {
+        id: feature.id,
+        label: feature.label,
+        slipOdds: Math.exp(model.slip.w[index] ?? 0),
+        timeFactor: Math.exp(model.time.w[index] ?? 0),
+        seen,
+      },
+    ];
+  });
+}
+
+/** The chance of at least one slip in a word, and its expected time. */
+export function wordDifficulty(model: TypistModel, word: string) {
+  let clean = 1;
+  let ms = 0;
+  let prev: string | undefined;
+  for (const char of word) {
+    const x = describe(prev, char, { progress: 0.5, afterSlip: false });
+    clean *= 1 - slipChance(model, x);
+    ms += prev === undefined ? 0 : expectedMs(model, x);
+    prev = char;
+  }
+  return { slipChance: 1 - clean, ms };
+}
+
+/**
+ * The words this typist is most likely to slip on, for a drill when no
+ * single key stands out. Picks from the hardest fifth of the word list,
+ * shuffled, never the same word twice in a row.
+ */
+export function hardestWords(
+  model: TypistModel,
+  count: number,
+  seed: number,
+  words: ReadonlyArray<string> = WORDS,
+): string[] {
+  const ranked = [...new Set(words)]
+    .filter((word) => word.length >= 3)
+    .map((word) => ({ word, ...wordDifficulty(model, word) }))
+    .map((item) => ({ ...item, perChar: item.slipChance / item.word.length }))
+    .sort((a, b) => b.perChar - a.perChar);
+  const pool = ranked.slice(0, Math.max(12, Math.ceil(ranked.length / 5))).map((item) => item.word);
+  let state = seed % 2 ** 32;
+  const random = () => {
+    state = (state * 1664525 + 1013904223) % 2 ** 32;
+    return state / 2 ** 32;
+  };
+  const out: string[] = [];
+  while (out.length < count && pool.length) {
+    const word = pool[Math.floor(random() * pool.length)] ?? "";
+    if (word !== out[out.length - 1]) out.push(word);
+  }
+  return out;
+}

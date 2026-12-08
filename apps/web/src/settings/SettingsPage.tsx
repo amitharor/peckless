@@ -1,6 +1,7 @@
 import { HOME_KEYS } from "@peckless/core";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { applyTheme, loadTheme, type Theme } from "../menu/theme.js";
+import { Page, Section } from "../page/Page.js";
 import { beatInterval, startBeat, stopBeat } from "../practice/beat.js";
 import { loadHistory } from "../practice/history.js";
 import { targetWpm } from "../practice/target.js";
@@ -51,36 +52,6 @@ function Segmented<T extends string>({
         </button>
       ))}
     </div>
-  );
-}
-
-function Section({
-  index,
-  id,
-  title,
-  lead,
-  control,
-  preview,
-}: {
-  index: number;
-  id: string;
-  title: string;
-  lead: string;
-  control: React.ReactNode;
-  preview: React.ReactNode;
-}) {
-  return (
-    <section id={id} className={styles.section} aria-labelledby={`${id}-title`}>
-      <div className={styles.sectionText}>
-        <span className={styles.number}>0{index + 1}</span>
-        <h2 id={`${id}-title`} className={styles.sectionTitle}>
-          {title}
-        </h2>
-        <p className={styles.lead}>{lead}</p>
-        {control}
-      </div>
-      <div className={styles.preview}>{preview}</div>
-    </section>
   );
 }
 
@@ -401,59 +372,20 @@ function Rhythm() {
 }
 
 export function SettingsPage({ saved }: { saved: boolean }) {
-  const [active, setActive] = useState<string>(SECTIONS[0].id);
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting);
-        if (visible[0]) setActive(visible[0].target.id);
-      },
-      { rootMargin: "-30% 0px -60% 0px" },
-    );
-    for (const { id } of SECTIONS) {
-      const element = document.getElementById(id);
-      if (element) observer.observe(element);
-    }
-    return () => observer.disconnect();
-  }, []);
   return (
-    <div className={styles.page}>
-      <div className={styles.head}>
-        <div>
-          <h1 className={styles.title}>Settings</h1>
-          <p className={styles.subtitle}>
-            Each one shows its effect before you type.{" "}
-            {saved
-              ? "Changes follow you to every device."
-              : "Sign in and changes follow you to every device."}
-          </p>
-        </div>
-      </div>
-      <div className={styles.body}>
-        <nav className={styles.index} aria-label="Sections">
-          {SECTIONS.map((section, index) => (
-            <a
-              key={section.id}
-              href={`#${section.id}`}
-              className={active === section.id ? styles.indexOn : styles.indexItem}
-              aria-current={active === section.id ? "true" : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                document.getElementById(section.id)?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              <span className={styles.indexNumber}>0{index + 1}</span>
-              {section.title}
-            </a>
-          ))}
-        </nav>
-        <div className={styles.sections}>
-          <Look />
-          <Pace />
-          <Guide />
-          <Rhythm />
-        </div>
-      </div>
-    </div>
+    <Page
+      title="Settings"
+      subtitle={`Each one shows its effect before you type. ${
+        saved
+          ? "Changes follow you to every device."
+          : "Sign in and changes follow you to every device."
+      }`}
+      sections={SECTIONS}
+    >
+      <Look />
+      <Pace />
+      <Guide />
+      <Rhythm />
+    </Page>
   );
 }

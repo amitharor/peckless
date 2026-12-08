@@ -135,6 +135,13 @@ Besides the summary numbers, every saved run carries:
   mean clean milliseconds or null]`. Spaces are left out. This is the raw
   material for studying how a typist improves, and for any model trained on
   it later. It holds no text and no order of keys.
+- `errorKinds`: first try slips counted by kind (ran ahead, wrong row,
+  wrong hand and so on), so History can add them up across every run.
+- `thirds`: mean speed in each third of the run, from the speed timeline,
+  or null for a run too short to split. Stamina is read from these.
+
+The typing model is not part of a run. It is one document per typist,
+trained after each run; see [ml.md](ml.md).
 
 ## Caps Lock, dead keys and the number pad
 

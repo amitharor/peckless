@@ -13,6 +13,8 @@ export interface HistoryEntry {
   readonly comparable: boolean;
   readonly scorerVersion: string;
   readonly corpusVersion: string;
+  /** Speed in each third of the run, for stamina. Older entries lack it. */
+  readonly thirds?: readonly [number, number, number] | null;
 }
 
 const MAX_ENTRIES = 200;
@@ -26,6 +28,7 @@ export function loadHistory(): HistoryEntry[] {
 export function recordSession(
   summary: SessionSummary,
   durationMs: number,
+  thirds: readonly [number, number, number] | null = null,
 ): { history: HistoryEntry[]; saved: boolean } {
   const entry: HistoryEntry = {
     finishedAt: new Date().toISOString(),
@@ -37,6 +40,7 @@ export function recordSession(
     comparable: summary.comparable,
     scorerVersion: SCORER_VERSION,
     corpusVersion: CORPUS_VERSION,
+    thirds,
   };
   const history = [entry, ...loadHistory()].slice(0, MAX_ENTRIES);
   return { history, saved: write("history", history) };

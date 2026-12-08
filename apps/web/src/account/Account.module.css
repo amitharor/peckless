@@ -128,3 +128,15 @@
   color: var(--error);
   font-weight: 700;
 }
+
+/* On a phone the header has room for "Sign in", not "Sign in to save". */
+@media (max-width: 30rem) {
+  .long {
+    display: none;
+  }
+
+  .trigger,
+  .triggerOn {
+    padding-inline: 0.7rem;
+  }
+}

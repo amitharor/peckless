@@ -7,7 +7,7 @@ import { pool } from "./db.js";
  * version is refused with the current document, so the client can merge
  * and try again. Two devices can never silently overwrite each other.
  */
-export const KINDS = ["skills", "history", "learn", "settings"] as const;
+export const KINDS = ["skills", "history", "learn", "settings", "model"] as const;
 export type Kind = (typeof KINDS)[number];
 
 const MAX_BODY_BYTES = 256_000;

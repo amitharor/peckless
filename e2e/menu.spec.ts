@@ -4,16 +4,31 @@ import { openApp } from "./helpers.js";
 test.describe("menus", () => {
   test("a panel closes on a click outside it and on Escape", async ({ page }) => {
     await openApp(page);
-    await page.getByRole("button", { name: "History" }).click();
+    const open = () =>
+      page
+        .getByRole("button", { name: /sign in/i })
+        .first()
+        .click();
+    await open();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await page.mouse.click(5, 5);
     await expect(dialog).toBeHidden();
 
-    await page.getByRole("button", { name: "History" }).click();
+    await open();
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+  });
+
+  test("History is a report page that fills in as you type", async ({ page }) => {
+    await page.goto("/history");
+    await expect(page.getByRole("heading", { name: "History", level: 1 })).toBeVisible();
+    await expect(page.getByText("Nothing yet.")).toBeVisible();
+    // Each section says what it still needs rather than guessing.
+    await expect(page.getByText(/Your typing model has learned from 0 of the/)).toBeVisible();
+    await page.getByRole("button", { name: "Flow", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("Settings is a page with its own address, and Back leaves it", async ({ page }) => {

@@ -927,3 +927,25 @@
     transition: none;
   }
 }
+
+/*
+ * Phones: the mascot alone is the logo, so the logo and the three header
+ * links share one row and the modes take the second. Two rows, not three.
+ */
+@media (max-width: 30rem) {
+  .wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .mascot {
+    margin-right: auto;
+  }
+
+  .header {
+    gap: 0.25rem;
+  }
+}

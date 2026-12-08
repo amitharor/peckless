@@ -3,6 +3,9 @@ import {
   measureTimerResolution,
   type SessionState,
   type SessionSummary,
+  speedTimeline,
+  summarizeErrors,
+  thirdsOf,
 } from "@peckless/core";
 
 let measured = false;
@@ -19,8 +22,15 @@ export function timerResolutionMs(): number | null {
 
 /**
  * A summary as it is saved: with the precision of the clock that timed it
- * and what happened to each key, for studying progress later.
+ * what happened to each key, what kind of slips were made and how pace held
+ * across the run, for studying progress later.
  */
 export function savedSummary(summary: SessionSummary, state: SessionState) {
-  return { ...summary, timerResolutionMs: timerResolutionMs(), keys: keyOutcomes(state) };
+  return {
+    ...summary,
+    timerResolutionMs: timerResolutionMs(),
+    keys: keyOutcomes(state),
+    errorKinds: Object.fromEntries(summarizeErrors(state).map((item) => [item.kind, item.count])),
+    thirds: thirdsOf(speedTimeline(state)),
+  };
 }

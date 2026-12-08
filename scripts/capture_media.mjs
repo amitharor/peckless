@@ -38,17 +38,35 @@ const next = random(11);
 /** Keys this scripted typist reaches for, as a real one would. */
 const SLOW = new Set([..."bnyqxzvp"]);
 
+/** Keys typed by the same finger, so this typist can stumble between them. */
+const COLUMNS = ["qaz", "wsx", "edc", "rfvtgb", "yhnujm", "ik,", "ol.", "p;/"];
+const column = (char) => COLUMNS.findIndex((keys) => keys.includes(char));
+const sameFinger = (a, b) => a !== b && column(a) >= 0 && column(a) === column(b);
+
 /**
  * Types like a person at about 70 WPM: uneven gaps, slower on far keys, and
- * a slip on every `every`th letter. Every other slip is fixed with Backspace;
- * the rest stand, as a wrong letter in place of the right one.
+ * a slip on every `every`th letter. With `habits`, slips come instead from
+ * one finger typing two keys in a row, the habit the History page should
+ * find. `pace` scales every gap, so a series of runs can get faster. Every
+ * other slip is fixed with Backspace; the rest stand.
  */
-async function typeLikeAPerson(target, { every = 0, limit = target.length } = {}) {
+async function typeLikeAPerson(
+  target,
+  { every = 0, limit = target.length, habits = false, pace = 1, seconds = Infinity } = {},
+) {
+  const stop = Date.now() + seconds * 1000;
   let letters = 0;
   let slips = 0;
+  let previous;
   for (const char of target.slice(0, limit)) {
-    await page.waitForTimeout(110 + next() * 90 + (SLOW.has(char) ? 140 : 0));
-    if (char !== " " && every && ++letters % every === 0) {
+    if (Date.now() > stop) return;
+    const stumble = sameFinger(previous, char);
+    previous = char;
+    await page.waitForTimeout(pace * (110 + next() * 90 + (SLOW.has(char) ? 140 : 0)));
+    const slip = habits
+      ? char !== " " && next() < (stumble ? 0.35 : 0.015)
+      : char !== " " && every && ++letters % every === 0;
+    if (slip) {
       await page.keyboard.type(char === "x" ? "z" : "x");
       if (++slips % 2 === 1) continue;
       await page.waitForTimeout(220);
@@ -92,11 +110,20 @@ await typeLikeAPerson(code, { every: 17, limit: 44 });
 await shot("code");
 await page.keyboard.press("Escape");
 
-// 5. History, with the runs above.
+// 5. History needs a few weeks of evidence: nine more Flow runs, each a
+// little faster, with one planted habit for the typing model to find.
+for (let run = 0; run < 9; run++) {
+  await page.getByRole("button", { name: "Flow", exact: true }).click();
+  await text().locator("span").first().waitFor();
+  const words = (await text().textContent()) ?? "";
+  await typeLikeAPerson(words, { habits: true, pace: 1.15 - run * 0.05, seconds: 31 });
+  await page.getByRole("region", { name: "Your result" }).waitFor({ timeout: 40_000 });
+}
 await page.getByRole("button", { name: "History" }).click();
-await page.getByRole("dialog").waitFor();
+await page.getByRole("heading", { name: "History", level: 1 }).waitFor();
 await shot("history");
-await page.keyboard.press("Escape");
+await page.locator("#habits").scrollIntoViewIfNeeded();
+await shot("history-model");
 
 // 6. Settings: every choice beside a preview of what it changes.
 await page.getByRole("button", { name: "Settings" }).click();

@@ -45,7 +45,7 @@ createServer(async (req, res) => {
   const path = normalize(new URL(url).pathname);
   const file = join(
     DIST,
-    ["/", "/connect", "/settings", "/account"].includes(path) ? "index.html" : path,
+    ["/", "/connect", "/history", "/settings", "/account"].includes(path) ? "index.html" : path,
   );
   try {
     res.setHeader("content-type", TYPES[extname(file)] ?? "application/octet-stream");

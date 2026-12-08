@@ -1,4 +1,13 @@
 export {
+  FINGER_ORDER,
+  type Group,
+  handsBreakdown,
+  type LearningCurve,
+  learningCurve,
+  stamina,
+  thirdsOf,
+} from "./analysis.js";
+export {
   CODE_LANGUAGES,
   CODE_VERSION,
   type CodeLanguage,
@@ -65,6 +74,26 @@ export {
   SOLID_ERROR_RATE,
 } from "./mastery.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
+export {
+  describe,
+  emptyModel,
+  expectedMs,
+  type Factor,
+  FEATURES,
+  type FeatureId,
+  factors,
+  hardestWords,
+  type Keystroke,
+  keystrokes,
+  MODEL_READY,
+  MODEL_VERSION,
+  type ModelQuality,
+  modelQuality,
+  slipChance,
+  type TypistModel,
+  trainModel,
+  wordDifficulty,
+} from "./model.js";
 export {
   buildDrill,
   buildWordDrill,
