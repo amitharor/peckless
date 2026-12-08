@@ -3,6 +3,7 @@ import { auth, baseURL, providers } from "./_lib/auth.js";
 import { deleteAccount, handleData, handleRuns } from "./_lib/data.js";
 import { liveReady, sealVersions } from "./_lib/live.js";
 import { handleMcp } from "./_lib/mcp.js";
+import { handlePrior } from "./_lib/prior.js";
 
 /**
  * The whole Peckless API is one function: sign in under /api/auth and the
@@ -34,6 +35,7 @@ export async function route(request: Request): Promise<Response> {
       : json({ error: "method not allowed" }, 405);
   }
   if (path === "/api/health") return json({ ok: true, providers, live: liveReady });
+  if (path === "/api/prior" && request.method === "GET") return handlePrior();
 
   const own = path === "/api/data" || path.startsWith("/api/data/");
   const assistants = path === "/api/assistants" || path.startsWith("/api/assistants/");

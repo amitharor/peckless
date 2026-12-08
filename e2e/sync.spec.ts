@@ -7,6 +7,19 @@ test.describe("accounts and sync", () => {
     await expect(page.getByRole("button", { name: "Sign in to save" })).toBeVisible();
   });
 
+  test("the shared prior stays empty until enough typists opt in", async ({ page, request }) => {
+    const response = await request.get("/api/prior");
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toEqual({ prior: null });
+    // Sharing is off unless chosen.
+    await signUp(page, freshEmail());
+    await page.goto("/account");
+    const share = page.getByRole("switch", { name: "Help new typists start faster" });
+    await expect(share).toHaveAttribute("aria-checked", "false");
+    await share.click();
+    await expect(share).toHaveAttribute("aria-checked", "true");
+  });
+
   test("progress earned on two devices while offline adds up", async ({ browser }) => {
     const email = freshEmail();
     const first = await browser.newContext();

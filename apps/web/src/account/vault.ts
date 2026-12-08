@@ -196,6 +196,11 @@ export interface Settings {
   readonly guide: "always" | "miss" | "never" | null;
   /** The lesson metronome; null when never chosen. */
   readonly beat: boolean | null;
+  /**
+   * Whether this typist's model weights may be averaged into the prior that
+   * new typists start from. Off unless chosen. See api/_lib/prior.ts.
+   */
+  readonly shareModel: boolean;
 }
 
 export function settings(): Settings {
@@ -208,7 +213,14 @@ export function settings(): Settings {
       ? stored.guide
       : null;
   const beat = typeof stored?.beat === "boolean" ? stored.beat : null;
-  return { keepAll: stored?.keepAll !== false, theme, targetWpm, guide, beat };
+  return {
+    keepAll: stored?.keepAll !== false,
+    theme,
+    targetWpm,
+    guide,
+    beat,
+    shareModel: stored?.shareModel === true,
+  };
 }
 
 /** Whether the account has stored a theme choice at all. */

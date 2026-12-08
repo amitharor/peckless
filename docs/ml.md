@@ -115,7 +115,7 @@ that has to explain itself.
 | A neural network                   | Needs far more data than one typist produces, and its reasons can't be read off. If it can't tell you _why_, it can't tell you what to practise.                                                 |
 | Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                  |
 | A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                         |
-| One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again.                                                                                                                 |
+| One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                |
 | Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                              |
 | **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 16 weights is one habit's effect, read straight off as "1.3 times as likely". Trains in milliseconds, in your browser. |
 
@@ -134,6 +134,30 @@ Some smaller choices matter just as much:
 - **On your device.** Your keystrokes never leave the browser to train it.
   About 1 KB of weights syncs with your account; when two devices disagree,
   the one that has seen more keys wins.
+
+## Starting from everyone, ending with you
+
+A brand new model knows nothing, so it stays quiet for your first 1,500
+keys. That's a long time to wait. But typists share a lot: almost everyone
+is slower on two row jumps and slips more on the pinky. So a new model can
+start from **what typists in general look like**, and let your own evidence
+take over.
+
+- **The prior** is the average of the weights of typists who chose to
+  share (Account, "Help new typists start faster"), counted only once
+  their models are ready.
+- **Shrinkage.** Your model starts at the prior, and its regularisation
+  pulls toward the prior instead of toward zero. Where your evidence is
+  thin, you look like typists in general; where it's strong, you look like
+  you. This is the classic hierarchical idea, done online.
+- **Sooner.** A model that started from the prior is ready after 500 keys
+  instead of 1,500. In the tests, a new typist with a prior from five
+  others predicts better from the first run, and is ready after three runs
+  when a cold model isn't.
+- **Privacy.** Sharing is off unless you turn it on. Only the average is
+  ever served, never a single model, and only once at least five typists
+  are in it, so no one model can be read back out. It's 32 numbers: no
+  runs, no text, no ids.
 
 ## Which drill helps you most
 
@@ -240,9 +264,8 @@ that were planted.
   habits that usually come together, like a same finger pair and a row
   jump. More keys sort it out.
 - **QWERTY only, for now.** The habits are read from QWERTY positions.
-- **One model per typist.** It can't borrow from other typists yet. The M5
-  experiment is where that gets tested, without giving up the per typist
-  model.
+- **The prior needs people.** Until five typists opt in, new models start
+  from zero as before.
 
 ## Next
 

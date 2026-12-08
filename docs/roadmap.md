@@ -34,6 +34,7 @@ more than the code does.
 | Finger use read from timing, with Drills that retrain wrong fingers     | Implemented  |
 | Spaced review: a half life per key and pair, due ones back in Drill     | Implemented  |
 | A bandit that learns which kind of drill helps each typist most         | Implemented  |
+| New models start from an opt in prior of other typists' models          | Implemented  |
 | A typing model trained in the browser, validated on unseen keys         | Implemented  |
 | Drills from the model when no single key stands out                     | Implemented  |
 | Phone header in two rows at 390 px                                      | Implemented  |

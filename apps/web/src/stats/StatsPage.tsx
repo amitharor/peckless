@@ -13,6 +13,7 @@ import {
   linearFit,
   MIN_PAIRS_FOR_FINGERS,
   MODEL_READY,
+  MODEL_READY_WITH_PRIOR,
   median,
   medianInterval,
   modelQuality,
@@ -806,6 +807,8 @@ function Habits() {
   const scale = (value: number) => Math.min(1, Math.abs(Math.log(value)) / Math.log(4));
   const points = calibration(model);
   const error = calibrationError(model);
+  // A model that started from other typists' prior needs less of your own typing.
+  const needed = model.anchor ? MODEL_READY_WITH_PRIOR : MODEL_READY;
 
   let statement: ReactNode = "No habit stands out: your typing is even across the board.";
   if (
@@ -858,8 +861,8 @@ function Habits() {
         ) : (
           <Needs>
             Your typing model has learned from {quality.keystrokes.toLocaleString()} of the{" "}
-            {MODEL_READY.toLocaleString()} keys it needs before it shows what it found. It learns
-            after every run and only reports what it can predict better than your averages.
+            {needed.toLocaleString()} keys it needs before it shows what it found. It learns after
+            every run and only reports what it can predict better than your averages.
           </Needs>
         )
       }
@@ -954,9 +957,9 @@ function Habits() {
           <Empty>
             <span
               className={styles.progress}
-              style={css({ "--done": Math.min(1, quality.keystrokes / MODEL_READY) })}
+              style={css({ "--done": Math.min(1, quality.keystrokes / needed) })}
             />
-            {Math.round(Math.min(1, quality.keystrokes / MODEL_READY) * 100)}% of the way
+            {Math.round(Math.min(1, quality.keystrokes / needed) * 100)}% of the way
           </Empty>
         )
       }

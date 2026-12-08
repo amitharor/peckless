@@ -141,6 +141,7 @@ export function AccountPage() {
   const [confirming, setConfirming] = useState<"reset" | "delete" | null>(null);
   const [copied, setCopied] = useState(false);
   const keepAll = settings().keepAll;
+  const shareModel = settings().shareModel;
 
   const loadAssistants = useCallback(() => {
     fetch("/api/assistants")
@@ -452,6 +453,26 @@ export function AccountPage() {
                 aria-label="Keep everything"
                 className={styles.switch}
                 onClick={() => write("settings", { ...settings(), keepAll: !keepAll })}
+              >
+                <span />
+              </button>
+            </div>
+            <div className={styles.row}>
+              <div className={styles.rowText}>
+                <div className={styles.tileTitle}>Help new typists start faster</div>
+                <div className={styles.tileDetail}>
+                  {shareModel
+                    ? "Your typing model's 32 weights are averaged with other typists' so a new typist's model starts from typists in general. Only the average of at least five typists is ever shared; never your runs or text."
+                    : "Off. Turn on to add your typing model's weights to the average new typists start from. Only the average of at least five typists is ever shared."}
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={shareModel}
+                aria-label="Help new typists start faster"
+                className={styles.switch}
+                onClick={() => write("settings", { ...settings(), shareModel: !shareModel })}
               >
                 <span />
               </button>

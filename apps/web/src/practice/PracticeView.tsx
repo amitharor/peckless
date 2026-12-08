@@ -59,7 +59,7 @@ import { bestWpm, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
 import { Mascot } from "./Mascot.js";
-import { learnFrom, loadBandit, loadModel, saveBandit } from "./model.js";
+import { learnFrom, loadBandit, loadModel, primePrior, saveBandit } from "./model.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { Results } from "./Results.js";
@@ -167,6 +167,11 @@ export function PracticeView() {
     profileRef.current = loadProfile();
     if (phase === "ready") setRound(Date.now());
   }, [vault.revision, phase]);
+
+  // A new typist's model starts from what typists in general look like.
+  useEffect(() => {
+    void primePrior();
+  }, []);
 
   // While a run is in progress the page steps back: only the text stays loud.
   useEffect(() => {
