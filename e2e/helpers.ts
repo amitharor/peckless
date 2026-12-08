@@ -65,7 +65,8 @@ export async function finishFindF(page: Page) {
   // Enter walks from the course map through the lesson intro to the first screen.
   await expect(async () => {
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Find F")).toBeVisible({ timeout: 700 });
+    // The lesson label, not practice words that happen to read "find f".
+    await expect(page.getByText("Lesson 1 · Find F")).toBeVisible({ timeout: 700 });
   }).toPass();
   await page.keyboard.press("f");
   await expect(page.getByRole("heading", { name: "You found it." })).toBeVisible();
