@@ -152,77 +152,6 @@
   display: none;
 }
 
-.results {
-  align-self: center;
-  display: grid;
-  gap: var(--space-3);
-  justify-items: start;
-}
-
-.headline {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.bigNumber {
-  font-size: calc(var(--size-stat) * 1.6);
-  font-weight: 800;
-  line-height: 0.85;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
-}
-
-.bigLabel {
-  display: grid;
-  gap: var(--space-1);
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.badge {
-  justify-self: start;
-  padding: 0.15em 0.7em;
-  border-radius: 99em;
-  background: var(--yolk);
-  color: #1b1530;
-  font-size: var(--size-label);
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: var(--space-2);
-  width: 100%;
-  margin: 0;
-}
-
-.stats div {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  border: 2px solid var(--rule);
-}
-
-.stats dt {
-  color: var(--ink-soft);
-  font-size: var(--size-label);
-}
-
-.stats dd {
-  margin: 0;
-  font-size: 2.25rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.note {
-  margin: 0;
-  color: var(--ink-soft);
-}
-
 /* A warning about the keyboard itself. Fixed, so the text never shifts. */
 .notice {
   position: fixed;
@@ -244,18 +173,6 @@
   pointer-events: none;
 }
 
-.again {
-  padding: 0.7em 1.4em;
-  border: 0;
-  border-radius: 99em;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 1.25rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.again kbd,
 .footer kbd {
   margin-left: 0.4em;
   padding: 0.1em 0.5em;
@@ -264,35 +181,6 @@
   font-family: var(--font-ui);
   font-size: 0.8em;
   opacity: 0.8;
-}
-
-.history {
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 2px solid var(--rule);
-}
-
-.history li {
-  display: grid;
-  grid-template-columns: 8rem 6rem 1fr;
-  padding: 0.6rem 0;
-  border-bottom: 2px solid var(--rule);
-  font-variant-numeric: tabular-nums;
-}
-
-.history li span:first-child {
-  font-weight: 700;
-}
-
-.history time {
-  color: var(--ink-soft);
-  text-align: right;
-}
-
-.dim {
-  opacity: 0.55;
 }
 
 .footer {
@@ -373,8 +261,7 @@
   color: var(--ink);
 }
 
-.why,
-.next {
+.why {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -384,11 +271,6 @@
   background: var(--paper-raised);
   border: 2px solid var(--rule);
   color: var(--ink-soft);
-}
-
-.next {
-  width: 100%;
-  justify-content: space-between;
 }
 
 .whyTitle {
@@ -467,28 +349,7 @@
   transform: translateY(-2px);
 }
 
-.againQuiet {
-  padding: 0.6em 1.3em;
-  border: 2px solid var(--edge);
-  border-radius: 99em;
-  background: none;
-  color: var(--ink);
-  font-size: 1.15rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.againQuiet kbd {
-  margin-left: 0.4em;
-  padding: 0.1em 0.5em;
-  border-radius: 0.4em;
-  border: 2px solid currentColor;
-  font-family: var(--font-ui);
-  font-size: 0.8em;
-}
-
 .meter[hidden],
-.next[hidden],
 .guide[hidden],
 .guideOn[hidden] {
   display: none;
@@ -695,36 +556,6 @@
 
 .hint {
   font-size: clamp(0.95rem, 2.3vw, 1.125rem);
-}
-
-/* Results: tiles that reflow instead of one long row. */
-.results {
-  width: 100%;
-  gap: clamp(0.9rem, 2.5vh, 1.5rem);
-}
-
-.bigNumber {
-  font-size: clamp(3.5rem, min(18vw, 20vh), 9rem);
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.stats > div {
-  padding: 0.8rem 1rem;
-  border: 2px solid var(--edge);
-  border-radius: 1rem;
-  background: var(--paper-raised);
-}
-
-.next {
-  width: 100%;
-  border-color: var(--edge);
-  box-shadow: 0.35rem 0.35rem 0 var(--yolk-deep);
 }
 
 /* Narrow screens: the logo and account share a row, modes get their own. */

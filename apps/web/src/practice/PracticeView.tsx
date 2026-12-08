@@ -8,7 +8,6 @@ import {
   forecast,
   generateCode,
   generateWords,
-  keyName,
   missedWords,
   msFromWpm,
   type Rhythm,
@@ -17,8 +16,10 @@ import {
   type SessionEvent,
   type SessionSummary,
   type SkillProfile,
+  speedTimeline,
   summarizeSession,
   type Target,
+  type Timeline,
   wpmFromMs,
 } from "@peckless/core";
 import {
@@ -35,12 +36,13 @@ import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
-import { bestWpm, type HistoryEntry, loadHistory, recordSession } from "./history.js";
+import { bestWpm, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
 import { Mascot } from "./Mascot.js";
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
+import { Results } from "./Results.js";
 import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
 
@@ -69,12 +71,9 @@ interface Result {
   readonly next: Target | null;
   /** Words with a first try error in this run, to practice on their own. */
   readonly missed: ReadonlyArray<string>;
+  readonly timeline: Timeline;
   readonly rhythm: Rhythm;
 }
-
-const whole = (value: number) => Math.round(value).toString();
-const percent = (value: number | null) => (value === null ? "n/a" : `${Math.round(value * 100)}%`);
-const named = (target: Target) => `the ${target.id} ${target.kind}`;
 
 /** The evidence behind a recommendation, in plain numbers. */
 function evidence(target: Target, profile: SkillProfile | null): string {
@@ -118,7 +117,6 @@ export function PracticeView() {
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
   const [result, setResult] = useState<Result | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const [guide, setGuide] = useState(loadGuide);
   const [language, setLanguage] = useState(loadLanguage);
   /** Words to drill on their own, such as the ones just missed. */
@@ -137,7 +135,6 @@ export function PracticeView() {
     if (vault.revision === seenRevision.current || phase === "running") return;
     seenRevision.current = vault.revision;
     profileRef.current = loadProfile();
-    setHistory(loadHistory());
     if (phase === "ready") setRound(Date.now());
   }, [vault.revision, phase]);
 
@@ -254,7 +251,6 @@ export function PracticeView() {
           if (mode === "flow") {
             previousBest = bestWpm(loadHistory(), FLOW_MS);
             const recorded = recordSession(summary, FLOW_MS);
-            setHistory(recorded.history);
             saved = saved && recorded.saved;
           }
           recordRun({
@@ -264,7 +260,8 @@ export function PracticeView() {
           });
           const next = rankTargets(learned, now, 1, msFromWpm(targetWpm()))[0] ?? null;
           const missed = missedWords(state);
-          setResult({ mode, summary, saved, previousBest, next, missed, rhythm });
+          const timeline = speedTimeline(state);
+          setResult({ mode, summary, saved, previousBest, next, missed, rhythm, timeline });
           setPhase("done");
         },
       },
@@ -301,6 +298,11 @@ export function PracticeView() {
     result?.mode === "flow" &&
     result.summary.comparable &&
     (result.previousBest === null || result.summary.wpm > result.previousBest);
+  // How this run sits against the best, for a Flow run that counts.
+  const against =
+    result?.mode === "flow" && result.summary.comparable && result.previousBest !== null && !isBest
+      ? `best ${Math.round(result.previousBest)} · ${Math.round(result.previousBest - result.summary.wpm)} under`
+      : null;
 
   return (
     <main className={styles.page}>
@@ -460,137 +462,31 @@ export function PracticeView() {
       {mode === "learn" && <LearnView revision={vault.revision} />}
 
       {mode !== "learn" && phase === "done" && result && (
-        <section className={styles.results} aria-live="polite">
-          <div className={styles.headline}>
-            <span className={styles.bigNumber}>{whole(result.summary.wpm)}</span>
-            <span className={styles.bigLabel}>
-              words per minute
-              {isBest && <strong className={styles.badge}>new best</strong>}
-              {result.mode === "drill" && <strong className={styles.badge}>drill done</strong>}
-              {result.mode === "code" && (
-                <strong className={styles.badge}>{LANGUAGE_NAMES[language]}</strong>
-              )}
-            </span>
-          </div>
-          <dl className={styles.stats}>
-            <div>
-              <dt>first try accuracy</dt>
-              <dd>{percent(result.summary.firstAttemptAccuracy)}</dd>
-            </div>
-            <div>
-              <dt>mistakes</dt>
-              <dd>{result.summary.firstAttemptErrors}</dd>
-            </div>
-            <div>
-              <dt>corrected</dt>
-              <dd>{result.summary.corrections}</dd>
-            </div>
-            <div>
-              <dt>raw speed</dt>
-              <dd>{whole(result.summary.rawWpm)}</dd>
-            </div>
-            <div>
-              <dt>evenness</dt>
-              <dd>{percent(result.rhythm.evenness)}</dd>
-            </div>
-          </dl>
-
-          <div className={styles.next}>
-            {result.next ? (
-              <>
-                <div>
-                  <strong className={styles.whyTitle}>
-                    Next: drill <span className={styles.chip}>{result.next.id}</span>
-                  </strong>
-                  <p className={styles.note}>
-                    Why {named(result.next)}: {evidence(result.next, profileRef.current)}
-                  </p>
-                </div>
-                <button type="button" className={styles.again} onClick={() => start("drill")}>
-                  Start drill
-                </button>
-              </>
-            ) : (
-              <div>
-                <strong className={styles.whyTitle}>No weak spot yet</strong>
-                <p className={styles.note}>
-                  Nothing is missed often and no key is slower than your target. Peckless calls a
-                  key or pair weak after 8 tries with 2 first try misses, or when it is slower than
-                  your target speed.
-                </p>
-              </div>
-            )}
-          </div>
-
-          {result.missed.length >= 2 && (
-            <div className={styles.next}>
-              <div>
-                <strong className={styles.whyTitle}>
-                  {result.missed.length} words tripped you up
-                </strong>
-                <p className={styles.note}>
-                  {result.missed.slice(0, 8).join(", ")}
-                  {result.missed.length > 8 && " and more"}
-                </p>
-              </div>
-              <button
-                type="button"
-                className={styles.again}
-                onClick={() => start("drill", result.missed)}
-              >
-                Practice them
-              </button>
-            </div>
-          )}
-
-          {result.rhythm.evenness !== null && (
-            <p className={styles.note}>
-              <strong>Rhythm: {percent(result.rhythm.evenness)} even.</strong>{" "}
-              {result.rhythm.hesitations.length > 0
-                ? `You paused longest before ${result.rhythm.hesitations
-                    .map((item) => keyName(item.key))
-                    .join(", ")}. Even beats fast: slow down until no key makes you wait.`
-                : "No key made you wait. That steadiness is what speed is built on."}
-            </p>
-          )}
-          {!result.summary.comparable && (
-            <p className={styles.note}>
-              This run was interrupted, or text arrived without being typed, so it is not counted
-              toward your best.
-            </p>
-          )}
-          <p className={styles.note}>
-            {result.saved
-              ? "Saved to your account."
-              : "Not saved. Sign in to keep your progress and sync it across devices."}
-          </p>
-          <button
-            type="button"
-            className={result.next ? styles.againQuiet : styles.again}
-            onClick={() => start(result.mode, custom)}
-          >
-            Go again <kbd>Enter</kbd>
-          </button>
-
-          {result.mode === "flow" && history.length > 1 && (
-            <ol className={styles.history} aria-label="Recent runs">
-              {history.slice(0, 6).map((entry) => (
-                <li key={entry.finishedAt} className={entry.comparable ? undefined : styles.dim}>
-                  <span>{whole(entry.wpm)} wpm</span>
-                  <span>{percent(entry.firstAttemptAccuracy)}</span>
-                  <time dateTime={entry.finishedAt}>
-                    {new Date(entry.finishedAt).toLocaleString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </time>
-                </li>
-              ))}
-            </ol>
-          )}
-        </section>
+        <Results
+          summary={result.summary}
+          rhythm={result.rhythm}
+          timeline={result.timeline}
+          tag={
+            isBest
+              ? "new best"
+              : result.mode === "drill"
+                ? "drill done"
+                : result.mode === "code"
+                  ? LANGUAGE_NAMES[language]
+                  : null
+          }
+          against={against}
+          next={
+            result.next
+              ? { id: result.next.id, why: evidence(result.next, profileRef.current) }
+              : null
+          }
+          missed={result.missed}
+          saved={result.saved}
+          onDrill={() => start("drill")}
+          onMissed={() => start("drill", result.missed)}
+          onAgain={() => start(result.mode, custom)}
+        />
       )}
 
       <footer className={styles.footer}>

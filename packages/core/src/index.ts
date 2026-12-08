@@ -117,6 +117,7 @@ export {
   msFromWpm,
   wpmFromMs,
 } from "./speed.js";
+export { speedTimeline, type Timeline } from "./timeline.js";
 export { measureTimerResolution } from "./timer.js";
 
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
