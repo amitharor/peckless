@@ -9,6 +9,7 @@ import {
   estimate,
   FINGER_ORDER,
   factors,
+  fingerFor,
   fingerMap,
   forecast,
   KEYBOARD_ROWS,
@@ -299,5 +300,50 @@ export async function habits(userId: string) {
         })),
       };
     })(),
+  };
+}
+
+/**
+ * Every letter pair with its timing, for looking into how someone types:
+ * the evidence the finger map reads. Mean log time is over clean tries,
+ * faded like the counts; older profiles only have the running average.
+ */
+export async function pairTimings(userId: string) {
+  const docs = await documents(userId);
+  const now = Date.now();
+  const pairs = Object.entries(docs.skills?.pairs ?? {})
+    .filter(([pair]) => /^[a-z]{2}$/.test(pair))
+    .map(([pair, stat]) => {
+      const { attempts, errorRate, cleanMs } = estimate(stat, now);
+      const meanMs =
+        stat.timed && stat.timed > 0 && stat.logSum !== undefined
+          ? Math.exp(stat.logSum / stat.timed)
+          : null;
+      return {
+        pair,
+        attempts: round(attempts, 1),
+        timed: stat.timed === undefined ? null : round(stat.timed, 1),
+        meanMs: meanMs === null ? null : round(meanMs),
+        recentMs: cleanMs === null ? null : round(cleanMs),
+        errorRatePercent: round(errorRate * 100, 1),
+        sameFingerIfTouchTyping:
+          pair[0] !== pair[1] && fingerFor(pair[0] ?? "") === fingerFor(pair[1] ?? ""),
+      };
+    })
+    .sort((a, b) => b.attempts - a.attempts);
+  const read = docs.skills ? fingerMap(docs.skills, now) : null;
+  return {
+    note: "meanMs is the faded geometric mean of clean times (null for evidence recorded before it was kept); recentMs follows the last few tries.",
+    sessions: docs.skills?.sessions ?? 0,
+    fingerMap: read && {
+      verdict: read.verdict,
+      fingersUsed: read.fingersUsed,
+      pinkies: read.pinkies,
+      sameFingerCostUnderTouchMap: round(read.sameFingerCost, 3),
+      evidence: round(read.evidence, 1),
+      groups: read.groups,
+      moved: read.moved,
+    },
+    pairs,
   };
 }

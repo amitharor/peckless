@@ -123,6 +123,7 @@ test.describe("MCP connector", () => {
       "get_habits",
       "get_key_speeds",
       "get_overview",
+      "get_pair_timings",
       "get_recent_runs",
       "get_weak_spots",
     ]);
