@@ -18,6 +18,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/stats",
+      "destination": "/index.html"
+    },
+    {
       "source": "/history",
       "destination": "/index.html"
     },

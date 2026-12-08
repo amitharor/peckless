@@ -23,7 +23,8 @@ const MIN_GAPS = 8;
 const MAX_GAP_MS = 2000;
 const HESITATION_FACTOR = 2;
 
-export function rhythmOf(session: SessionState): Rhythm {
+/** Gaps between clean keystrokes in a row, each with the key it led to. */
+export function cleanGaps(session: SessionState): { key: string; ms: number }[] {
   const gaps: { key: string; ms: number }[] = [];
   let previous: (typeof session.attempts)[number] | undefined;
   for (const attempt of session.attempts) {
@@ -38,6 +39,11 @@ export function rhythmOf(session: SessionState): Rhythm {
     }
     previous = attempt;
   }
+  return gaps;
+}
+
+export function rhythmOf(session: SessionState): Rhythm {
+  const gaps = cleanGaps(session);
   if (gaps.length < MIN_GAPS) return { evenness: null, medianMs: null, hesitations: [] };
 
   const values = gaps.map((gap) => gap.ms);

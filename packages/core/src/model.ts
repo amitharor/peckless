@@ -68,6 +68,15 @@ export interface TypistModel {
     readonly keys: number;
     readonly timed: number;
     readonly logSum: number;
+    /**
+     * Calibration, in ten buckets of predicted slip chance: the sum of
+     * predictions, the slips that happened, and the keys in each.
+     */
+    readonly calibration?: {
+      readonly predicted: ReadonlyArray<number>;
+      readonly slips: ReadonlyArray<number>;
+      readonly keys: ReadonlyArray<number>;
+    };
   };
 }
 
@@ -104,9 +113,12 @@ export function emptyModel(): TypistModel {
       keys: 0,
       timed: 0,
       logSum: 0,
+      calibration: { predicted: zero10(), slips: zero10(), keys: zero10() },
     },
   };
 }
+
+const zero10 = () => new Array<number>(10).fill(0);
 
 const hand = (finger: string | null) =>
   finger === null || finger === "thumb" ? null : finger.startsWith("left") ? "left" : "right";
@@ -219,6 +231,11 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
   let timeN = model.time.n;
   const seen = [...model.seen];
   const score = { ...model.score };
+  const calibration = {
+    predicted: [...(model.score.calibration?.predicted ?? zero10())],
+    slips: [...(model.score.calibration?.slips ?? zero10())],
+    keys: [...(model.score.calibration?.keys ?? zero10())],
+  };
   for (const stroke of keystrokes(session)) {
     // Score first, on a keystroke the model has not learned from yet.
     const p = clampP(sigmoid(dot(slipW, stroke.x)));
@@ -228,6 +245,11 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
     score.slipBase -= y ? Math.log(base) : Math.log(1 - base);
     score.keys += 1;
     score.slips += y;
+    // Buckets are narrow near zero, where nearly every key lands.
+    const bucket = Math.min(9, Math.floor(Math.sqrt(p) * 10));
+    calibration.predicted[bucket] = (calibration.predicted[bucket] ?? 0) + p;
+    calibration.slips[bucket] = (calibration.slips[bucket] ?? 0) + y;
+    calibration.keys[bucket] = (calibration.keys[bucket] ?? 0) + 1;
     slipW = step(slipW, stroke.x, p - y, slipN);
     slipN += 1;
     stroke.x.forEach((value, index) => {
@@ -251,8 +273,28 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
     slip: { w: slipW, n: slipN },
     time: { w: timeW, n: timeN },
     seen,
-    score,
+    score: { ...score, calibration },
   };
+}
+
+/**
+ * Predicted against observed slip rates, for buckets with enough keys. A
+ * well calibrated model's points sit on the diagonal.
+ */
+export function calibration(model: TypistModel, minKeys = 40) {
+  const table = model.score.calibration;
+  if (!table) return [];
+  return table.keys.flatMap((keys, index) =>
+    keys >= minKeys
+      ? [
+          {
+            predicted: (table.predicted[index] ?? 0) / keys,
+            observed: (table.slips[index] ?? 0) / keys,
+            keys,
+          },
+        ]
+      : [],
+  );
 }
 
 export interface ModelQuality {
@@ -345,4 +387,19 @@ export function hardestWords(
     if (word !== out[out.length - 1]) out.push(word);
   }
   return out;
+}
+
+/**
+ * Expected calibration error: the gap between predicted and observed slip
+ * rates, averaged over keys. 0 is perfect; under 0.02 is good.
+ */
+export function calibrationError(model: TypistModel): number | null {
+  const points = calibration(model, 1);
+  const keys = points.reduce((sum, point) => sum + point.keys, 0);
+  return keys
+    ? points.reduce(
+        (sum, point) => sum + Math.abs(point.predicted - point.observed) * point.keys,
+        0,
+      ) / keys
+    : null;
 }

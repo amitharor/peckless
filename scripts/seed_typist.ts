@@ -1,0 +1,205 @@
+/**
+ * Gives an account four weeks of practice from a simulated typist, for
+ * screenshots, demo clips and working on the Stats page.
+ *
+ *   DATABASE_URL=... pnpm exec tsx scripts/seed_typist.ts <email>
+ *
+ * Nothing here is a mockup of the numbers. The typist is a set of rules
+ * (speed that grows with practice, slips on same finger pairs, a slow
+ * pinky, slower mornings, a warm up), every run is a list of keystroke
+ * events, and each one goes through the same scoring, skill, model and
+ * summary code as a run typed in the app. Only the hands are simulated.
+ * Never run it against production.
+ */
+import pg from "pg";
+import {
+  applySession,
+  cleanGaps,
+  createRandom,
+  describe as describeKey,
+  emptyModel,
+  emptyProfile,
+  FEATURES,
+  histogram,
+  keyOutcomes,
+  replaySession,
+  rhythmOf,
+  type SessionEvent,
+  type SessionState,
+  type SkillProfile,
+  speedTimeline,
+  summarizeErrors,
+  summarizeSession,
+  type TypistModel,
+  thirdsOf,
+  trainModel,
+  WORDS,
+} from "../packages/core/src/index.js";
+
+const email = process.argv[2];
+const url = process.env.DATABASE_URL;
+if (!email || !url) throw new Error("usage: DATABASE_URL=... tsx scripts/seed_typist.ts <email>");
+if (/neon\.tech/.test(url)) throw new Error("refusing to seed a hosted database");
+
+const random = createRandom(2026);
+const feature = (id: string) => FEATURES.findIndex((item) => item.id === id);
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+
+/** A normal draw, for the spread of key gaps. */
+function normal(): number {
+  const u = Math.max(1e-9, random());
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * random());
+}
+
+/** Speed this typist has reached after some minutes of practice. */
+const skillWpm = (minutes: number) => 32 * (1 + minutes / 2) ** 0.25;
+
+/** The keystrokes of one run, from the typist's habits. */
+function typeRun(
+  target: string,
+  context: { wpm: number; durationMs: number | null; slowness: number },
+): SessionEvent[] {
+  const events: SessionEvent[] = [];
+  const baseMs = 60_000 / (context.wpm * 5);
+  let at = baseMs;
+  let prev: string | undefined;
+  let afterSlip = false;
+  // A timed run's clock starts at the first key, as it does in the app.
+  const firstAt = baseMs;
+  const limit = firstAt + (context.durationMs ?? Number.POSITIVE_INFINITY);
+  for (const char of target) {
+    const progress = at / (context.durationMs ?? 30_000);
+    const x = describeKey(prev, char, { progress, afterSlip });
+    const has = (id: string) => (x[feature(id)] ?? 0) > 0;
+    let gap =
+      (prev === undefined ? 0 : 1) *
+      baseMs *
+      context.slowness *
+      (has("sameFinger") ? 1.25 : 1) *
+      (has("rowJump2") ? 1.3 : 1) *
+      (has("pinky") ? 1.2 : 1) *
+      (has("wordStart") ? 1.1 : 1) *
+      (has("late") ? 1.04 : 1) *
+      Math.exp(0.28 * normal());
+    // Now and then a real pause, to look up or think.
+    if (random() < 0.025) gap += 300 + random() * 500;
+    at += gap;
+    if (at > limit) break;
+    const slipChance =
+      0.022 * (has("sameFinger") ? 3 : 1) * (has("pinky") ? 1.6 : 1) * (has("late") ? 1.2 : 1);
+    afterSlip = false;
+    if (char !== " " && random() < slipChance) {
+      afterSlip = true;
+      const wrong = LETTERS[Math.floor(random() * LETTERS.length)] ?? "q";
+      events.push({ type: "insert", char: wrong === char ? "q" : wrong, at });
+      if (random() < 0.7) {
+        at += 220 + random() * 120;
+        events.push({ type: "backspace", at });
+        at += baseMs;
+        events.push({ type: "insert", char, at });
+      }
+    } else {
+      events.push({ type: "insert", char, at });
+    }
+    prev = char;
+  }
+  if (context.durationMs !== null)
+    events.push({ type: "tick", at: firstAt + context.durationMs + 5 });
+  return events;
+}
+
+function words(count: number): string {
+  return Array.from(
+    { length: count },
+    () => WORDS[Math.floor(random() * WORDS.length)] ?? "the",
+  ).join(" ");
+}
+
+/** What the app saves with a run (apps/web/src/practice/clock.ts). */
+function saved(state: SessionState) {
+  const timeline = speedTimeline(state);
+  return {
+    ...summarizeSession(state),
+    timerResolutionMs: 0.1,
+    keys: keyOutcomes(state),
+    errorKinds: Object.fromEntries(summarizeErrors(state).map((item) => [item.kind, item.count])),
+    thirds: thirdsOf(timeline),
+    peakWpm: timeline.points.length ? Math.max(...timeline.points.map((point) => point.wpm)) : null,
+    evenness: rhythmOf(state).evenness,
+    gaps: histogram(
+      cleanGaps(state).map((gap) => gap.ms),
+      0,
+      600,
+      20,
+    ),
+  };
+}
+
+const client = new pg.Client({ connectionString: url });
+await client.connect();
+const user = await client.query<{ id: string }>(`select id from "user" where email = $1`, [email]);
+const userId = user.rows[0]?.id;
+if (!userId) throw new Error(`no account for ${email}`);
+
+let profile: SkillProfile = emptyProfile();
+let model: TypistModel = emptyModel();
+let practiced = 0;
+const runs: { finishedAt: string; mode: string; summary: unknown }[] = [];
+const today = new Date();
+today.setHours(0, 0, 0, 0);
+
+for (let day = 27; day >= 0; day--) {
+  if (day > 0 && random() < 0.22) continue;
+  const evening = random() < 0.6;
+  const start = new Date(today.getTime() - day * 86_400_000);
+  start.setHours(evening ? 19 + Math.floor(random() * 3) : 7 + Math.floor(random() * 3));
+  start.setMinutes(Math.floor(random() * 50));
+  const count = 2 + Math.floor(random() * 4);
+  let clock = start.getTime();
+  for (let place = 0; place < count; place++) {
+    const drill = place > 0 && random() < 0.25;
+    const warm = place === 0 ? 1.08 : place === 1 ? 1.03 : 1;
+    const slowness = warm * (evening ? 0.95 : 1.02);
+    const target = drill ? words(40) : words(120);
+    const durationMs = drill ? null : 30_000;
+    const state = replaySession(
+      { target, durationMs },
+      typeRun(target, { wpm: skillWpm(practiced), durationMs, slowness }),
+    );
+    const elapsed = (state.endedAt ?? 0) - (state.startedAt ?? 0);
+    clock += elapsed + 40_000 + random() * 90_000;
+    practiced += elapsed / 60_000;
+    profile = applySession(profile, state, clock);
+    model = trainModel(model, state);
+    runs.push({
+      finishedAt: new Date(clock).toISOString(),
+      mode: drill ? "drill" : "flow",
+      summary: saved(state),
+    });
+  }
+}
+
+await client.query("begin");
+await client.query("delete from run where user_id = $1", [userId]);
+for (const run of runs) {
+  await client.query(
+    "insert into run (user_id, finished_at, mode, summary) values ($1, $2, $3, $4)",
+    [userId, run.finishedAt, run.mode, JSON.stringify(run.summary)],
+  );
+}
+for (const [kind, data] of [
+  ["skills", profile],
+  ["model", model],
+  ["settings", { keepAll: true, theme: null, targetWpm: null, guide: null, beat: null }],
+] as const) {
+  await client.query(
+    `insert into user_data (user_id, kind, data, version) values ($1, $2, $3, 1)
+     on conflict (user_id, kind) do update set data = excluded.data, version = user_data.version + 1, updated_at = now()`,
+    [userId, kind, JSON.stringify(data)],
+  );
+}
+await client.query("commit");
+await client.end();
+console.log(
+  `${runs.length} runs, ${Math.round(practiced)} minutes, ${model.score.keys} keys for ${email}`,
+);

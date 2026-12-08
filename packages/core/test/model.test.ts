@@ -1,6 +1,8 @@
 import { expect, describe as group, it } from "vitest";
 import {
   applySession,
+  calibration,
+  calibrationError,
   createRandom,
   describe,
   emptyModel,
@@ -138,5 +140,15 @@ group("deeper reads", () => {
   it("says when a target is out of reach rather than guessing", () => {
     const flat = Array.from({ length: 12 }, (_, at) => ({ minutes: at + 1, wpm: 40 }));
     expect(learningCurve(flat, 80)?.minutesTo).toBeNull();
+  });
+});
+
+group("calibration", () => {
+  it("predicts slip rates close to what happens", () => {
+    let model = emptyModel();
+    for (let run = 0; run < 60; run++) model = trainModel(model, simulatedRun(run + 1));
+    expect(calibration(model).length).toBeGreaterThan(2);
+    // Off by under two points of slip rate, averaged over every key.
+    expect(calibrationError(model)).toBeLessThan(0.02);
   });
 });

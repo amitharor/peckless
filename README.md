@@ -25,7 +25,7 @@ A touch typing trainer that works out _why_ you slip, drills exactly that, and t
 ## Why Peckless
 
 Typing trainers count which keys you get wrong. That's a list, not an
-explanation. Peckless is built around three ideas:
+explanation. Peckless is built around four ideas:
 
 - **Explain, don't just measure.** A small model of your typing, trained
   in your browser, separates the causes behind slow keys: one finger
@@ -34,6 +34,10 @@ explanation. Peckless is built around three ideas:
 - **Practice picks itself.** Drill builds from your weakest keys, the
   words you missed, or the habits the model found, and always says why it
   chose them. [Learning rules](docs/learning.md)
+- **Stats that go deeper.** A margin of error on your speed, a forecast to
+  your target, where your time really goes, every letter pair, warm up and
+  time of day tested against noise, and each fix priced in wpm.
+  [What it measures](docs/ml.md#the-rest-of-the-stats-page)
 - **Progress you can trust.** Scoring is a written contract and every run
   replays to the same result. Pasted or autocorrected runs don't count.
   [Scoring contract](docs/data_and_metrics.md)
@@ -43,11 +47,11 @@ explanation. Peckless is built around three ideas:
 <table>
   <tr>
     <td width="50%"><img src="docs/media/demo-drill.gif" alt="Drill explaining which keys it picked and why, with the finger guide on" /></td>
-    <td width="50%"><img src="docs/media/demo-history.gif" alt="Scrolling the History report: progress forecast, habits, fingers, slips and stamina" /></td>
+    <td width="50%"><img src="docs/media/demo-stats.gif" alt="Scrolling Stats: the learning curve forecast, speed against accuracy, rhythm, the typing model, letter pairs and warm up" /></td>
   </tr>
   <tr>
     <td><b>Drill</b> picks the practice and shows its reasons.</td>
-    <td><b>History</b> reads like a report. Every section opens with what to do.</td>
+    <td><b>Stats</b> goes deep: forecasts, margins of error, rhythm, letter pairs, and each fix priced in wpm.</td>
   </tr>
   <tr>
     <td><img src="docs/media/demo-code.gif" alt="Typing real looking TypeScript with symbols and indentation" /></td>
@@ -59,15 +63,19 @@ explanation. Peckless is built around three ideas:
   </tr>
 </table>
 
+<sub>Every clip is the real app. Stats shows a simulated month of practice from <a href="scripts/seed_typist.ts"><code>scripts/seed_typist.ts</code></a>: keystrokes from a typist with planted habits, run through the same scoring and model code. The rest is typed live by a script.</sub>
+
 <details>
 <summary><b>More screens</b></summary>
 <br/>
 
-| Result                                                                                                              | Settings                                                                                |
-| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)            |
-| **What slows you down**                                                                                             | **History**                                                                             |
-| ![Each habit's effect on slips and on time, from a model of your typing](docs/media/history-model.png)              | ![What your typing says so far, and when you reach your target](docs/media/history.png) |
+| Stats                                                                                                               | What slows you down                                                                               |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)               | ![Each habit's effect on slips and time, and the model's calibration](docs/media/stats-model.png) |
+| **Letter pairs**                                                                                                    | **Rhythm**                                                                                        |
+| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                             | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)           |
+| **Result**                                                                                                          | **Settings**                                                                                      |
+| ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                      |
 
 </details>
 
@@ -77,8 +85,8 @@ After every run, two small models learn how much each habit changes your
 chance of a slip and the time a key takes, **with every other habit held
 equal**. That's what a per key count can't do.
 
-> A slip is **2.1 times** as likely when one finger types two keys in a row.
-> Keys take **1.19 times** as long on pinky keys.
+> A slip is **1.6 times** as likely when one finger types two keys in a row.
+> Keys take **1.29 times** as long on jumps between the top and bottom rows.
 
 - **Readable by design.** Logistic and linear regression over 16 named
   habits. Every weight becomes a sentence like the one above.
@@ -87,7 +95,7 @@ equal**. That's what a per key count can't do.
   nothing until it beats them.
 - **Private and free.** Trained online in your browser in milliseconds.
   Only about 1 KB of weights syncs.
-- **Used everywhere.** In the History report, in Drill when no single key
+- **Used everywhere.** On the Stats page, in Drill when no single key
   stands out, and in your own AI assistant through the MCP connector.
 
 The [model write up](docs/ml.md) covers every choice, the trade off behind
@@ -118,7 +126,7 @@ flowchart LR
 | **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                      |
 | **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                             |
 | **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                            |
-| **Quality**     | 123 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                  |
+| **Quality**     | 132 unit tests, 26 browser tests in Chromium, Firefox and WebKit against a real database, strict TypeScript, Biome, a bundle budget, conventional commits.                  |
 | **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                        |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
@@ -140,7 +148,7 @@ pnpm capture    # regenerate the screenshots and demo clips
 <summary><b>Repository layout</b></summary>
 
 ```text
-apps/web          React app: practice, Learn, History, Settings, Account
+apps/web          React app: practice, Learn, Stats, Settings, Account
 packages/core     scoring, skill evidence, the typing model, drills, word lists
 api               auth, sync, runs and the MCP server, as one Vercel function
 db                SQL migrations

@@ -24,7 +24,7 @@ flowchart LR
   F --> T[Time model<br/>linear regression on log ms]
   S --> V{Beats your own<br/>averages on keys<br/>it hasn't seen?}
   T --> V
-  V -- yes --> H[History: what slows you down]
+  V -- yes --> H[Stats: what slows you down]
   V -- yes --> D[Drill: words full of those habits]
   V -- yes --> M[Your AI assistant, over MCP]
   V -- not yet --> W[Says how many more keys it needs]
@@ -38,14 +38,15 @@ equal**. That last part is what a counter can't do.
 
 The output is a sentence you can act on:
 
-> A slip is **2.1 times** as likely when one finger types two keys in a row
-> (ed, un). Keys take **1.19 times** as long on pinky keys.
+> A slip is **1.6 times** as likely when one finger types two keys in a row
+> (ed, un). Keys take **1.29 times** as long on jumps between the top and
+> bottom rows.
 
 ## Choices, and why
 
 | Choice                                             | Why                                                                                                                                                                                                                                  | Given up                                                              |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| **Two linear models, not a neural net**            | A typist gives you thousands of keys, not millions. With 16 inputs, every weight turns into a sentence ("2.1 times as likely"). A model you can't explain can't tell you what to practise.                                           | Interactions between habits, unless a feature names them              |
+| **Two linear models, not a neural net**            | A typist gives you thousands of keys, not millions. With 16 inputs, every weight turns into a sentence ("1.6 times as likely"). A model you can't explain can't tell you what to practise.                                           | Interactions between habits, unless a feature names them              |
 | **16 features picked by hand**                     | Each one has a fix: a finger, a row, a rhythm. If nobody could act on a feature, it isn't in the model.                                                                                                                              | Patterns no one thought to name                                       |
 | **Time on a log scale**                            | Typing effects multiply (a pinky on a row jump is slow twice over), and one 2 second pause shouldn't outweigh a hundred normal keys. On a log scale, each weight reads as "times as long".                                           | An average in milliseconds                                            |
 | **Learns online, one key at a time (SGD with L2)** | It updates in a few milliseconds when a run ends and follows you as you improve. No training job, no server, no cost. The learning rate falls slowly so it settles once it knows you, and L2 keeps rarely seen habits from swinging. | Some accuracy compared with refitting on everything after each run    |
@@ -54,23 +55,22 @@ The output is a sentence you can act on:
 | **Silent until it's earned it**                    | Findings only show after 1,500 keys and once the model beats your averages. A habit only shows after the model has seen it 80 times. Wrong advice is worse than none.                                                                | A few days of practice before it has anything to say                  |
 | **Trained in your browser**                        | Your keystrokes never leave the device to train it. The result is about 1 KB of weights that syncs with your progress, and when two devices disagree, the copy that has seen more keys wins, because weights can't be averaged.      | A model shared between typists (that's what the M5 experiment is for) |
 
-## The rest of the History report
+## The rest of the Stats page
 
-None of these need the model. Each one answers a question that points to
-a different kind of practice.
+Most of Stats needs no model, just honest statistics. Every number that
+could be noise says how sure it is, and stays quiet when the noise wins.
 
-- **When will I reach my target?** Skill grows as a power of practice
-  time: fast at first, then slower (the power law of practice). Peckless
-  fits that curve to your Flow runs against your total practice minutes
-  and converts it to time left. It refuses to forecast past 100 hours, or
-  when your runs are too noisy for the curve to fit.
-- **Which finger?** Speed and first try slips for each finger, hand and
-  row, measured against your target.
-- **What kind of slip?** Every slip gets a cause (ran ahead, wrong row,
-  wrong hand, a neighbour key), and each cause has its own fix.
-- **Do I fade?** Each run's pace in thirds, compared from the middle third
-  to the last. The first third includes the start, which is slow for
-  everyone, so it's left out.
+| Question                         | How it's answered                                                                                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **How fast am I, really?**       | The median of your last ten Flow runs with a 90% bootstrap interval ("54 wpm, give or take 2"). One lucky run moves a best score; it barely moves a median.                            |
+| **When will I reach my target?** | The power law of practice: speed grows as a power of practice time. Fitted by least squares on log speed against log total minutes; it won't forecast past 100 hours or through noise. |
+| **Where are my next wpm?**       | Each fix priced in wpm, one at a time: no pauses over 400 ms, half as many slips, your slowest finger at your average. Speed scales with time per key, so each is a ratio of times.    |
+| **Does speed cost me accuracy?** | A line through every run's speed and first try accuracy, with its correlation. Negative means you're rushing; positive means your good runs are good on both counts.                   |
+| **Where does my time go?**       | Every run saves a histogram of the gaps between clean keys. Added up, it shows the share of keys, and of time, lost to pauses.                                                         |
+| **Which transitions?**           | Every letter pair among your most used letters, shaded by time against your typical pair and crossed where you slip.                                                                   |
+| **When am I fastest?**           | Warm up: speed by run of the day, against that day's first run, so good and bad days compare. Time of day: called faster only when a 95% Welch interval clears zero.                   |
+| **Do I fade?**                   | Each run's pace in thirds, middle against last; the start is left out because it's slow for everyone.                                                                                  |
+| **Is the model right?**          | Its predictions grouped and plotted against what happened, plus the expected calibration error: how far off its odds are, on average.                                                  |
 
 ## How it compares
 
@@ -95,8 +95,11 @@ The tests check four things:
 - it says it isn't ready after one run;
 - it learns nothing from a pasted run.
 
-The README captures come from a scripted typist with one planted habit.
-The History page names that habit.
+The Stats captures in the README come from `scripts/seed_typist.ts`: a
+simulated month from a typist with planted habits (slips on same finger
+pairs, slow row jumps and pinky, slower mornings, a warm up), whose
+keystrokes go through the app's own scoring and model code. The page finds
+the habits that were planted.
 
 ## Honest limits
 
@@ -110,8 +113,6 @@ The History page names that habit.
 
 ## Next
 
-- Show the model's calibration on the History page: predicted slip chance
-  against what actually happened.
 - Choose drills by how much predicted time and slips a minute of practice
   removes, not by the single largest habit.
 - Learn an embedding for letter pairs, so similar pairs share evidence.
