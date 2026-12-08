@@ -102,7 +102,8 @@ equal**. That's what a per key count can't do.
   from it, and the score is measured against your own averages. It says
   nothing until it beats them.
 - **Private and free.** Trained online in your browser in milliseconds.
-  Only about 1 KB of weights syncs.
+  Only about 1 KB of weights syncs. New typists can start from an opt in
+  average of other typists' models, so it's useful three times sooner.
 - **Used everywhere.** On the Stats page, in Drill when no single key
   stands out, and in your own AI assistant through the MCP connector.
 

@@ -56,6 +56,11 @@ export interface TypistModel {
   readonly version: typeof MODEL_VERSION;
   readonly slip: Regression;
   readonly time: Regression;
+  /**
+   * The prior it started from, if any. Regularisation pulls the weights
+   * toward it rather than toward zero: shrinkage toward the population.
+   */
+  readonly anchor?: { readonly slip: ReadonlyArray<number>; readonly time: ReadonlyArray<number> };
   /** How often each feature has been seen, so thin evidence is not shown. */
   readonly seen: ReadonlyArray<number>;
   /** Progressive validation: losses on keystrokes before they were learned. */
@@ -96,13 +101,32 @@ const MAX_GAP_MS = 2000;
 const MIN_SEEN = 80;
 /** Keystrokes before the model's findings are worth showing. */
 export const MODEL_READY = 1500;
+/** With a prior from other typists to start from, a model is useful sooner. */
+export const MODEL_READY_WITH_PRIOR = 500;
 
-export function emptyModel(): TypistModel {
+/**
+ * What typists in general look like: the average weights of many typists'
+ * models. A new model starts from it and is pulled toward it, so it says
+ * something sensible early and your own evidence takes over as it builds.
+ */
+export interface Prior {
+  readonly slip: ReadonlyArray<number>;
+  readonly time: ReadonlyArray<number>;
+  /** How many typists it was averaged from. */
+  readonly typists: number;
+}
+
+/** Typists a prior needs before it is shared, so no one model can be read back from it. */
+export const MIN_TYPISTS_FOR_PRIOR = 5;
+
+export function emptyModel(prior?: Prior | null): TypistModel {
   const zero = () => new Array<number>(SIZE).fill(0);
+  const usable = prior && prior.slip.length === SIZE && prior.time.length === SIZE;
   return {
     version: MODEL_VERSION,
-    slip: { w: [START_SLIP, ...zero().slice(1)], n: 0 },
-    time: { w: [START_TIME, ...zero().slice(1)], n: 0 },
+    slip: { w: usable ? [...prior.slip] : [START_SLIP, ...zero().slice(1)], n: 0 },
+    time: { w: usable ? [...prior.time] : [START_TIME, ...zero().slice(1)], n: 0 },
+    ...(usable ? { anchor: { slip: [...prior.slip], time: [...prior.time] } } : {}),
     seen: zero(),
     score: {
       slipModel: 0,
@@ -208,11 +232,17 @@ export function expectedMs(model: TypistModel, x: ReadonlyArray<number>): number
   return Math.exp(dot(model.time.w, x));
 }
 
-function step(w: ReadonlyArray<number>, x: ReadonlyArray<number>, error: number, n: number) {
+function step(
+  w: ReadonlyArray<number>,
+  x: ReadonlyArray<number>,
+  error: number,
+  n: number,
+  anchor?: ReadonlyArray<number>,
+) {
   // A slowly falling learning rate: quick to start, steady once it knows you.
   const rate = RATE / Math.sqrt(1 + n / 2000);
   return w.map((weight, index) => {
-    const decay = index === 0 ? 0 : L2 * weight;
+    const decay = index === 0 ? 0 : L2 * (weight - (anchor?.[index] ?? 0));
     return weight - rate * (error * (x[index] ?? 0) + decay);
   });
 }
@@ -250,7 +280,7 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
     calibration.predicted[bucket] = (calibration.predicted[bucket] ?? 0) + p;
     calibration.slips[bucket] = (calibration.slips[bucket] ?? 0) + y;
     calibration.keys[bucket] = (calibration.keys[bucket] ?? 0) + 1;
-    slipW = step(slipW, stroke.x, p - y, slipN);
+    slipW = step(slipW, stroke.x, p - y, slipN, model.anchor?.slip);
     slipN += 1;
     stroke.x.forEach((value, index) => {
       seen[index] = (seen[index] ?? 0) + value;
@@ -264,7 +294,7 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
       score.timeBase += (mean - target) ** 2;
       score.timed += 1;
       score.logSum += target;
-      timeW = step(timeW, stroke.x, guess - target, timeN);
+      timeW = step(timeW, stroke.x, guess - target, timeN, model.anchor?.time);
       timeN += 1;
     }
   }
@@ -272,8 +302,35 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
     version: MODEL_VERSION,
     slip: { w: slipW, n: slipN },
     time: { w: timeW, n: timeN },
+    ...(model.anchor ? { anchor: model.anchor } : {}),
     seen,
     score: { ...score, calibration },
+  };
+}
+
+/**
+ * The prior from many typists' models: the mean of their weights. Only
+ * models that are ready count, and fewer than MIN_TYPISTS_FOR_PRIOR gives
+ * nothing, so no single typist's model can be read back out of it.
+ */
+export function averageModels(models: ReadonlyArray<TypistModel>): Prior | null {
+  const ready = models.filter(
+    (model) =>
+      model.version === MODEL_VERSION &&
+      model.slip.w.length === SIZE &&
+      model.time.w.length === SIZE &&
+      modelQuality(model).ready,
+  );
+  if (ready.length < MIN_TYPISTS_FOR_PRIOR) return null;
+  const mean = (pick: (model: TypistModel) => ReadonlyArray<number>) =>
+    Array.from(
+      { length: SIZE },
+      (_, index) => ready.reduce((sum, model) => sum + (pick(model)[index] ?? 0), 0) / ready.length,
+    );
+  return {
+    slip: mean((model) => model.slip.w),
+    time: mean((model) => model.time.w),
+    typists: ready.length,
   };
 }
 
@@ -314,7 +371,9 @@ export function modelQuality(model: TypistModel): ModelQuality {
     keystrokes: score.keys,
     slipLift,
     timeLift,
-    ready: score.keys >= MODEL_READY && (slipLift > 0 || timeLift > 0),
+    ready:
+      score.keys >= (model.anchor ? MODEL_READY_WITH_PRIOR : MODEL_READY) &&
+      (slipLift > 0 || timeLift > 0),
   };
 }
 

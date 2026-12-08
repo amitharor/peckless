@@ -93,6 +93,7 @@ export {
 } from "./mastery.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
+  averageModels,
   calibration,
   calibrationError,
   describe,
@@ -105,10 +106,13 @@ export {
   hardestWords,
   type Keystroke,
   keystrokes,
+  MIN_TYPISTS_FOR_PRIOR,
   MODEL_READY,
+  MODEL_READY_WITH_PRIOR,
   MODEL_VERSION,
   type ModelQuality,
   modelQuality,
+  type Prior,
   slipChance,
   type TypistModel,
   trainModel,

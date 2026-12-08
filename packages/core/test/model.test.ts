@@ -1,6 +1,7 @@
 import { expect, describe as group, it } from "vitest";
 import {
   applySession,
+  averageModels,
   calibration,
   calibrationError,
   createRandom,
@@ -150,5 +151,34 @@ group("calibration", () => {
     expect(calibration(model).length).toBeGreaterThan(2);
     // Off by under two points of slip rate, averaged over every key.
     expect(calibrationError(model)).toBeLessThan(0.02);
+  });
+});
+
+group("a prior from other typists", () => {
+  it("is only made from enough ready typists", () => {
+    expect(averageModels([trained(30)])).toBeNull();
+  });
+
+  it("gets a new typist useful sooner, and still learns them", () => {
+    // Five typists who share the habits a new one also has.
+    const others = [1, 2, 3, 4, 5].map((offset) => {
+      let model = emptyModel();
+      for (let run = 0; run < 25; run++)
+        model = trainModel(model, simulatedRun(100 * offset + run));
+      return model;
+    });
+    const prior = averageModels(others);
+    expect(prior?.typists).toBe(5);
+
+    let cold = emptyModel();
+    let warm = emptyModel(prior);
+    for (let run = 0; run < 3; run++) {
+      cold = trainModel(cold, simulatedRun(900 + run));
+      warm = trainModel(warm, simulatedRun(900 + run));
+    }
+    // Scored on keys before learning from them: the warm start predicts better early.
+    expect(warm.score.slipModel).toBeLessThan(cold.score.slipModel);
+    expect(modelQuality(warm).ready).toBe(true);
+    expect(modelQuality(cold).ready).toBe(false);
   });
 });
