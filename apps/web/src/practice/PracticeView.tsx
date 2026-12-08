@@ -522,6 +522,16 @@ export function PracticeView() {
                 </span>
               </>
             )}
+            {!custom && plan?.review.some((item) => item.reason === "review") && (
+              <span>
+                Back before it fades:{" "}
+                {plan.review
+                  .filter((item) => item.reason === "review")
+                  .map((item) => item.id)
+                  .join(", ")}
+                , learned once but not practised for a while.
+              </span>
+            )}
           </div>
         )}
 

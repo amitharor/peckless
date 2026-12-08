@@ -137,6 +137,8 @@ export {
   LEARNER_VERSION,
   PRIOR_FAILURES,
   PRIOR_SUCCESSES,
+  type Review,
+  reviewsDue,
   type SkillEstimate,
   type SkillProfile,
   type SkillStat,

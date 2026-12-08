@@ -39,6 +39,12 @@ export interface SkillStat {
    * what a forecast is drawn through; `cleanMs` stays the current estimate.
    */
   readonly trend?: ReadonlyArray<number>;
+  /**
+   * Spaced repetition: how many days this skill holds without practice.
+   * It doubles after each session with no slip on it and halves after a
+   * session with one, the way flashcard schedulers work. See reviewsDue.
+   */
+  readonly halfLife?: number;
 }
 
 export interface SkillProfile {
@@ -103,6 +109,7 @@ function record(
   const days = (before?.days ?? (before ? 1 : 0)) + (sameDay ? 0 : 1);
   table[id] = {
     ...(before?.trend ? { trend: before.trend } : {}),
+    ...(before?.halfLife ? { halfLife: before.halfLife } : {}),
     successes,
     failures,
     cleanMs,
@@ -127,6 +134,16 @@ export function applySession(
   const pairs = { ...profile.pairs };
 
   const timed = new Map<string, { ms: number; count: number }>();
+  // This session's tries and slips on each skill, for the review schedule.
+  const tally = new Map<
+    string,
+    { table: Record<string, SkillStat>; tries: number; slips: number }
+  >();
+  const count = (table: Record<string, SkillStat>, id: string, correct: boolean) => {
+    const key = `${table === keys ? "k" : "p"}:${id}`;
+    const entry = tally.get(key) ?? { table, tries: 0, slips: 0 };
+    tally.set(key, { table, tries: entry.tries + 1, slips: entry.slips + (correct ? 0 : 1) });
+  };
   let previous: (typeof session.attempts)[number] | undefined;
   for (const attempt of session.attempts) {
     const key = baseKey(attempt.expected);
@@ -142,12 +159,14 @@ export function applySession(
 
     if (key !== " ") {
       record(keys, key, correct, transitionMs, nowMs);
+      count(keys, key, correct);
       if (transitionMs !== null) {
         const entry = timed.get(key) ?? { ms: 0, count: 0 };
         timed.set(key, { ms: entry.ms + transitionMs, count: entry.count + 1 });
       }
       if (before !== undefined && before !== " ") {
         record(pairs, before + key, correct, transitionMs, nowMs);
+        count(pairs, before + key, correct);
       }
     }
     // Shift is its own skill: the right character, with the opposite hand's
@@ -166,5 +185,54 @@ export function applySession(
     const trend = [...(stat.trend ?? []), Math.round(ms / count)].slice(-TREND_LENGTH);
     keys[key] = { ...stat, trend };
   }
+  for (const [name, { table, tries, slips }] of tally) {
+    if (tries < MIN_REVIEW_TRIES) continue;
+    const id = name.slice(2);
+    const stat = table[id];
+    if (!stat) continue;
+    const before = stat.halfLife ?? FIRST_HALF_LIFE;
+    const halfLife =
+      slips === 0 ? Math.min(MAX_HALF_LIFE, before * 2) : Math.max(MIN_HALF_LIFE, before / 2);
+    table[id] = { ...stat, halfLife };
+  }
   return { version: 1, keys, pairs, sessions: profile.sessions + 1 };
+}
+
+/** A skill needs this many tries in a session for it to count as a review. */
+const MIN_REVIEW_TRIES = 3;
+const FIRST_HALF_LIFE = 1;
+const MIN_HALF_LIFE = 0.5;
+const MAX_HALF_LIFE = 90;
+
+export interface Review {
+  readonly kind: "key" | "pair";
+  readonly id: string;
+  /** Days since it was last practised. */
+  readonly days: number;
+  readonly halfLife: number;
+}
+
+/**
+ * Skills you had learned that are now past their half life: practised
+ * cleanly before, but not for longer than they hold. Most overdue first.
+ * Common letters come up in every run and are never due; this is for the
+ * rare ones, like q, z and x, and pairs that were once weak.
+ */
+export function reviewsDue(profile: SkillProfile, nowMs: number, limit = 4): Review[] {
+  const due: (Review & { overdue: number })[] = [];
+  const scan = (kind: Review["kind"], table: SkillProfile["keys"]) => {
+    for (const [id, stat] of Object.entries(table)) {
+      if (!/^[a-z]+$/.test(id) || !stat.halfLife || stat.halfLife < 2) continue;
+      const days = (nowMs - stat.lastAt) / DAY_MS;
+      if (days >= stat.halfLife) {
+        due.push({ kind, id, days, halfLife: stat.halfLife, overdue: days / stat.halfLife });
+      }
+    }
+  };
+  scan("pair", profile.pairs);
+  scan("key", profile.keys);
+  return due
+    .sort((a, b) => b.overdue - a.overdue)
+    .slice(0, limit)
+    .map(({ overdue: _, ...review }) => review);
 }
