@@ -1,918 +1,518 @@
 import {
-  applySession,
-  BADGES,
-  buildPlacement,
-  buildScreen,
-  ERROR_HELP,
-  type ErrorKind,
-  earnedBadges,
+  applyLesson,
+  createRandom,
   fingerFor,
   isMeasurable,
   keyName,
-  keyProgress,
-  lessonScreens,
-  lessonTitle,
-  MAX_STARS,
-  PATH,
-  placeKeys,
-  rhythmOf,
+  type LessonPlan,
+  type LessonWords,
+  lessonText,
+  msForWpm,
+  practiceToday,
+  readyKeys,
   type SessionState,
-  starsFor,
-  summarizeErrors,
+  START_KEYS,
+  standing,
   summarizeSession,
+  TOUCH_ORDER,
+  type TouchState,
   teachKey,
-  UNITS,
-  xpFor,
 } from "@peckless/core";
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
-import { setPref, usePrefs } from "../settings/prefs.js";
-import { beatInterval, startBeat, stopBeat } from "./beat.js";
+import { usePrefs } from "../settings/prefs.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
-import { Game } from "./Game.js";
 import { GuideDock } from "./Keyboard.js";
 import styles from "./Learn.module.css";
-import { type LearnState, loadLearn, today, updateLearn } from "./learn.js";
-import { LearnCard, PlayerBar } from "./PlayerBar.js";
+import { loadLearn, today, updateLearn } from "./learn.js";
 import practice from "./PracticeView.module.css";
-import { loadProfile, saveProfile } from "./profile.js";
-import { playKey, playMiss, playWin, setSound, soundOn } from "./sound.js";
+import { playKey, playMiss, playThock } from "./sound.js";
 import { TypingField } from "./TypingField.js";
 
-const PACE_KEY = "peckless.pace.v1";
+/**
+ * Learn: touch typing taught one key at a time. Lessons follow each other
+ * with no map and no menus; above the text, every key's progress, the key
+ * being worked on and why. See docs/learn.md.
+ */
+
+/** Minutes a day that are worth it; past twice this, Learn suggests a break. */
+const DAILY_GOAL_MIN = 15;
+/** The guide shows only after this long without a key. */
+const HESITATION_MS = 1200;
+/** A guest's progress isn't kept, but the hands screen needn't repeat on this device. */
+const HANDS_KEY = "peckless.hands.v1";
+
+function handsSeenHere(): boolean {
+  try {
+    return window.localStorage.getItem(HANDS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type View =
-  | { name: "map" }
-  | { name: "intro"; lesson: number }
-  | { name: "typing"; lesson: number; screen: number; seed: number }
-  | { name: "found"; lesson: number; screen: number }
-  | { name: "reward"; lesson: number; screen: number; reward: Reward }
-  | { name: "placement"; seed: number }
-  | { name: "game"; round: number }
-  | { name: "done"; lesson: number; outcome: Outcome };
+  | { readonly name: "hands" }
+  | { readonly name: "meet"; readonly key: string }
+  | { readonly name: "lesson" };
 
-interface Outcome {
-  readonly accuracy: number;
-  readonly stars: number;
-  readonly evenness: number | null;
-  readonly miss: { kind: ErrorKind; count: number } | null;
-  readonly newBadges: ReadonlyArray<string>;
-  /** Placement only: how many lessons were skipped. */
-  readonly skipped: number | null;
-}
-
-/** What one finished screen earned. */
-interface Reward {
-  readonly stars: number;
-  readonly gained: number;
+interface Last {
   readonly wpm: number;
   readonly accuracy: number;
+  readonly focus: string | null;
+  /** How far the focus key moved toward learned, in percentage points. */
+  readonly gain: number | null;
+  readonly learned: ReadonlyArray<string>;
 }
 
-const CHEERS = [
-  "Rough one. Give it another go.",
-  "Good. Slower now is faster later.",
-  "Nearly spotless.",
-  "Spot on.",
-];
-
-/** What a lesson has added up to across its screens. */
-interface Tally {
-  attempts: number;
-  errors: number;
-  ms: number;
-  bestStreak: number;
-  bestEvenness: number | null;
-  kinds: Map<ErrorKind, number>;
-}
-
-const emptyTally = (): Tally => ({
-  attempts: 0,
-  errors: 0,
-  ms: 0,
-  bestStreak: 0,
-  bestEvenness: null,
-  kinds: new Map(),
-});
-
-function Stars({ count, big = false }: { count: number; big?: boolean }) {
-  return (
-    <span
-      className={big ? styles.starsBig : styles.stars}
-      role="img"
-      aria-label={`${count} of 3 stars`}
-    >
-      {[0, 1, 2].map((index) => (
-        <svg
-          key={index}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className={index < count ? styles.starOn : styles.star}
-        >
-          <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
-const shortTitle = (index: number) =>
-  PATH[index] === "LR"
-    ? "Shift"
-    : [...(PATH[index] ?? "")].map((key) => key.toUpperCase()).join(" ");
-
-/** Learn: a course map, guided lessons and a finish screen. */
-export function LearnView({ revision }: { revision: number }) {
-  const [view, setView] = useState<View>({ name: "map" });
-  const [learn, setLearn] = useState<LearnState>(loadLearn);
-  const { beat } = usePrefs();
-  const tally = useRef<Tally>(emptyTally());
-  const keyboardRef = useRef<HTMLDivElement>(null);
-  const fingerRef = useRef<HTMLSpanElement>(null);
-
-  // Progress can arrive from the account or another device; take it up
-  // whenever the typist is not in the middle of a lesson.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: revision is the signal to reload
+function useWords(): LessonWords | null {
+  const [words, setWords] = useState<LessonWords | null>(null);
   useEffect(() => {
-    if (view.name === "map") setLearn(loadLearn());
-  }, [revision, view.name]);
+    let live = true;
+    // The word list is a separate download, fetched only when Learn opens.
+    void import("@peckless/core/words").then((module) => {
+      if (live) setWords({ common: module.COMMON, familiar: module.FAMILIAR });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return words;
+}
 
-  const placed = useMemo(() => new Set(learn.placed), [learn.placed]);
-  const passed = useCallback(
-    (index: number) =>
-      learn.stars[String(index)] !== undefined ||
-      [...(PATH[index] ?? "")].every((key) => placed.has(key)),
-    [learn.stars, placed],
+export function LearnView({ revision }: { revision: number }) {
+  const words = useWords();
+  const prefs = usePrefs();
+  const target = prefs.learnWpm;
+  const [course, setCourse] = useState<TouchState>(() => loadLearn().touch);
+  const [view, setView] = useState<View>(() =>
+    loadLearn().handsShown || handsSeenHere() ? { name: "lesson" } : { name: "hands" },
   );
-  const unlocked = (index: number) => index === 0 || passed(index - 1);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputed when the map is shown again
-  const due = useMemo(() => {
-    const profile = loadProfile();
-    const now = Date.now();
-    return PATH.map(
-      (pair, index) =>
-        learn.stars[String(index)] !== undefined &&
-        [...pair].some((key) => keyProgress(profile, key, now, placed).needs !== null),
-    );
-  }, [learn, placed, view.name]);
-  const firstOpen = PATH.findIndex((_, index) => !passed(index));
-  const next = firstOpen >= 0 ? firstOpen : due.indexOf(true);
-  const totalStars = Object.values(learn.stars).reduce((sum, value) => sum + value, 0);
+  const [round, setRound] = useState(() => Date.now());
+  const [last, setLast] = useState<Last | null>(null);
+  const [running, setRunning] = useState(false);
 
-  const begin = (lesson: number) => {
-    tally.current = emptyTally();
-    setView({ name: "intro", lesson });
-  };
+  // Another device may have moved the course on; take it up between lessons.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new revision is the signal to reload
+  useEffect(() => {
+    if (!running) setCourse(loadLearn().touch);
+  }, [revision, running]);
 
-  const finishScreen = (state: SessionState) => {
-    stopBeat();
+  const plan: LessonPlan | null = useMemo(
+    () => (words ? lessonText(course, words, createRandom(round), { targetWpm: target }) : null),
+    [course, words, round, target],
+  );
+
+  const handsDone = useCallback(() => {
+    updateLearn(() => ({ handsShown: true }));
+    try {
+      window.localStorage.setItem(HANDS_KEY, "1");
+    } catch {
+      // Shown again next visit; no harm.
+    }
+    setView({ name: "lesson" });
+  }, []);
+  const toLesson = useCallback(() => setView({ name: "lesson" }), []);
+
+  const finish = (session: SessionState) => {
+    if (!words || !plan) return;
     const now = Date.now();
-    saveProfile(applySession(loadProfile(), state, now));
-    const summary = summarizeSession(state);
-    // Guided lessons on new keys don't show how you type, so the typing
-    // model only learns from Flow and Drill. A screen to find one key is
-    // too short to measure, so it isn't saved as a run.
-    const saved = savedSummary(summary, state);
+    const before = plan.focus ? standing(plan.focus, course.stats[plan.focus], target).progress : 0;
+    const outcome = applyLesson(course, session, now, words, target);
+    const summary = summarizeSession(session);
+    const after = plan.focus
+      ? standing(plan.focus, outcome.state.stats[plan.focus], target).progress
+      : null;
+    updateLearn(() => ({ touch: outcome.state }), {
+      date: today(),
+      xp: 0,
+      practiceMs: summary.elapsedMs,
+      lesson: {
+        ms: summary.elapsedMs,
+        keys: summary.positionsAttempted,
+        errors: summary.firstAttemptErrors,
+      },
+    });
+    const saved = savedSummary(summary, session);
     if (isMeasurable(saved)) {
       recordRun({ finishedAt: new Date(now).toISOString(), mode: "learn", summary: saved });
     }
-    const rhythm = rhythmOf(state);
-    if (rhythm.medianMs !== null) {
-      try {
-        window.localStorage.setItem(PACE_KEY, String(rhythm.medianMs));
-      } catch {
-        // The beat falls back to its default pace.
-      }
-    }
-
-    if (view.name === "placement") {
-      const keys = placeKeys(state);
-      setLearn(
-        updateLearn(() => ({
-          placed: keys,
-          checked: true,
-        })),
-      );
-      const skipped = PATH.filter((pair) => [...pair].every((key) => keys.includes(key))).length;
-      const accuracy = summary.firstAttemptAccuracy ?? 0;
-      setView({
-        name: "done",
-        lesson: -1,
-        outcome: {
-          accuracy,
-          stars: 0,
-          evenness: rhythm.evenness,
-          miss: null,
-          newBadges: [],
-          skipped,
-        },
-      });
-      return;
-    }
-    if (view.name !== "typing") return;
-
-    const total = tally.current;
-    total.attempts += summary.positionsAttempted;
-    total.errors += summary.firstAttemptErrors;
-    let run = 0;
-    for (const attempt of state.attempts) {
-      run = attempt.actual === attempt.expected ? run + 1 : 0;
-      total.bestStreak = Math.max(total.bestStreak, run);
-    }
-    if (rhythm.evenness !== null) {
-      total.bestEvenness = Math.max(total.bestEvenness ?? 0, rhythm.evenness);
-    }
-    for (const { kind, count } of summarizeErrors(state)) {
-      total.kinds.set(kind, (total.kinds.get(kind) ?? 0) + count);
-    }
-
-    // Every screen pays out on its own: experience, and time toward today's goal.
-    const kind = lessonScreens(view.lesson)[view.screen]?.kind;
-    const accuracyNow = summary.firstAttemptAccuracy ?? 0;
-    const stars = kind === "find" ? 3 : starsFor(accuracyNow);
-    const gained = xpFor(stars);
-    total.ms += summary.elapsedMs;
-    setLearn(
-      updateLearn(() => ({}), {
-        date: today(),
-        xp: gained,
-        practiceMs: summary.elapsedMs,
-        lesson: {
-          ms: summary.elapsedMs,
-          keys: summary.positionsAttempted,
-          errors: summary.firstAttemptErrors,
-        },
-      }),
-    );
-    if (kind === "find") {
-      if (soundOn()) playKey();
-      setView({ name: "found", lesson: view.lesson, screen: view.screen });
-      return;
-    }
-    if (soundOn()) playWin(stars);
-    setView({
-      name: "reward",
-      lesson: view.lesson,
-      screen: view.screen,
-      reward: { stars, gained, wpm: summary.wpm, accuracy: accuracyNow },
+    setCourse(outcome.state);
+    setLast({
+      wpm: summary.wpm,
+      accuracy: summary.firstAttemptAccuracy ?? 0,
+      focus: plan.focus,
+      gain: after === null ? null : Math.round((after - before) * 100),
+      learned: outcome.learned,
     });
+    delete document.documentElement.dataset.typing;
+    setRunning(false);
+    setRound(now);
+    if (outcome.added) setView({ name: "meet", key: outcome.added });
   };
 
-  /** Closes a lesson after its last screen: stars, badges and the finish screen. */
-  const completeLesson = (lessonIndex: number) => {
-    const total = tally.current;
-    const view = { lesson: lessonIndex };
-    const accuracy = total.attempts === 0 ? 0 : 1 - total.errors / total.attempts;
-    const stars = starsFor(accuracy);
-    let newBadges: string[] = [];
-    if (stars > 0) {
-      setLearn(
-        updateLearn((current) => {
-          const date = today();
-          const id = String(view.lesson);
-          const progress = {
-            stars: { ...current.stars, [id]: Math.max(current.stars[id] ?? 0, stars) },
-            days: [...new Set([...current.days, date])],
-          };
-          const earned = earnedBadges(progress, {
-            bestStreak: total.bestStreak,
-            bestEvenness: total.bestEvenness,
-            today: date,
-          });
-          newBadges = earned.filter((badge) => !current.badges.includes(badge));
-          const wpm = total.ms > 0 ? total.attempts / 5 / (total.ms / 60_000) : 0;
-          return {
-            ...progress,
-            badges: [...current.badges, ...newBadges],
-            results: { ...current.results, [id]: { wpm, accuracy } },
-          };
-        }),
-      );
-    }
-    const worst = [...total.kinds].sort((a, b) => b[1] - a[1])[0];
-    setView({
-      name: "done",
-      lesson: view.lesson,
-      outcome: {
-        accuracy,
-        stars,
-        evenness: total.bestEvenness,
-        miss: worst ? { kind: worst[0], count: worst[1] } : null,
-        newBadges,
-        skipped: null,
-      },
-    });
-  };
-
-  // Enter moves forward on every screen that is not typing.
-  const forward = () => {
-    if (view.name === "map" && next >= 0) begin(next);
-    else if (view.name === "intro")
-      setView({ name: "typing", lesson: view.lesson, screen: 0, seed: Date.now() });
-    else if (view.name === "found" || view.name === "reward") {
-      const after = view.screen + 1;
-      if (after < lessonScreens(view.lesson).length) {
-        setView({ name: "typing", lesson: view.lesson, screen: after, seed: Date.now() });
-      } else completeLesson(view.lesson);
-    } else if (view.name === "done") {
-      const after = view.lesson + 1;
-      if (view.outcome.stars > 0 && after < PATH.length) begin(after);
-      else if (view.lesson >= 0 && view.outcome.stars === 0) begin(view.lesson);
-      else setView({ name: "map" });
-    }
-  };
-  const forwardRef = useRef(forward);
-  forwardRef.current = forward;
-  const isTyping = view.name === "typing" || view.name === "placement" || view.name === "game";
-
-  // The arcade game uses every letter from the lessons already passed.
-  const learnedKeys =
-    PATH.filter((_, index) => passed(index))
-      .join("")
-      .replace(/[^a-z]/g, "") || "fj";
-  const finishGame = (result: { score: number; ms: number }) => {
-    setLearn(
-      updateLearn((current) => ({ gameBest: Math.max(current.gameBest, result.score) }), {
-        date: today(),
-        xp: Math.min(600, Math.round(result.score / 2)),
-        practiceMs: result.ms,
-      }),
-    );
-  };
-  useEffect(() => {
-    if (isTyping) return;
-    const onKey = (event: KeyboardEvent) => {
-      // A focused button inside Learn handles Enter itself; the mode switch
-      // in the header must not swallow it.
-      const ownButton =
-        event.target instanceof HTMLButtonElement && event.target.closest("[data-learn]") !== null;
-      if (event.key === "Enter" && !ownButton) {
-        event.preventDefault();
-        forwardRef.current();
-      } else if (event.key === "Escape") setView({ name: "map" });
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [isTyping]);
-
-  const toggleBeat = (on: boolean) => setPref("beat", on);
-
-  // The guide lives outside the screens, so it slides instead of popping:
-  // up for a lesson's intro and its typing screens, down everywhere else.
-  // The checkpoint starts with it down; the controller raises it on a miss.
-  const checkpoint =
-    view.name === "typing" && lessonScreens(view.lesson)[view.screen]?.kind === "checkpoint";
-  const guideUp = view.name === "intro" || (view.name === "typing" && !checkpoint);
-  const dock = (
-    <GuideDock
-      keyboardRef={keyboardRef}
-      fingerRef={fingerRef}
-      hidden={!guideUp}
-      lit={view.name === "intro" ? (PATH[view.lesson] ?? "") : ""}
-    />
+  if (view.name === "hands") return <Hands onReady={handsDone} />;
+  if (view.name === "meet") return <Meet letter={view.key} onReady={toLesson} />;
+  const ready = words ? readyKeys(course.keys, words) : new Set<string>();
+  const learnedKeys = new Set(
+    course.keys.filter((key) => standing(key, course.stats[key], target).learned),
   );
-  const screen = (() => {
-    if (view.name === "typing" || view.name === "placement") {
-      const lesson = view.name === "typing" ? view.lesson : -1;
-      const screens = lesson >= 0 ? lessonScreens(lesson) : [];
-      const screen = view.name === "typing" ? screens[view.screen] : undefined;
-      return (
-        <TypingScreen
-          key={`${view.name}.${lesson}.${view.name === "typing" ? view.screen : 0}.${view.seed}`}
-          target={
-            view.name === "typing"
-              ? buildScreen(view.lesson, view.screen, view.seed)
-              : buildPlacement()
-          }
-          label={
-            screen
-              ? `Lesson ${lesson + 1} · ${screen.title}`
-              : "Placement check · type this once at your normal pace"
-          }
-          tip={screen?.tip ?? "Keys you hit cleanly and without hunting are skipped."}
-          strip={view.name === "typing"}
-          find={screen?.kind === "find" ? (screen.focus[0] ?? null) : null}
-          step={view.name === "typing" ? view.screen : 0}
-          steps={screens.length}
-          stopOnError={view.name === "typing"}
-          guideOnMiss={screen?.kind === "checkpoint"}
-          showGuide={view.name === "typing"}
-          keyboardRef={keyboardRef}
-          fingerRef={fingerRef}
-          beat={beat && view.name === "typing"}
-          onFinish={finishScreen}
-          onExit={() => {
-            stopBeat();
-            setView({ name: "map" });
+  return (
+    <section className={styles.learn} aria-label="Learn">
+      <KeyStrip course={course} target={target} ready={ready} />
+      <Focus course={course} focus={plan?.focus ?? null} target={target} />
+      {plan ? (
+        <Lesson
+          key={`${round}`}
+          text={plan.text}
+          learned={learnedKeys}
+          prefs={prefs}
+          onStart={() => {
+            // While a lesson runs the page steps back, as it does in Flow.
+            document.documentElement.dataset.typing = "true";
+            setRunning(true);
           }}
+          onFinish={finish}
         />
-      );
-    }
+      ) : (
+        <p className={styles.loading}>Getting the words ready…</p>
+      )}
+      <Footer course={course} last={last} />
+    </section>
+  );
+}
 
-    if (view.name === "game") {
-      return (
-        <Game
-          key={view.round}
-          keys={learnedKeys}
-          best={learn.gameBest}
-          onDone={finishGame}
-          onAgain={() => setView({ name: "game", round: Date.now() })}
-          onExit={() => setView({ name: "map" })}
-        />
-      );
-    }
-
-    if (view.name === "found") {
-      const key = lessonScreens(view.lesson)[view.screen]?.focus[0] ?? "";
-      return (
-        <section data-learn className={styles.done}>
-          <p className={styles.kicker}>Lesson {view.lesson + 1}</p>
-          <h1 className={styles.title}>You found it.</h1>
-          <p className={styles.teach}>
-            Remember where <span className={styles.keycap}>{keyName(key)}</span> is. You are about
-            to use it a lot.
-          </p>
-          <div className={styles.actions}>
-            <button type="button" className={styles.primary} onClick={forward}>
-              Continue <kbd>Enter</kbd>
-            </button>
-          </div>
-        </section>
-      );
-    }
-
-    if (view.name === "reward") {
-      const { reward } = view;
-      const total = lessonScreens(view.lesson).length;
-      return (
-        <section data-learn className={styles.reward} aria-live="polite">
-          <h1 className={styles.title}>{CHEERS[reward.stars]}</h1>
-          <div className={styles.payout}>
-            <Stars count={reward.stars} big />
-            <strong className={styles.xp}>+{reward.gained} XP</strong>
-          </div>
-          <p className={styles.teach}>
-            <strong>{Math.round(reward.wpm)} wpm</strong> at{" "}
-            <strong>{Math.round(reward.accuracy * 100)}%</strong> accuracy.
-            {reward.stars < 3 && " Stars are for accuracy: redo it for all three."}
-          </p>
-          <PlayerBar learn={learn} />
-          <div className={styles.actions}>
-            <button type="button" className={styles.primary} onClick={forward}>
-              Continue <kbd>Enter</kbd>
-            </button>
-            <button
-              type="button"
-              className={styles.quiet}
-              onClick={() =>
-                setView({
-                  name: "typing",
-                  lesson: view.lesson,
-                  screen: view.screen,
-                  seed: Date.now(),
-                })
+/** Every letter in the order it is taught: how far along each key in play is. */
+function KeyStrip({
+  course,
+  target,
+  ready,
+}: {
+  course: TouchState;
+  target: number;
+  ready: ReadonlySet<string>;
+}) {
+  const learned = course.keys.filter((key) => standing(key, course.stats[key], target).learned);
+  return (
+    <figure className={styles.strip}>
+      <figcaption className={styles.stripHead}>
+        <span>
+          <b>{learned.length}</b> of 26 keys learned
+        </span>
+        <span>
+          {course.keys.length} in play · target {target} wpm and 96%
+        </span>
+      </figcaption>
+      <ol className={styles.keys}>
+        {[...TOUCH_ORDER].map((key) => {
+          const inPlay = course.keys.includes(key);
+          const state = standing(key, course.stats[key], target);
+          const status = !inPlay
+            ? "later"
+            : state.learned
+              ? "learned"
+              : course.focus?.key === key
+                ? "focus"
+                : course.behind.includes(key)
+                  ? "behind"
+                  : !ready.has(key)
+                    ? "waiting"
+                    : "learning";
+          return (
+            <li
+              key={key}
+              className={styles.keyTile}
+              data-status={status}
+              style={{ "--progress": inPlay ? state.progress : 0 } as CSSProperties}
+              title={
+                !inPlay
+                  ? `${key.toUpperCase()}: comes later`
+                  : status === "waiting"
+                    ? `${key.toUpperCase()}: waits until there are words for it`
+                    : `${key.toUpperCase()}: ${Math.round(state.progress * 100)}% of the way to learned`
               }
             >
-              Redo
-            </button>
-            <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
-              Back to the course
-            </button>
-          </div>
-          <div className={styles.screens}>
-            <span>
-              {view.screen + 1} of {total} screens
-            </span>
-            <div className={styles.track}>
-              {Array.from({ length: total }, (_, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: fixed positional segments
-                <i key={index} className={index <= view.screen ? styles.segOn : styles.seg} />
-              ))}
-            </div>
-          </div>
-        </section>
-      );
-    }
-
-    if (view.name === "intro") {
-      const pair = PATH[view.lesson] ?? "";
-      return (
-        <section data-learn className={styles.intro}>
-          <p className={styles.kicker}>
-            Lesson {view.lesson + 1} of {PATH.length}
-          </p>
-          <h1 className={styles.title}>{lessonTitle(view.lesson)}</h1>
-          {[...pair].map((key) => (
-            <p key={key} className={styles.teach}>
-              {teachKey(key)}
-            </p>
-          ))}
-          <div className={styles.actions}>
-            <button type="button" className={styles.primary} onClick={forward}>
-              Start <kbd>Enter</kbd>
-            </button>
-            <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
-              Back to the course
-            </button>
-          </div>
-        </section>
-      );
-    }
-
-    if (view.name === "done") {
-      const { outcome } = view;
-      const placement = outcome.skipped !== null;
-      const passedNow = outcome.stars > 0;
-      const pair = PATH[view.lesson] ?? "";
-      const profile = loadProfile();
-      return (
-        <section data-learn className={styles.done} aria-live="polite">
-          <p className={styles.kicker}>
-            {placement
-              ? "Placement check"
-              : `Lesson ${view.lesson + 1} · ${lessonTitle(view.lesson)}`}
-          </p>
-          <h1 className={styles.title}>
-            {placement
-              ? `${outcome.skipped} of ${PATH.length} lessons skipped`
-              : passedNow
-                ? "Lesson complete"
-                : "Not yet"}
-          </h1>
-          {!placement && <Stars count={outcome.stars} big />}
-          <dl className={styles.figures}>
-            <div>
-              <dt>first try accuracy</dt>
-              <dd>{Math.round(outcome.accuracy * 100)}%</dd>
-            </div>
-            {outcome.evenness !== null && (
-              <div>
-                <dt>evenness</dt>
-                <dd>{Math.round(outcome.evenness * 100)}%</dd>
-              </div>
-            )}
-          </dl>
-          {placement && (
-            <p className={styles.teach}>
-              The course now starts at the first lesson that needs work. A keyboard can not see
-              which finger you used, so if you are fast with the wrong fingers, start from lesson 1
-              anyway.
-            </p>
-          )}
-          {!placement && !passedNow && (
-            <p className={styles.teach}>
-              A lesson needs 88% on the first try. Go slower than feels natural; speed comes later.
-            </p>
-          )}
-          {!placement &&
-            [...pair].map((key) => {
-              const needs = keyProgress(profile, key, Date.now(), placed).needs;
-              return (
-                <p key={key} className={styles.line}>
-                  <strong>{keyName(key)}</strong> {needs === null ? "is solid." : `needs ${needs}.`}
-                </p>
-              );
-            })}
-          {outcome.miss && (
-            <p className={styles.line}>
-              <strong>Most common miss: {ERROR_HELP[outcome.miss.kind].title}.</strong>{" "}
-              {ERROR_HELP[outcome.miss.kind].fix}
-            </p>
-          )}
-          {outcome.newBadges.map((id) => {
-            const badge = BADGES.find((item) => item.id === id);
-            return badge ? (
-              <p key={id} className={styles.earned}>
-                New badge: <strong>{badge.title}</strong>
-              </p>
-            ) : null;
-          })}
-          <div className={styles.actions}>
-            <button type="button" className={styles.primary} onClick={forward}>
-              {placement || (passedNow && view.lesson + 1 >= PATH.length)
-                ? "See the course"
-                : passedNow
-                  ? "Next lesson"
-                  : "Try again"}{" "}
-              <kbd>Enter</kbd>
-            </button>
-            {!placement && passedNow && (
-              <button type="button" className={styles.quiet} onClick={() => begin(view.lesson)}>
-                Repeat for more stars
-              </button>
-            )}
-            <button type="button" className={styles.quiet} onClick={() => setView({ name: "map" })}>
-              Back to the course
-            </button>
-          </div>
-        </section>
-      );
-    }
-
-    return (
-      <section data-learn className={styles.map}>
-        <LearnCard
-          learn={learn}
-          kicker={
-            next < 0
-              ? "Course complete"
-              : `${passed(next) ? "Due for review" : "Up next"} · lesson ${next + 1} of ${PATH.length}`
-          }
-          title={next < 0 ? "Every lesson is done" : lessonTitle(next)}
-          action={
-            next >= 0 && (
-              <button type="button" className={styles.primary} onClick={() => begin(next)}>
-                {Object.keys(learn.stars).length === 0 ? "Start" : "Continue"} <kbd>Enter</kbd>
-              </button>
-            )
-          }
-          stars={totalStars}
-          maxStars={MAX_STARS}
-          badges={learn.badges.length}
-          maxBadges={BADGES.length}
-        />
-
-        <div className={styles.arcade}>
-          <div>
-            <h2 className={styles.unitTitle}>Peck Drop</h2>
-            <p className={styles.unitBlurb}>
-              Keys fall. Catch each one before it lands. It only uses the {learnedKeys.length}{" "}
-              letters you have learned, and it keeps speeding up.
-              {learn.gameBest > 0 && ` Your best: ${learn.gameBest}.`}
-            </p>
-          </div>
-          <button
-            type="button"
-            className={styles.primary}
-            onClick={() => setView({ name: "game", round: Date.now() })}
-          >
-            Play
-          </button>
-        </div>
-
-        {UNITS.map((unit, unitIndex) => (
-          <div key={unit.title} className={styles.unit}>
-            <h2 className={styles.unitTitle}>
-              <span>{unitIndex + 1}</span> {unit.title}
-            </h2>
-            <p className={styles.unitBlurb}>{unit.blurb}</p>
-            <div className={styles.tiles}>
-              {unit.lessons.map((index) => {
-                const open = unlocked(index);
-                const stars = learn.stars[String(index)];
-                const skipped = stars === undefined && passed(index);
-                return (
-                  <button
-                    key={index}
-                    type="button"
-                    className={
-                      index === next ? styles.tileNext : open ? styles.tile : styles.tileLocked
-                    }
-                    disabled={!open}
-                    onClick={() => begin(index)}
-                  >
-                    <span className={styles.tileNumber}>{index + 1}</span>
-                    <span className={styles.tileKeys}>{shortTitle(index)}</span>
-                    {stars !== undefined ? (
-                      <>
-                        <Stars count={stars} />
-                        {learn.results[String(index)] && (
-                          <span className={styles.tileNote}>
-                            {Math.round(learn.results[String(index)]?.wpm ?? 0)} wpm ·{" "}
-                            {Math.round((learn.results[String(index)]?.accuracy ?? 0) * 100)}%
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <span className={styles.tileNote}>
-                        {skipped ? "skipped" : open ? "new" : "locked"}
-                      </span>
-                    )}
-                    {due[index] && <span className={styles.tileDue}>review</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-
-        <div className={styles.unit}>
-          <h2 className={styles.unitTitle}>Badges</h2>
-          <ul className={styles.badges}>
-            {BADGES.map((badge) => (
-              <li
-                key={badge.id}
-                className={learn.badges.includes(badge.id) ? styles.badgeOn : styles.badge}
-              >
-                <strong>{badge.title}</strong>
-                <span>{badge.how}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className={styles.unit}>
-          <h2 className={styles.unitTitle}>Options</h2>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.quiet}
-              onClick={() => setView({ name: "placement", seed: Date.now() })}
-            >
-              {learn.checked
-                ? "Retake the placement check"
-                : "Already type? Take the placement check"}
-            </button>
-          </div>
-          <label className={styles.option}>
-            <input
-              type="checkbox"
-              checked={beat}
-              onChange={(event) => toggleBeat(event.target.checked)}
-            />
-            <span>
-              Metronome
-              <small>
-                Plays a soft tick for each key during lessons, a little slower than your own pace,
-                to train an even rhythm. Off by default.
-              </small>
-            </span>
-          </label>
-        </div>
-      </section>
-    );
-  })();
-  return (
-    <>
-      {screen}
-      {dock}
-    </>
+              <span className={styles.keyCap}>{key}</span>
+              <span className={styles.keyFill} aria-hidden="true" />
+            </li>
+          );
+        })}
+      </ol>
+    </figure>
   );
 }
 
-interface TypingProps {
-  readonly target: string;
-  readonly label: string;
-  readonly tip: string;
-  readonly step: number;
-  readonly steps: number;
-  readonly stopOnError: boolean;
-  readonly guideOnMiss: boolean;
-  readonly showGuide: boolean;
-  /** Show the text as a sliding row of tiles. */
-  readonly strip: boolean;
-  /** The key a "find it" screen asks for, or null on other screens. */
-  readonly find: string | null;
-  readonly keyboardRef: RefObject<HTMLDivElement | null>;
-  readonly fingerRef: RefObject<HTMLSpanElement | null>;
-  readonly beat: boolean;
-  readonly onFinish: (state: SessionState) => void;
-  readonly onExit: () => void;
+/** The key this lesson is about, its numbers, and how far each is from learned. */
+function Focus({
+  course,
+  focus,
+  target,
+}: {
+  course: TouchState;
+  focus: string | null;
+  target: number;
+}) {
+  if (!focus) {
+    return (
+      <p className={styles.focusNone}>
+        Every key in play is learned. Keep going to unlock the next one.
+      </p>
+    );
+  }
+  const state = standing(focus, course.stats[focus], target);
+  const goalMs = Math.round(msForWpm(target));
+  return (
+    <div className={styles.focus}>
+      <span className={styles.focusKey}>{focus}</span>
+      <div className={styles.focusText}>
+        <span className={styles.focusWhy}>
+          {course.behind.includes(focus)
+            ? "In review: it was let through while still slow."
+            : state.tries === 0 && course.keys.indexOf(focus) < START_KEYS.length
+              ? "Your first keys take turns: this lesson, every word has this one."
+              : state.tries === 0
+                ? "New. It's in every word until it's learned."
+                : "Your weakest key right now, so it's in every word."}{" "}
+          <span className={styles.focusFinger}>{fingerFor(focus)}</span>
+        </span>
+        <dl className={styles.focusNumbers}>
+          <div>
+            <dt>speed</dt>
+            <dd>
+              {state.ms === null ? "–" : `${Math.round(state.ms)} ms`}
+              <small> / {goalMs}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>first try</dt>
+            <dd>
+              {state.accuracy === null ? "–" : `${Math.round(state.accuracy * 100)}%`}
+              <small> / 96%</small>
+            </dd>
+          </div>
+          <div>
+            <dt>tries</dt>
+            <dd>
+              {state.tries}
+              <small> / 25</small>
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  );
 }
 
-/** One quiet screen: a line to type and, in lessons, the keyboard with hands. */
-function TypingScreen(props: TypingProps) {
+function Lesson({
+  text,
+  learned,
+  prefs,
+  onStart,
+  onFinish,
+}: {
+  text: string;
+  learned: ReadonlySet<string>;
+  prefs: ReturnType<typeof usePrefs>;
+  onStart: () => void;
+  onFinish: (session: SessionState) => void;
+}) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const caretRef = useRef<HTMLSpanElement>(null);
-  const timerRef = useRef<HTMLSpanElement>(null);
+  const timerRef = useRef<HTMLOutputElement>(null);
+  const keyboardRef = useRef<HTMLDivElement>(null);
+  const fingerRef = useRef<HTMLSpanElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
-  const { keyboardRef, fingerRef } = props;
-  const [sound, setSoundState] = useState(soundOn);
-  const propsRef = useRef(props);
-  propsRef.current = props;
+  const handlers = useRef({ onStart, onFinish, prefs });
+  handlers.current = { onStart, onFinish, prefs };
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: one controller per mounted screen
+  // One controller per lesson: the text and the learned keys are fixed for it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new lesson remounts this component
   useEffect(() => {
     const input = inputRef.current;
-    const text = textRef.current;
+    const textElement = textRef.current;
     const caret = caretRef.current;
     const timer = timerRef.current;
-    if (!input || !text || !caret || !timer) return;
+    if (!input || !textElement || !caret || !timer) return;
     const controller = new PracticeController(
       {
         input,
-        text,
+        text: textElement,
         caret,
         timer,
+        keyboard: keyboardRef.current,
+        finger: fingerRef.current,
         notice: noticeRef.current,
-        keyboard: propsRef.current.showGuide ? keyboardRef.current : null,
-        finger: propsRef.current.showGuide ? fingerRef.current : null,
       },
       {
-        target: props.target,
+        target: text,
         durationMs: null,
-        stopOnError: props.stopOnError,
-        guideOnMiss: props.guideOnMiss,
+        stopOnError: handlers.current.prefs.stopOnError,
+        backspace: handlers.current.prefs.backspace,
+        smoothCaret: handlers.current.prefs.smoothCaret,
+        guideAfterMs: HESITATION_MS,
+        guideSkip: learned,
         classes: {
           correct: practice.correct ?? "",
           incorrect: practice.incorrect ?? "",
           fixed: practice.fixed ?? "",
           nextKey: practice.nextKey ?? "",
           miss: practice.miss ?? "",
-          current: styles.tileNow ?? "",
           missed: practice.missed ?? "",
           extra: practice.extra ?? "",
         },
-        onStart: () => {
-          document.documentElement.dataset.typing = "true";
-          if (propsRef.current.beat) {
-            let pace: number | null = null;
-            try {
-              pace = Number(window.localStorage.getItem(PACE_KEY)) || null;
-            } catch {
-              // Default pace.
-            }
-            startBeat(beatInterval(pace));
-          }
-        },
-        strip: props.strip,
+        onStart: () => handlers.current.onStart(),
         onKey: (clean) => {
-          if (!soundOn()) return;
-          if (clean) playKey();
-          else playMiss();
+          const { keySound, errorSound } = handlers.current.prefs;
+          if (!clean && errorSound) playMiss();
+          else if (keySound === "click") playKey();
+          else if (keySound === "thock") playThock();
         },
-        onFinish: (state) => propsRef.current.onFinish(state),
+        onFinish: (state) => handlers.current.onFinish(state),
       },
     );
     controller.focus();
-    return () => {
-      delete document.documentElement.dataset.typing;
-      stopBeat();
-      controller.destroy();
-    };
+    return () => controller.destroy();
   }, []);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: clicking only returns focus to the real input
+    // biome-ignore lint/a11y/noStaticElementInteractions: clicking the text only moves focus to the real input
     // biome-ignore lint/a11y/useKeyWithClickEvents: the input itself handles every key
-    <section className={styles.typing} onClick={() => inputRef.current?.focus()}>
-      <TypingField
-        ref={inputRef}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            event.preventDefault();
-            props.onExit();
-          }
-        }}
-      />
-      <div className={styles.quietHead}>
-        <span>{props.label}</span>
-        <button
-          type="button"
-          className={styles.mute}
-          onClick={(event) => {
-            event.stopPropagation();
-            setSound(!sound);
-            setSoundState(!sound);
-            inputRef.current?.focus();
-          }}
-        >
-          Sound {sound ? "on" : "off"}
-        </button>
-        {props.steps > 0 && (
-          <span
-            className={styles.dots}
-            role="img"
-            aria-label={`Screen ${props.step + 1} of ${props.steps}`}
-          >
-            {Array.from({ length: props.steps }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: fixed length list of identical dots
-              <i key={index} className={index <= props.step ? styles.dotOn : styles.dot} />
-            ))}
-          </span>
-        )}
-      </div>
-      <span ref={timerRef} hidden />
+    <div
+      className={`${practice.stage} ${styles.lesson}`}
+      data-caret={prefs.caret}
+      data-font={prefs.fontSize}
+      data-smooth={prefs.smoothCaret ? undefined : "off"}
+      onClick={() => inputRef.current?.focus()}
+    >
+      <TypingField ref={inputRef} />
       <p ref={noticeRef} className={practice.notice} role="status" hidden />
-      {props.find && (
-        <div className={styles.findCard}>
-          <span>Use your {fingerFor(props.find)} to</span>
-          <strong>
-            Type the <span className={styles.keycap}>{keyName(props.find)}</span> key
-          </strong>
-        </div>
-      )}
-      <div
-        className={
-          props.find
-            ? styles.offstage
-            : props.strip
-              ? `${practice.viewport} ${styles.strip}`
-              : `${practice.viewport} ${styles.lines}`
-        }
-      >
+      <output ref={timerRef} className={styles.hiddenTimer} aria-hidden="true" />
+      <div className={practice.viewport}>
         <div className={practice.scroller}>
           <span ref={caretRef} className={practice.caret}>
             <span className={practice.bar} />
           </span>
-          <div ref={textRef} className={practice.text} data-practice-text />
+          <div ref={textRef} className={practice.text} data-practice-text data-learn-text />
         </div>
       </div>
-      <p className={styles.tip}>{props.tip}</p>
-      <p className={styles.esc}>
-        <kbd>Esc</kbd> back to the course
+      <GuideDock keyboardRef={keyboardRef} fingerRef={fingerRef} hidden />
+    </div>
+  );
+}
+
+function Footer({ course, last }: { course: TouchState; last: Last | null }) {
+  const { minutes, streak } = practiceToday(course, Date.now());
+  const goal = Math.min(1, minutes / DAILY_GOAL_MIN);
+  return (
+    <div className={styles.footer}>
+      <div className={styles.today}>
+        <span className={styles.todayLabel}>
+          <b>{Math.floor(minutes)}</b> of {DAILY_GOAL_MIN} min today
+          {streak > 1 && <> · {streak} days in a row</>}
+        </span>
+        <span className={styles.todayTrack} aria-hidden="true">
+          <span className={styles.todayFill} style={{ transform: `scaleX(${goal})` }} />
+        </span>
+        {minutes >= DAILY_GOAL_MIN * 2 ? (
+          <span className={styles.todayNote}>
+            Good place to stop: practice spread over days sticks better than one long session.
+          </span>
+        ) : minutes >= DAILY_GOAL_MIN ? (
+          <span className={styles.todayNote}>Today's goal is done.</span>
+        ) : null}
+      </div>
+      {last && (
+        <p className={styles.last} role="status">
+          Last lesson: <b>{Math.round(last.wpm)}</b> wpm, <b>{Math.round(last.accuracy * 100)}%</b>{" "}
+          first try
+          {last.focus && last.gain !== null && last.gain !== 0 && (
+            <>
+              {" "}
+              · {keyName(last.focus)} {last.gain > 0 ? "+" : "−"}
+              {Math.abs(last.gain)}%
+            </>
+          )}
+          {last.learned.length > 0 && (
+            <>
+              {" "}
+              · <b className={styles.learnedNote}>learned {last.learned.map(keyName).join(", ")}</b>
+            </>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The one screen before the first lesson: where the hands go. */
+function Hands({ onReady }: { onReady: () => void }) {
+  const [found, setFound] = useState("");
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (key === "f" && !found.includes("f")) setFound((now) => `${now}f`);
+      if (key === "j" && found.includes("f") && !found.includes("j")) setFound((now) => `${now}j`);
+    };
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, [found]);
+  useEffect(() => {
+    if (found.includes("f") && found.includes("j")) {
+      const timer = window.setTimeout(onReady, 500);
+      return () => window.clearTimeout(timer);
+    }
+  }, [found, onReady]);
+  return (
+    <section className={styles.intro} aria-label="Where your hands go">
+      <h2 className={styles.introTitle}>Hands first.</h2>
+      <ol className={styles.introSteps}>
+        <li>
+          Left fingers on <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>, right fingers on{" "}
+          <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd>, thumbs on Space.
+        </li>
+        <li>
+          Feel the small bumps on <kbd>F</kbd> and <kbd>J</kbd>. That's how you find home without
+          looking.
+        </li>
+        <li>Every key has one finger. Reach for it, then come straight back home.</li>
+        <li>
+          Eyes stay on the screen. If they drift down, cover your hands with a cloth for a few days:
+          it's the fastest way to break the habit.
+        </li>
+      </ol>
+      <GuideDock hidden={false} lit="fj" />
+      <p className={styles.introPrompt}>
+        Without looking, press <kbd data-done={found.includes("f") || undefined}>F</kbd> then{" "}
+        <kbd data-done={found.includes("j") || undefined}>J</kbd>.
+      </p>
+    </section>
+  );
+}
+
+/** A new key: its finger and its reach, then the first press, found by feel. */
+function Meet({ letter, onReady }: { letter: string; onReady: () => void }) {
+  const [wrong, setWrong] = useState(0);
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => {
+      if (event.key.length !== 1) return;
+      if (event.key.toLowerCase() === letter) onReady();
+      else setWrong((count) => count + 1);
+    };
+    window.addEventListener("keydown", listen);
+    return () => window.removeEventListener("keydown", listen);
+  }, [letter, onReady]);
+  return (
+    <section className={styles.intro} aria-label={`New key: ${letter.toUpperCase()}`}>
+      <p className={styles.introEyebrow}>New key</p>
+      <div className={styles.meet}>
+        <span className={styles.meetKey}>{letter}</span>
+        <p className={styles.meetHow}>{teachKey(letter)}</p>
+      </div>
+      <GuideDock hidden={false} lit={letter} />
+      <p className={styles.introPrompt}>
+        {wrong > 0 ? "Not that one. " : ""}Keep your eyes here, and press{" "}
+        <kbd>{letter.toUpperCase()}</kbd> by feel.
       </p>
     </section>
   );

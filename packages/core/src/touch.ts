@@ -104,14 +104,26 @@ export interface KeyStanding {
   readonly learned: boolean;
 }
 
+/** The lower end of a one sigma Wilson interval for a share seen over `n` tries. */
+function wilsonLow(share: number, n: number): number {
+  if (n <= 0) return 0;
+  const z = 1;
+  const middle = share + (z * z) / (2 * n);
+  const spread = z * Math.sqrt((share * (1 - share)) / n + (z * z) / (4 * n * n));
+  return (middle - spread) / (1 + (z * z) / n);
+}
+
 /** How close one key is to learned, against the target speed. */
 export function standing(key: string, stat: TouchKey | undefined, targetWpm: number): KeyStanding {
   if (!stat || stat.ms === null || stat.accuracy === null) {
     return { key, ms: null, accuracy: null, tries: stat?.tries ?? 0, progress: 0, learned: false };
   }
   const speed = Math.min(1, msForWpm(targetWpm) / stat.ms);
-  // Accuracy counts from 80%, where a key is barely known, up to the bar.
-  const clean = Math.min(1, Math.max(0, (stat.accuracy - 0.8) / (LEARNED_ACCURACY - 0.8)));
+  // Accuracy is judged by how low it could plausibly be (a Wilson lower
+  // bound on the recent tries), so two lucky lessons don't make a key
+  // learned. It counts from 80%, where a key is barely known, to the bar.
+  const sure = wilsonLow(stat.accuracy, stat.weight);
+  const clean = Math.min(1, Math.max(0, (sure - 0.8) / (LEARNED_ACCURACY - 0.8)));
   const enough = Math.min(1, stat.tries / LEARNED_TRIES);
   const learned = speed >= 1 && clean >= 1 && stat.tries >= LEARNED_TRIES;
   return {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { finishFindF, freshEmail, serverLearn, signIn, signUp } from "./helpers.js";
+import { finishLesson, freshEmail, serverLearn, signIn, signUp } from "./helpers.js";
 
 test.describe("accounts and sync", () => {
   test("a guest is told progress is not saved", async ({ page }) => {
@@ -28,35 +28,38 @@ test.describe("accounts and sync", () => {
     const b = await second.newPage();
     await signUp(a, email);
     await signIn(b, email);
+    // Let each page finish loading, Learn's word list included, before the network goes.
+    await a.waitForLoadState("networkidle");
+    await b.waitForLoadState("networkidle");
 
     await first.setOffline(true);
     await second.setOffline(true);
-    await finishFindF(a);
-    await finishFindF(b);
+    await finishLesson(a);
+    await finishLesson(b);
 
     // Browsers under automation do not always announce the network is back.
     const reconnect = (page: typeof a) =>
       page.evaluate(() => window.dispatchEvent(new Event("online")));
     await first.setOffline(false);
     await reconnect(a);
-    await expect.poll(async () => (await serverLearn(a))?.data.xp).toBe(700);
+    await expect
+      .poll(async () => (await serverLearn(a))?.data.totals?.keys ?? 0)
+      .toBeGreaterThan(50);
+    const afterA = (await serverLearn(a))?.data.totals?.keys ?? 0;
     await second.setOffline(false);
     await reconnect(b);
-    await expect.poll(async () => (await serverLearn(b))?.data.xp).toBe(1400);
-
-    // The first device catches up the next time it looks.
-    await reconnect(a);
-    await a.reload();
-    await a.getByRole("button", { name: "Learn", exact: true }).click();
-    await expect(a.getByText("2,600 XP to Hatchling")).toBeVisible();
+    // Lesson totals from both devices add up; neither overwrites the other.
+    await expect
+      .poll(async () => (await serverLearn(b))?.data.totals?.keys ?? 0)
+      .toBeGreaterThan(afterA + 50);
     await first.close();
     await second.close();
   });
 
   test("an old build can not overwrite migrated progress", async ({ page }) => {
     await signUp(page, freshEmail());
-    await finishFindF(page);
-    await expect.poll(async () => (await serverLearn(page))?.data.xp).toBe(700);
+    await finishLesson(page);
+    await expect.poll(async () => (await serverLearn(page))?.data.touch?.lessons).toBe(1);
     const version = (await serverLearn(page))?.version ?? 0;
 
     const status = await page.evaluate(async (baseVersion) => {
@@ -68,13 +71,13 @@ test.describe("accounts and sync", () => {
       return response.status;
     }, version);
     expect(status).toBe(426);
-    expect((await serverLearn(page))?.data.xp).toBe(700);
+    expect((await serverLearn(page))?.data.touch?.lessons).toBe(1);
   });
 
   test("deleting an account removes its data and signs out", async ({ page }) => {
     await signUp(page, freshEmail());
-    await finishFindF(page);
-    await expect.poll(async () => (await serverLearn(page))?.data.xp).toBe(700);
+    await finishLesson(page);
+    await expect.poll(async () => (await serverLearn(page))?.data.touch?.lessons).toBe(1);
 
     const result = await page.evaluate(async () => {
       const runs = await fetch("/api/runs");

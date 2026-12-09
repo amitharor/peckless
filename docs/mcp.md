@@ -25,7 +25,7 @@ anything.
 
 | Tool               | Answers                                                                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `get_overview`     | Runs by mode, time typing, Flow best and recent median, accuracy, target, Learn progress                     |
+| `get_overview`     | Runs by mode, time typing, Flow best and recent median, accuracy, target, the Learn course                   |
 | `get_weak_spots`   | Keys and pairs worth practicing, worst first, and whether the reason is errors or speed                      |
 | `get_key_speeds`   | Every letter's speed, error rate, amount of evidence, and sessions to target                                 |
 | `get_habits`       | The typing model's habits, the learning curve, stamina, slips by kind, and whether each one clears the noise |

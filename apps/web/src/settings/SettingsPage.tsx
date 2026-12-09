@@ -52,7 +52,7 @@ const at = (id: Id) => SECTIONS.findIndex((section) => section.id === id);
 /** What a search must match for each section to stay: its title and every row's words. */
 const TERMS: Record<Id, string> = {
   look: "look theme light dark device text size font caret line block underline glide jump smooth",
-  runs: "runs length seconds 15 30 60 120 mistakes stop on error backspace confidence word never fix",
+  runs: "runs length seconds 15 30 60 120 mistakes stop on error backspace confidence word never fix learn target",
   screen:
     "while you type time clock timer bar hidden live speed wpm accuracy first try pace caret race average best target custom",
   sound: "sound key click thock slip error audio",
@@ -252,6 +252,24 @@ function Runs() {
               ]}
               value={choice.stopOnError ? "stop" : "move"}
               onChange={(next) => setPref("stopOnError", next === "stop")}
+            />
+          </Row>
+          <Row
+            name="Learn target"
+            help="How fast each key must be in Learn, with 96% first try accuracy, to count as learned."
+            words="learn key speed touch"
+          >
+            <Segmented
+              label="Learn target"
+              options={[
+                ["25", "25"],
+                ["30", "30"],
+                ["35", "35"],
+                ["40", "40"],
+                ["50", "50 wpm"],
+              ]}
+              value={String(choice.learnWpm)}
+              onChange={(next) => setPref("learnWpm", Number(next))}
             />
           </Row>
           <Row
@@ -716,13 +734,14 @@ const NAMES: Record<keyof typeof DEFAULT_TYPING, string> = {
   fontSize: "Text size",
   keySound: "Key sound",
   errorSound: "Slip sound",
+  learnWpm: "Learn target",
 };
 
 function shown(key: keyof typeof DEFAULT_TYPING, value: unknown): string {
   if (key === "stopOnError") return value ? "wait" : "move on";
   if (key === "smoothCaret") return value ? "glide" : "jump";
   if (key === "flowSeconds") return `${value} s`;
-  if (key === "paceWpm") return `${value} wpm`;
+  if (key === "paceWpm" || key === "learnWpm") return `${value} wpm`;
   if (key === "fontSize") return String(value).toUpperCase();
   if (typeof value === "boolean") return value ? "on" : "off";
   return String(value);

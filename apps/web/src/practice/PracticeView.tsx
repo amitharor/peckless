@@ -187,8 +187,11 @@ export function PracticeView() {
   }, [vault.revision, phase]);
 
   // A new typist's model starts from what typists in general look like.
+  // Learn's word list is fetched right after the first screen, off the
+  // first route's budget, so Learn still works if the connection drops.
   useEffect(() => {
     void primePrior();
+    void import("@peckless/core/words").catch(() => {});
   }, []);
 
   // While a run is in progress the page steps back: only the text stays loud.

@@ -3,7 +3,7 @@ import styles from "./PracticeView.module.css";
 
 interface Props {
   readonly ref: Ref<HTMLTextAreaElement>;
-  readonly onKeyDown: KeyboardEventHandler<HTMLTextAreaElement>;
+  readonly onKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
 }
 
 /**

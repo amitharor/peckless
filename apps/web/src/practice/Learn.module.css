@@ -1,841 +1,359 @@
-/* Learn: lively between lessons, silent while typing. */
-.map,
-.intro,
-.done,
-.typing {
-  --k: clamp(1.5rem, min(6vw, 5.2vh), 3.6rem);
-  align-self: start;
+/*
+ * Learn: the alphabet as a row of keys filling up, the key being worked on
+ * as one big physical key, then the words. Nothing to collect, nothing to
+ * click through: the numbers say how it's going.
+ */
+.learn {
   display: grid;
-  gap: clamp(0.9rem, 2.4vh, 1.75rem);
-  min-width: 0;
+  gap: clamp(1rem, 2.4vh, 1.6rem);
+  align-content: start;
+  font-variant-numeric: tabular-nums;
 }
 
-.intro,
-.done,
-.reward,
-.typing {
-  align-self: center;
-}
-
-.reward {
+/* Every letter in teaching order. */
+.strip {
   display: grid;
-  gap: clamp(0.8rem, 2.2vh, 1.5rem);
-  justify-items: start;
-  min-width: 0;
-}
-
-.kicker {
+  gap: 0.6rem;
   margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--size-label);
-  font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
-.title {
-  margin: 0;
-  font-size: clamp(1.9rem, min(6vw, 7vh), 3.75rem);
-  font-weight: 800;
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-}
-
-.teach,
-.line {
-  margin: 0;
-  max-width: 44rem;
-  font-size: clamp(1.05rem, min(2.6vw, 2.8vh), 1.35rem);
-  line-height: 1.4;
-}
-
-.line {
-  color: var(--ink-soft);
-}
-
-.line strong {
-  color: var(--ink);
-}
-
-.actions {
+.stripHead {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  align-items: center;
-}
-
-.primary,
-.quiet {
-  min-height: 3.25rem;
-  padding: 0 1.6rem;
-  border-radius: 99em;
-  border: 2px solid var(--edge);
-  font-size: 1.2rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.primary {
-  background: var(--yolk);
-  color: #1b1530;
-  box-shadow: 0.25rem 0.25rem 0 var(--shadow);
-}
-
-.quiet {
-  background: none;
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.primary kbd {
-  margin-left: 0.4em;
-  padding: 0.1em 0.5em;
-  border-radius: 0.4em;
-  background: color-mix(in srgb, #1b1530 14%, transparent);
-  font: inherit;
-  font-size: 0.8em;
-}
-
-.unit {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.unitTitle {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: var(--space-1) 0 0;
-  font-size: clamp(1.3rem, 3.4vw, 1.75rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.unitTitle span {
-  display: grid;
-  place-items: center;
-  width: 2.1rem;
-  height: 2.1rem;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 1.1rem;
-}
-
-.unitBlurb {
-  margin: 0;
+  justify-content: space-between;
+  gap: 1rem;
   color: var(--ink-soft);
+  font-size: 0.95rem;
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
-  gap: var(--space-1);
-}
-
-.tile,
-.tileNext,
-.tileLocked {
-  position: relative;
-  display: grid;
-  gap: 0.2rem;
-  justify-items: start;
-  padding: 0.9rem 1rem;
-  border: 2px solid var(--rule);
-  border-radius: 1.1rem;
-  background: var(--paper-raised);
+.stripHead b {
   color: var(--ink);
-  text-align: left;
-  cursor: pointer;
+  font-size: 1.15rem;
 }
 
-.tileNext {
-  border-color: var(--edge);
-  background: var(--yolk);
-  color: #1b1530;
-  box-shadow: 0.25rem 0.25rem 0 var(--shadow);
-}
-
-.tileLocked {
-  background: none;
-  color: var(--pending);
-  cursor: not-allowed;
-}
-
-.tileNumber {
-  font-size: 1rem;
-  font-weight: 700;
-  opacity: 0.7;
-}
-
-.tileKeys {
-  font-family: var(--font-type);
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.tileNote {
-  font-size: 1rem;
-  font-weight: 600;
-  opacity: 0.75;
-}
-
-.tileDue {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.6rem;
-  padding: 0.1rem 0.55rem;
-  border-radius: 99em;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.stars,
-.starsBig {
-  display: inline-flex;
-  gap: 0.15rem;
-}
-
-.stars svg {
-  width: 1.2rem;
-  height: 1.2rem;
-}
-
-.starsBig svg {
-  width: clamp(3rem, 12vw, 5rem);
-  height: clamp(3rem, 12vw, 5rem);
-}
-
-.star {
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 1.6;
-  opacity: 0.35;
-}
-
-.starOn {
-  fill: var(--yolk-deep);
-  stroke: var(--edge);
-  stroke-width: 1.4;
-  stroke-linejoin: round;
-}
-
-.tileNext .starOn {
-  fill: var(--ink);
-}
-
-.badges {
+.keys {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: var(--space-1);
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: 0.3rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.badge,
-.badgeOn {
+.keyTile {
+  position: relative;
   display: grid;
-  gap: 0.1rem;
-  padding: 0.8rem 1rem;
-  border: 2px dashed var(--rule);
-  border-radius: 1.1rem;
-  color: var(--ink-soft);
+  place-items: center;
+  aspect-ratio: 0.82;
+  border-radius: 0.5rem;
+  background: var(--paper-raised);
+  box-shadow: inset 0 -0.18rem 0 var(--rule);
+  overflow: hidden;
 }
 
-.badgeOn {
-  border: 2px solid var(--edge);
-  background: var(--yolk);
-  color: #1b1530;
-}
-
-.badge span,
-.badgeOn span {
-  font-size: 1rem;
-}
-
-.earned {
-  margin: 0;
-  justify-self: start;
-  padding: 0.5rem 1.1rem;
-  border: 2px solid var(--edge);
-  border-radius: 99em;
-  background: var(--yolk);
-  color: #1b1530;
-  font-size: var(--size-body);
-}
-
-.option {
-  display: flex;
-  gap: 0.9rem;
-  align-items: flex-start;
-  max-width: 40rem;
+.keyCap {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-type);
+  font-size: clamp(0.8rem, 0.5rem + 0.8vw, 1.2rem);
   font-weight: 700;
-  cursor: pointer;
+  text-transform: uppercase;
 }
 
-.option input {
-  width: 1.6rem;
-  height: 1.6rem;
-  margin-top: 0.15rem;
-  accent-color: var(--yolk-deep);
+/* Fills from the bottom as the key gets closer to learned. */
+.keyFill {
+  position: absolute;
+  inset: 0;
+  background: var(--yolk);
+  opacity: 0.55;
+  transform: scaleY(var(--progress, 0));
+  transform-origin: bottom;
+  transition: transform 500ms ease;
 }
 
-.option small {
-  display: block;
+.keyTile[data-status="later"] {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule);
   color: var(--ink-soft);
-  font-size: 1rem;
+}
+
+.keyTile[data-status="later"] .keyCap {
+  opacity: 0.5;
+}
+
+.keyTile[data-status="waiting"] {
+  box-shadow: inset 0 0 0 1px var(--rule);
+  color: var(--ink-soft);
+}
+
+.keyTile[data-status="learned"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--paper);
+}
+
+.keyTile[data-status="learned"] .keyFill {
+  opacity: 0;
+}
+
+.keyTile[data-status="focus"] {
+  box-shadow:
+    inset 0 0 0 2px var(--yolk-deep),
+    inset 0 -0.18rem 0 var(--yolk-deep);
+}
+
+.keyTile[data-status="behind"]::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+/* The key being worked on. */
+.focus {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+.focusKey {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(4.5rem, 3rem + 5vw, 6.5rem);
+  aspect-ratio: 1;
+  border-radius: 1.1rem;
+  background: var(--paper-raised);
+  box-shadow:
+    inset 0 0 0 2px var(--yolk-deep),
+    0 0.35rem 0 var(--yolk-deep);
+  font-family: var(--font-type);
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 3.6rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.focusText {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.focusWhy {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.focusFinger {
+  color: var(--ink-soft);
   font-weight: 500;
 }
 
-/* Finish screen */
-.figures {
+.focusNumbers {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: 0.4rem 2rem;
   margin: 0;
 }
 
-.figures dt {
+.focusNumbers div {
+  display: grid;
+}
+
+.focusNumbers dt {
   color: var(--ink-soft);
-  font-size: var(--size-label);
+  font-size: 0.9rem;
 }
 
-.figures dd {
+.focusNumbers dd {
   margin: 0;
-  font-size: clamp(2rem, 7vw, 3.25rem);
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
   font-weight: 800;
-  line-height: 1;
 }
 
-/* The typing screen: a line, a keyboard, nothing that moves or counts. */
-.typing {
-  --size-type: clamp(1.6rem, min(4.2vw, 5.6vh), 3.25rem);
-  cursor: text;
-  align-content: center;
-  min-height: calc(100dvh - var(--dock) - 9rem);
-}
-
-.quietHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
+.focusNumbers small {
   color: var(--ink-soft);
-  font-size: var(--size-label);
-  font-weight: 600;
+  font-size: 0.55em;
+  font-weight: 700;
 }
 
-.dots {
-  display: inline-flex;
-  gap: 0.35rem;
-}
-
-.dot,
-.dotOn {
-  width: 1.5rem;
-  height: 0.4rem;
-  border-radius: 99em;
-  background: var(--rule);
-}
-
-.dotOn {
-  background: var(--ink);
-}
-
-.lines {
-  height: calc(var(--line) * 2);
-  padding-top: 0;
-}
-
-.tip,
-.esc {
+.focusNone,
+.loading {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--size-label);
+  font-size: 1.1rem;
 }
 
-.esc kbd {
-  margin-right: 0.4em;
-  padding: 0.05em 0.45em;
-  border: 2px solid var(--rule);
-  border-radius: 0.4em;
-  font: inherit;
-  font-size: 0.85em;
+/* The words: the same stage as Flow, with no clock to watch. */
+.lesson {
+  display: grid;
+  gap: 1rem;
 }
 
-/* These fade once typing starts; see the rule below. */
-.quietHead,
-.tip,
-.esc {
-  transition: opacity 240ms ease;
-}
-
-/* Once typing starts, everything but the line and the keyboard goes quiet. */
-:global(html[data-typing="true"]) .quietHead,
-:global(html[data-typing="true"]) .tip,
-:global(html[data-typing="true"]) .esc {
-  opacity: 0;
-}
-
-@media (max-height: 44rem) {
-  .tip,
-  .esc {
-    display: none;
-  }
-}
-
-/* Lessons are typed as a strip of tiles: one key each, sliding under a fixed
-   spot, so the eyes never have to move. */
-.strip {
-  height: auto;
-  overflow: hidden;
-  padding: 0.5rem 0;
-  mask-image: linear-gradient(to right, #000 78%, transparent);
-}
-
-.strip :global(span[class*="_caret_"]) {
+.hiddenTimer {
   display: none;
 }
 
-.strip div[class*="_text_"] {
-  white-space: nowrap;
-  line-height: 1;
-  transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.strip div[class*="_text_"] > span {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: top;
-  width: 1.9em;
-  height: 2.1em;
-  margin-right: 0.22em;
-  border: 2px solid var(--rule);
-  border-radius: 0.34em;
-  background: var(--paper-raised);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    transform 120ms ease;
-}
-
-.strip div[class*="_text_"] > span[class*="_correct_"],
-.strip div[class*="_text_"] > span[class*="_fixed_"] {
-  background: color-mix(in srgb, var(--fixed) 20%, var(--paper-raised));
-  border-color: color-mix(in srgb, var(--fixed) 55%, var(--rule));
-  color: color-mix(in srgb, var(--fixed) 70%, var(--ink));
-}
-
-.strip div[class*="_text_"] > span.tileNow {
-  background: var(--yolk);
-  border-color: var(--yolk);
-  color: #1b1530;
-  transform: scale(1.08);
-}
-
-.strip div[class*="_text_"] > span[class*="_miss_"] {
-  background: color-mix(in srgb, var(--error) 22%, var(--paper-raised));
-  border-color: var(--error);
-  color: var(--error);
-  animation: shake 180ms ease;
-}
-
-@keyframes shake {
-  30% {
-    transform: translateX(-0.12em) scale(1.08);
-  }
-
-  70% {
-    transform: translateX(0.12em) scale(1.08);
-  }
-}
-
-.offstage {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-}
-
-.findCard {
+.footer {
   display: grid;
-  gap: 0.4rem;
-  justify-items: start;
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 2px solid var(--edge);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-  box-shadow: 0.4rem 0.4rem 0 var(--shadow);
-  justify-self: start;
+  gap: 0.75rem;
 }
 
-.findCard span {
-  color: var(--ink-soft);
-  font-size: var(--size-body);
-}
-
-.findCard strong {
-  font-size: clamp(1.8rem, min(6vw, 7vh), 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.keycap {
-  display: inline-block;
-  min-width: 1.6em;
-  padding: 0 0.4em;
-  border-radius: 0.3em;
-  background: var(--yolk);
-  color: #1b1530;
-  font-family: var(--font-type);
-  font-size: inherit;
-  font-weight: 700;
-  text-align: center;
-}
-
-.mute {
-  margin-left: auto;
-  min-height: 2.4rem;
-  padding: 0 1rem;
-  border: 2px solid var(--rule);
-  border-radius: 99em;
-  background: none;
-  color: var(--ink-soft);
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* The reward after every screen. */
-.payout {
-  display: flex;
-  flex-wrap: wrap;
+.today {
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 14rem) 1fr;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.xp {
-  font-size: clamp(2rem, 7vw, 3.5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--yolk-deep);
-}
-
-.level {
-  flex: 1 1 16rem;
-  display: grid;
-  gap: 0.4rem;
+  gap: 0.5rem 1rem;
   color: var(--ink-soft);
+  font-size: 0.95rem;
 }
 
-.level strong,
-.goal strong {
+.todayLabel b {
   color: var(--ink);
 }
 
-.levelBar {
-  height: 0.9rem;
-  border: 2px solid var(--edge);
-  border-radius: 99em;
-  background: var(--paper-raised);
+.todayTrack {
+  display: block;
+  height: 0.35rem;
+  border-radius: 99rem;
+  background: var(--rule);
   overflow: hidden;
 }
 
-.levelBar span {
+.todayFill {
   display: block;
   height: 100%;
-  background: var(--yolk);
-  transform-origin: left;
-  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.goal {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  color: var(--ink-soft);
-}
-
-.goal svg {
-  width: 3.2rem;
-  height: 3.2rem;
-  transform: rotate(-90deg);
-}
-
-.ringBack,
-.ringFill {
-  fill: none;
-  stroke-width: 5;
-}
-
-.ringBack {
-  stroke: var(--rule);
-}
-
-.ringFill {
-  stroke: var(--yolk-deep);
-  stroke-linecap: round;
-}
-
-.screens {
-  display: grid;
-  gap: 0.4rem;
-  width: 100%;
-  color: var(--ink-soft);
-  font-weight: 700;
-}
-
-.track {
-  display: flex;
-  gap: 4px;
-}
-
-.seg,
-.segOn {
-  flex: 1;
-  height: 0.6rem;
-  border-radius: 99em;
-  background: var(--rule);
-}
-
-.segOn {
   background: var(--yolk-deep);
+  transform-origin: left;
+  transition: transform 400ms ease;
 }
 
-/* Lessons are lively: the header and the label stay while you type. */
-:global(html[data-typing="true"]) .quietHead {
-  opacity: 1;
+.todayNote {
+  color: var(--ink);
 }
 
-.findCard .keycap,
-.teach .keycap {
-  color: #1b1530;
-  font-size: inherit;
-}
-
-/* The player bar: who you are in the course, on every screen between runs. */
-.player {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  width: 100%;
-  padding: clamp(0.8rem, 2vw, 1.2rem) clamp(1rem, 2.5vw, 1.5rem);
-  border: 2px solid var(--edge);
-  border-radius: var(--radius);
-  background: var(--paper-raised);
-}
-
-.rank {
-  flex: 1 1 18rem;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.rankBadge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 3.2rem;
-  height: 3.2rem;
-  border-radius: 50%;
-  background: var(--yolk);
-  color: #1b1530;
-  font-size: 1.6rem;
-  font-weight: 800;
-}
-
-.vitals {
-  display: flex;
-  gap: var(--space-3);
+.last {
   margin: 0;
-}
-
-.vitals dt {
   color: var(--ink-soft);
-  font-size: 1rem;
 }
 
-.vitals dd {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1.1;
+.last b {
+  color: var(--ink);
 }
 
-.arcade {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: clamp(0.9rem, 2.5vw, 1.5rem);
-  border: 2px dashed var(--edge);
-  border-radius: var(--radius);
+.last .learnedNote {
+  color: var(--good);
 }
 
-.arcade > div {
+/* Hands first, and each new key. */
+.intro {
   display: grid;
-  gap: 0.2rem;
-  max-width: 40rem;
-}
-
-/* Learn's home: one card with what's next, your level, and the numbers. */
-.card {
-  display: grid;
-  width: 100%;
-  border: 2px solid var(--edge);
-  border-radius: calc(var(--radius) * 1.4);
-  background: var(--paper-raised);
-  box-shadow: 0.4rem 0.4rem 0 var(--shadow);
-  overflow: hidden;
-}
-
-.cardMain {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
-  padding: clamp(1.2rem, 3.5vw, 2.4rem);
-}
-
-.cardNext {
-  display: grid;
-  gap: var(--space-2);
+  align-content: start;
+  gap: 1.4rem;
   justify-items: start;
-  min-width: 0;
+  max-width: 52rem;
 }
 
-.cardTitle {
+.introEyebrow {
   margin: 0;
-  font-size: clamp(2.4rem, min(7vw, 8vh), 4.5rem);
-  font-weight: 800;
-  line-height: 0.98;
+  color: var(--yolk-deep);
+  font-family: var(--font-type);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.introTitle {
+  margin: 0;
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem);
   letter-spacing: -0.04em;
 }
 
-.cardLevel {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.introSteps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  font-size: 1.15rem;
+  line-height: 1.5;
 }
 
-.levelRing {
-  width: clamp(6rem, 14vw, 8rem);
-  height: auto;
-  flex: none;
-}
-
-.levelRingBack,
-.levelRingFill {
-  fill: none;
-  stroke-width: 11;
-}
-
-.levelRingBack {
-  stroke: var(--rule);
-}
-
-.levelRingFill {
-  stroke: var(--yolk);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 60px 60px;
-  transition: stroke-dasharray 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.levelNumber {
-  fill: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 40px;
-  font-weight: 800;
-}
-
-.levelName {
-  fill: var(--ink-soft);
-  font-family: var(--font-ui);
-  font-size: 16px;
+.intro kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8em;
+  padding: 0.05em 0.35em;
+  border-radius: 0.35em;
+  background: var(--paper-raised);
+  box-shadow: inset 0 -0.12em 0 var(--rule);
+  font-family: var(--font-type);
+  font-size: 0.95em;
   font-weight: 700;
 }
 
-.cardXp {
+.intro kbd[data-done] {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.introPrompt {
   margin: 0;
-  font-size: clamp(1.2rem, 2.6vw, 1.5rem);
-  font-weight: 800;
-  white-space: nowrap;
+  font-size: 1.35rem;
+  font-weight: 700;
 }
 
-.cardTally {
-  margin: 0.2rem 0 0;
-  color: var(--ink-soft);
+.meet {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.2rem, 3vw, 2.4rem);
 }
 
-.cardVitals {
+.meetKey {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  border-top: 2px solid var(--edge);
-  background: color-mix(in oklab, var(--yolk) 14%, var(--paper-raised));
-}
-
-.cardVitals > div {
-  position: relative;
-  min-width: 0;
-  padding: 1rem clamp(1rem, 2.5vw, 1.6rem);
-}
-
-.cardVitals > div + div {
-  border-left: 1px solid var(--rule);
-}
-
-.cardVitals dt {
-  color: var(--ink-soft);
-  font-size: 1rem;
-}
-
-.cardVitals dd {
-  margin: 0;
-  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  place-items: center;
+  flex: none;
+  width: clamp(6rem, 4rem + 6vw, 8.5rem);
+  aspect-ratio: 1;
+  border-radius: 1.4rem;
+  background: var(--yolk);
+  box-shadow: 0 0.45rem 0 var(--yolk-deep);
+  color: #1b1530;
+  font-family: var(--font-type);
+  font-size: clamp(3.2rem, 2rem + 4vw, 5rem);
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-transform: uppercase;
 }
 
-.cardVitals small {
-  color: var(--ink-soft);
-  font-size: 1rem;
-  font-weight: 600;
+.meetHow {
+  margin: 0;
+  max-width: 28em;
+  font-size: clamp(1.2rem, 1rem + 0.8vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
-/* Today's goal as a line along the bottom of its cell. */
-.cardGoal {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: 4px;
-  width: calc(var(--done) * 100%);
-  background: var(--yolk-deep);
-}
-
-@media (max-width: 36rem) {
-  .cardVitals {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 44rem) {
+  .keys {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
   }
 
-  .cardVitals > div:nth-child(3) {
-    border-left: none;
+  .today {
+    grid-template-columns: 1fr;
   }
 
-  .cardVitals > div:nth-child(n + 3) {
-    border-top: 1px solid var(--rule);
+  .focus,
+  .meet {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyFill,
+  .todayFill {
+    transition: none;
   }
 }

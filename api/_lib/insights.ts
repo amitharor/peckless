@@ -11,13 +11,18 @@ import {
   forecast,
   isMeasurable,
   KEYBOARD_ROWS,
+  LEARN_WPM,
   learningCurve,
   MODEL_VERSION,
   modelQuality,
   msFromWpm,
   rankTargets,
   type SkillProfile,
+  START_KEYS,
   stamina,
+  standing,
+  TOUCH_ORDER,
+  type TouchState,
   type TypistModel,
   wpmFromMs,
 } from "../../packages/core/src/index.js";
@@ -50,7 +55,7 @@ interface Run {
 
 interface Documents {
   skills: SkillProfile | null;
-  learn: { xp?: number; stars?: Record<string, number>; badges?: string[] } | null;
+  learn: { touch?: TouchState; settingsLearnWpm?: number } | null;
   settings: { targetWpm?: number | null } | null;
   model: TypistModel | null;
 }
@@ -90,6 +95,37 @@ async function runs(userId: string, mode?: string, limit = 10_000): Promise<Run[
   );
   // Screens too short to measure, like finding one key in Learn, are left out.
   return result.rows.filter((run) => isMeasurable(run.summary));
+}
+
+/**
+ * The touch typing course in Learn: keys in play, learned, the focus and
+ * every key's numbers against the typist's Learn target. See docs/learn.md.
+ */
+function touchProgress(docs: Documents) {
+  const touch = docs.learn?.touch;
+  const chosen = (docs.settings as { typing?: { learnWpm?: unknown } } | null)?.typing?.learnWpm;
+  const target = typeof chosen === "number" ? chosen : LEARN_WPM;
+  if (touch?.version !== 1) {
+    return { started: false, targetWpm: target, keysInPlay: [...START_KEYS], keysLearned: [] };
+  }
+  const keys = touch.keys.map((key) => standing(key, touch.stats[key], target));
+  return {
+    started: touch.lessons > 0,
+    lessons: touch.lessons,
+    targetWpm: target,
+    keysInPlay: touch.keys,
+    keysLearned: keys.filter((key) => key.learned).map((key) => key.key),
+    nextKey: [...TOUCH_ORDER].find((key) => !touch.keys.includes(key)) ?? null,
+    focus: touch.focus?.key ?? null,
+    behind: touch.behind,
+    keys: keys.map((key) => ({
+      key: key.key,
+      msIntoKey: key.ms === null ? null : round(key.ms),
+      firstTryPercent: key.accuracy === null ? null : round(key.accuracy * 100, 1),
+      tries: key.tries,
+      percentToLearned: round(key.progress * 100),
+    })),
+  };
 }
 
 /** Comparable Flow speeds, oldest first. */
@@ -137,12 +173,7 @@ export async function overview(userId: string) {
       : null,
     targetWpm: targetFor(docs, all),
     targetFollowsTypist: !(typeof docs.settings?.targetWpm === "number"),
-    learn: {
-      xp: docs.learn?.xp ?? 0,
-      lessonsWithStars: Object.keys(docs.learn?.stars ?? {}).length,
-      stars: Object.values(docs.learn?.stars ?? {}).reduce((a, b) => a + b, 0),
-      badges: docs.learn?.badges?.length ?? 0,
-    },
+    learn: touchProgress(docs),
     lastPracticed: all[0]?.finishedAt ?? null,
   };
 }

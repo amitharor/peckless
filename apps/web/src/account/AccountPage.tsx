@@ -1,6 +1,7 @@
-import { levelFor } from "@peckless/core";
+import { standing } from "@peckless/core";
 import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { loadLearn } from "../practice/learn.js";
+import { prefs } from "../settings/prefs.js";
 import styles from "./AccountPage.module.css";
 import { deviceName, loadClient } from "./client.js";
 import {
@@ -262,7 +263,11 @@ export function AccountPage() {
         .map((summary) => summary.wpm ?? 0),
     ),
   );
-  const level = levelFor(loadLearn().xp);
+  const course = loadLearn().touch;
+  const learnTarget = prefs().learnWpm;
+  const learnedKeys = course.keys.filter(
+    (key) => standing(key, course.stats[key], learnTarget).learned,
+  ).length;
   const today = Math.floor(Date.now() / DAY_MS);
   const perDay = new Map<number, number>();
   for (const item of all) {
@@ -301,8 +306,8 @@ export function AccountPage() {
             <dd>{minutes} min</dd>
           </div>
           <div>
-            <dt>level {level.index + 1}</dt>
-            <dd>{level.name}</dd>
+            <dt>keys learned</dt>
+            <dd>{learnedKeys} of 26</dd>
           </div>
           <div>
             <dt>best wpm</dt>

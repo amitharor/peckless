@@ -1,27 +1,30 @@
 import { expect, test } from "@playwright/test";
-import { finishFindF, learnText } from "./helpers.js";
+import { finishLesson } from "./helpers.js";
 
 test.describe("Learn", () => {
-  test("a finished screen pays stars and experience, and the lesson goes on", async ({ page }) => {
+  test("starts with the hands, then real words from the home row and e", async ({ page }) => {
     await page.goto("/");
-    await finishFindF(page);
-    await page.keyboard.press("Enter");
-    const text = (await learnText(page).textContent()) ?? "";
-    expect(text.replaceAll(" ", "")).toMatch(/^f+$/);
-    await page.keyboard.type(text, { delay: 30 });
-    // A clean screen: three stars, 700 points, on top of the 700 for finding F.
-    await expect(page.getByText("+700 XP")).toBeVisible();
-    await expect(page.getByText("2,600 XP to Hatchling")).toBeVisible();
+    await page.getByRole("button", { name: "Learn", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Hands first." })).toBeVisible();
+    await page.keyboard.press("f");
+    await page.keyboard.press("j");
+    const text = (await page.locator("[data-learn-text]").textContent()) ?? "";
+    expect(text.replaceAll(" ", "")).toMatch(/^[asdfjkle]+$/);
+    // The key strip shows all 26 letters, 8 of them in play.
+    await expect(page.getByText("8 in play", { exact: false })).toBeVisible();
+    await expect(page.getByText("0 of 26 keys learned", { exact: false })).toBeVisible();
   });
 
-  test("a wrong key does not move a lesson forward", async ({ page }) => {
+  test("a lesson moves the focus key along and the next lesson is ready", async ({ page }) => {
     await page.goto("/");
-    await finishFindF(page);
-    await page.keyboard.press("Enter");
-    const text = (await learnText(page).textContent()) ?? "";
-    await page.keyboard.type("jjj");
-    await page.keyboard.type(text, { delay: 30 });
-    // Three misses on 19 keys is under the three star mark, but it still finishes.
-    await expect(page.getByText(/\+\d+ XP/)).toBeVisible();
+    const first = await finishLesson(page);
+    await expect(page.getByText(/Last lesson: \d+ wpm, \d+% first try/)).toBeVisible();
+    const next = (await page.locator("[data-learn-text]").textContent()) ?? "";
+    expect(next).not.toBe(first);
+    // The hands screen is only shown once.
+    await page.reload();
+    await page.getByRole("button", { name: "Learn", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Hands first." })).toHaveCount(0);
+    await expect(page.locator("[data-learn-text]")).toBeVisible();
   });
 });

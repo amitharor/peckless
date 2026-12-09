@@ -18,9 +18,8 @@ more than the code does.
 | Target speed per key, a forecast, and practice from missed words        | Implemented |
 | Code: timed practice on TypeScript, Python and Rust lines               | Implemented |
 | Browser tests in Chromium, Firefox and WebKit on every pull request     | Implemented |
-| Learn: a course map, guided lessons, stars, badges and a hands keyboard | Implemented |
-| Learn: named mistakes and a guide that fades                            | Implemented |
-| Learn: capitals with Shift side detection, numbers, symbols             | Implemented |
+| Learn rebuilt: one key at a time in real words, fast and clean to pass  | Implemented |
+| Learn: a guide that appears only after a hesitation                     | Implemented |
 | Rhythm: evenness score, hesitation feedback, optional beat              | Implemented |
 | Accounts: GitHub signup (Google ready), passkey sign in, guest mode     | Implemented |
 | Automatic sync across devices with conflict safe writes                 | Implemented |
@@ -34,7 +33,6 @@ more than the code does.
 | Spaced review: a half life per key and pair, due ones back in Drill     | Implemented |
 | A bandit that learns which kind of drill helps each typist most         | Implemented |
 | New models start from an opt in prior of other typists' models          | Implemented |
-| Learn home as one card: next lesson, level ring, numbers                | Implemented |
 | A typing model trained in the browser, validated on unseen keys         | Implemented |
 | Drills from the model when no single key stands out                     | Implemented |
 | Phone header in two rows at 390 px                                      | Implemented |

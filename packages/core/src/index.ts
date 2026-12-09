@@ -33,27 +33,6 @@ export {
   WORDS,
 } from "./corpus.js";
 export {
-  BADGES,
-  type Badge,
-  buildScreen,
-  DAILY_GOAL_MS,
-  dayStreak,
-  earnedBadges,
-  LEVELS,
-  lessonScreens,
-  lessonTitle,
-  levelFor,
-  MAX_STARS,
-  type Progress,
-  type Screen,
-  type ScreenKind,
-  starsFor,
-  UNITS,
-  type Unit,
-  XP_PER_LEVEL,
-  xpFor,
-} from "./course.js";
-export {
   consistencyOf,
   type LetterMark,
   type RunDetail,
@@ -78,20 +57,6 @@ export {
   shiftFor,
   teachKey,
 } from "./layout.js";
-export {
-  ALL_KEYS,
-  buildPlacement,
-  type KeyProgress,
-  type KeyStatus,
-  keyProgress,
-  type LearnPlan,
-  PATH,
-  PATH_KEYS,
-  placeKeys,
-  planLesson,
-  SOLID_ATTEMPTS,
-  SOLID_ERROR_RATE,
-} from "./mastery.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
   averageModels,
