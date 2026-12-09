@@ -88,7 +88,9 @@
 /* Every detail in one strip, divided by hairlines. */
 .strip {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Every cell is at least as wide as its number, so nothing runs into the
+     next one; space left over is shared evenly. */
+  grid-template-columns: repeat(5, minmax(max-content, 1fr));
   margin: 0;
   border-radius: 1.5rem;
   background: var(--paper-raised);
