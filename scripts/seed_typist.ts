@@ -1,5 +1,5 @@
 /**
- * Gives an account four weeks of practice from a simulated typist, for
+ * Gives an account four months of practice from a simulated typist, for
  * screenshots, demo clips and working on the Stats page.
  *
  *   DATABASE_URL=... pnpm exec tsx scripts/seed_typist.ts <email>
@@ -25,6 +25,7 @@ import {
   keyOutcomes,
   replaySession,
   rhythmOf,
+  runDetail,
   type SessionEvent,
   type SessionState,
   type SkillProfile,
@@ -73,7 +74,7 @@ function normal(): number {
 }
 
 /** Speed this typist has reached after some minutes of practice. */
-const skillWpm = (minutes: number) => 32 * (1 + minutes / 2) ** 0.25;
+const skillWpm = (minutes: number) => 32 * (1 + minutes / 2) ** 0.2;
 
 /** The keystrokes of one run, from the typist's habits. */
 function typeRun(
@@ -139,8 +140,13 @@ function words(count: number): string {
 /** What the app saves with a run (apps/web/src/practice/clock.ts). */
 function saved(state: SessionState) {
   const timeline = speedTimeline(state);
+  const detail = runDetail(state);
   return {
     ...summarizeSession(state),
+    durationMs: state.durationMs,
+    perSecond: detail && { wpm: detail.wpm, raw: detail.raw, slips: detail.slips },
+    consistency: detail?.consistency ?? null,
+    chars: detail?.chars ?? null,
     timerResolutionMs: 0.1,
     keys: keyOutcomes(state),
     errorKinds: Object.fromEntries(summarizeErrors(state).map((item) => [item.kind, item.count])),
@@ -169,7 +175,7 @@ const runs: { finishedAt: string; mode: string; summary: unknown }[] = [];
 const today = new Date();
 today.setHours(0, 0, 0, 0);
 
-for (let day = 27; day >= 0; day--) {
+for (let day = 119; day >= 0; day--) {
   if (day > 0 && random() < 0.22) continue;
   const evening = random() < 0.6;
   const start = new Date(today.getTime() - day * 86_400_000);
@@ -181,8 +187,10 @@ for (let day = 27; day >= 0; day--) {
     const drill = place > 0 && random() < 0.25;
     const warm = place === 0 ? 1.08 : place === 1 ? 1.03 : 1;
     const slowness = warm * (evening ? 0.95 : 1.02);
-    const target = drill ? words(40) : words(120);
-    const durationMs = drill ? null : 30_000;
+    // Mostly 30 seconds, with some short sprints and some longer runs.
+    const pick = random();
+    const durationMs = drill ? null : pick < 0.12 ? 15_000 : pick < 0.25 ? 60_000 : 30_000;
+    const target = drill ? words(40) : words(Math.ceil(((durationMs ?? 30_000) / 1000) * 4) + 20);
     const state = replaySession(
       { target, durationMs },
       typeRun(target, { wpm: skillWpm(practiced), durationMs, slowness }),

@@ -10,7 +10,6 @@ import styles from "./Stats.module.css";
 
 const css = (vars: Record<string, number | string>) => vars as CSSProperties;
 
-/** The last few runs as a line, the newest as a dot. */
 export function Spark({ values, label }: { values: ReadonlyArray<number>; label: string }) {
   if (values.length < 2) return null;
   const W = 120;
@@ -153,14 +152,45 @@ export function Calendar({
           : minutes <= cut(0.75)
             ? 3
             : 4;
+  // A month's name sits above the first week that starts in it.
+  const months: { column: number; name: string }[] = [];
+  for (let week = 0; week < weeks; week++) {
+    const first = cells[week * 7]?.day ?? "";
+    const date = new Date(`${first}T12:00`);
+    const previous = week > 0 ? new Date(`${cells[(week - 1) * 7]?.day}T12:00`) : null;
+    if (week === 0 ? date.getDate() <= 7 : previous?.getMonth() !== date.getMonth()) {
+      months.push({ column: week, name: date.toLocaleDateString(undefined, { month: "short" }) });
+    }
+  }
   return (
     <div className={styles.calendar} style={css({ "--weeks": weeks })}>
-      {cells.map((cell) => (
+      {months.map((month) => (
+        <span
+          key={`${month.column}`}
+          className={styles.calendarMonth}
+          style={{ gridColumn: month.column + 2, gridRow: 1 }}
+        >
+          {month.name}
+        </span>
+      ))}
+      {["Mon", "Wed", "Fri"].map((name, index) => (
+        <span
+          key={name}
+          className={styles.calendarDay}
+          style={{ gridColumn: 1, gridRow: 2 + index * 2 }}
+        >
+          {name}
+        </span>
+      ))}
+      {cells.map((cell, index) => (
         <i
           key={cell.day}
+          style={{ gridColumn: Math.floor(index / 7) + 2, gridRow: (index % 7) + 2 }}
           data-level={cell.future ? undefined : level(cell.minutes)}
           title={
-            cell.future ? undefined : `${cell.day}: ${Math.round(cell.minutes)} min of practice`
+            cell.future
+              ? undefined
+              : `${new Date(`${cell.day}T12:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}: ${Math.round(cell.minutes)} min`
           }
         />
       ))}
@@ -247,10 +277,6 @@ const niceTicks = (axis: Axis, count = 4) => {
   return Array.from({ length: count + 1 }, (_, index) => axis.min + step * index);
 };
 
-/**
- * Speed against practice time: every Flow run as a dot, the fitted power
- * law through them, and its projection to the target as a dashed line.
- */
 export function ProgressChart({
   runs,
   curve,

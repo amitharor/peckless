@@ -43,7 +43,23 @@ test.describe("typing", () => {
     });
     // 40 correct characters in 15 seconds is 32 words per minute.
     await expect(page.locator(cls("bigNumber"))).toHaveText("32");
-    await page.reload();
+    // Stats opens on the length you use, with the run in its table. A guest's
+    // runs live for the visit, so Stats is opened from the menu.
+    await page.getByRole("button", { name: "Stats" }).click();
+    await expect(page.getByRole("button", { name: /15 s\s*32/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const table = page.getByRole("table").last();
+    await expect(table.getByRole("row")).toHaveCount(2);
+    await expect(table).toContainText("15 s");
+    await page.getByRole("radio", { name: "day" }).click();
+    await expect(table.getByRole("row")).toHaveCount(2);
+    await page.getByRole("button", { name: "Show this run second by second" }).click();
+    await expect(page.getByRole("img", { name: /Speed through 15 seconds/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Export CSV" })).toBeEnabled();
+
+    await page.goto("/");
     await expect(page.getByRole("radio", { name: "15s" })).toHaveAttribute("aria-checked", "true");
   });
 

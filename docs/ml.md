@@ -61,10 +61,8 @@ takes**.
 
 What comes out is a sentence you can act on:
 
-> Keys take **1.51 times** as long on pairs like ed, un, ki and ft.
-
-The slip model on that account didn't beat the typist's own slip rate, so
-it says nothing about slips. Each side has to earn its findings.
+> On pairs like ed, un, ki and ft, a slip is **2.1 times** as likely and
+> keys take **1.50 times** as long.
 
 ## Why this kind of machine learning
 
