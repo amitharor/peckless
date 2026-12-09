@@ -61,6 +61,13 @@ test.describe("typing", () => {
     // The run as a line, its numbers as one strip.
     await expect(page.getByRole("img", { name: /Speed through 30 seconds/ })).toBeVisible();
     await expect(page.locator(cls("strip")).locator("dd")).toHaveCount(5);
+    // Every number of the run is in the strip, characters as right/wrong/extra/skipped.
+    await expect(page.locator(cls("chars"))).toHaveText("40/0/0/0");
+    // The words typed, every letter right first time.
+    await page.getByRole("button", { name: /Show the \d+ words you typed/ }).click();
+    const typed = page.getByRole("region", { name: "Words typed" });
+    await expect(typed).toContainText(target.split(" ")[0] ?? "");
+    await expect(typed.locator(cls("incorrect"))).toHaveCount(0);
   });
 
   test("Escape starts over with new text", async ({ page }) => {
