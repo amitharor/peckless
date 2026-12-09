@@ -145,6 +145,21 @@ Besides the summary numbers, every saved run carries:
 - `gaps`: how many clean gaps fell in each 30 ms bin from 0 to 600 ms
   (the last bin holds everything slower). Stats adds these up into your
   rhythm profile.
+- `durationMs`: the length the run was set to (15, 30, 60 or 120 seconds
+  for Flow and Code), or null for Drill and Learn. Runs saved before lengths
+  existed were all 30 seconds. Speeds are only compared between runs of the
+  same length.
+- `perSecond`: three lists, one entry per second. `wpm` is the average speed
+  of correct keys from the first key to the end of that second. `raw` is
+  every key typed within that second, right or wrong, as words per minute.
+  `slips` counts first try errors in that second.
+- `consistency`: how even `raw` was from second to second, from 0 to 100.
+  It is the coefficient of variation pushed through
+  `1 - tanh(cv + cv³/3 + cv⁵/5)`, the same curve Monkeytype uses, so the two
+  numbers can be compared. A last second shorter than half a second is left
+  out.
+- `chars`: at the end of the run, positions standing correct and wrong,
+  extra letters typed past the end of a word, and letters skipped.
 
 The typing model is not part of a run. It is one document per typist,
 trained after each run; see [ml.md](ml.md).

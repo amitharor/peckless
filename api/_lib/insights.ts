@@ -35,6 +35,8 @@ interface Summary {
   firstAttemptAccuracy?: number | null;
   positionsAttempted?: number;
   elapsedMs?: number;
+  /** The length the run was set to; older runs were all 30 s. */
+  durationMs?: number | null;
   comparable?: boolean;
   errorKinds?: Record<string, number>;
   thirds?: [number, number, number] | null;
@@ -93,7 +95,12 @@ async function runs(userId: string, mode?: string, limit = 10_000): Promise<Run[
 /** Comparable Flow speeds, oldest first. */
 const flowSpeeds = (all: Run[]) =>
   all
-    .filter((run) => run.mode === "flow" && run.summary.comparable !== false)
+    .filter(
+      (run) =>
+        run.mode === "flow" &&
+        run.summary.comparable !== false &&
+        (run.summary.durationMs ?? 30_000) === 30_000,
+    )
     .map((run) => run.summary.wpm ?? 0)
     .reverse();
 
@@ -217,7 +224,12 @@ export async function habits(userId: string) {
   const points: { minutes: number; wpm: number }[] = [];
   for (const run of [...all].reverse()) {
     minutes += (run.summary.elapsedMs ?? 0) / 60_000;
-    if (run.mode === "flow" && run.summary.comparable !== false && run.summary.wpm) {
+    if (
+      run.mode === "flow" &&
+      run.summary.comparable !== false &&
+      run.summary.wpm &&
+      (run.summary.durationMs ?? 30_000) === 30_000
+    ) {
       points.push({ minutes, wpm: run.summary.wpm });
     }
   }

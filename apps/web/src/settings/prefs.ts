@@ -13,7 +13,15 @@ export interface Prefs {
   readonly targetWpm: number | null;
   readonly guide: GuideMode;
   readonly beat: boolean;
+  /** How long a Flow or Code run lasts, in seconds. */
+  readonly flowSeconds: FlowSeconds;
 }
+
+export const FLOW_LENGTHS = [15, 30, 60, 120] as const;
+export type FlowSeconds = (typeof FLOW_LENGTHS)[number];
+
+const isLength = (value: unknown): value is FlowSeconds =>
+  FLOW_LENGTHS.includes(value as FlowSeconds);
 
 const KEY = "peckless.prefs.v1";
 const LEGACY_GUIDE = "peckless.guide.v1";
@@ -43,6 +51,11 @@ function compute(): Prefs {
     targetWpm: account ? account.targetWpm : (mine.targetWpm ?? null),
     guide: account?.guide ?? mine.guide ?? "never",
     beat: account?.beat ?? mine.beat ?? false,
+    flowSeconds: isLength(account?.flowSeconds)
+      ? account.flowSeconds
+      : isLength(mine.flowSeconds)
+        ? mine.flowSeconds
+        : 30,
   };
 }
 

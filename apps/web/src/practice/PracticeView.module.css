@@ -279,6 +279,56 @@
   font-weight: 800;
 }
 
+.lengths {
+  display: flex;
+  justify-self: start;
+  align-self: flex-start;
+  width: max-content;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--paper-raised);
+  font-family: var(--font-type);
+}
+
+.lengths[data-hidden] {
+  visibility: hidden;
+}
+
+.length,
+.lengthOn {
+  min-width: 3.6rem;
+  min-height: 2.6rem;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.length small,
+.lengthOn small {
+  margin-left: 0.1em;
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+
+.length:hover {
+  color: var(--ink);
+}
+
+.lengthOn {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
 .languages {
   display: flex;
   flex-wrap: wrap;
