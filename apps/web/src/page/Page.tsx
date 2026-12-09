@@ -85,7 +85,8 @@ export function Section({
   title: string;
   lead: ReactNode;
   control?: ReactNode;
-  preview: ReactNode;
+  /** Left out for sections whose effect shows in a preview shared with others. */
+  preview?: ReactNode;
   /** Words above a full width picture, for charts that need the room. */
   wide?: boolean;
 }) {
@@ -103,7 +104,7 @@ export function Section({
         {typeof lead === "string" ? <p className={styles.lead}>{lead}</p> : lead}
         {control}
       </div>
-      <div className={styles.preview}>{preview}</div>
+      {preview ? <div className={styles.preview}>{preview}</div> : null}
     </section>
   );
 }

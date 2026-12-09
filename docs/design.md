@@ -18,9 +18,11 @@ Keep these in mind on every screen. They're the reason the app exists.
 - Numbers come with their reason. A weak key tells you how many tries and
   slips made it weak. A forecast says "at your current rate" because that's
   all it knows.
-- Settings show you their effect before you leave them. A line types
-  itself beside each group, in the chosen caret, size, clock, live numbers,
-  pace caret and rules for slips, and changes the moment a choice does. The
+- Settings show you their effect before you leave them. One line types
+  itself, pinned beside the four groups that shape a run, with every choice
+  applied at once: caret, size, clock, live numbers, pace caret, sounds and
+  what a slip does. It names the last choice made, so the change is easy to
+  spot. One preview, never a copy per section. The
   target sits against your own runs, the guide walks a word on a keyboard,
   and you can hear the metronome and the key sounds. A search narrows the
   page to one setting.
