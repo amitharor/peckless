@@ -19,6 +19,7 @@ import {
   quantile,
   type SkillProfile,
   stamina,
+  streaks,
   timeOfDay,
   warmUp,
 } from "@peckless/core";
@@ -35,12 +36,21 @@ import page from "../settings/Settings.module.css";
 import { Daily, Histogram } from "./Activity.js";
 import { Clock } from "./Clock.js";
 import { type Bar, Bars, Calendar, CalibrationPlot, Columns, PairGrid, Scatter } from "./charts.js";
-import { inRange, isFlow, lengthOf, RANGES, type RangeId, usualLength } from "./filters.js";
+import {
+  inRange,
+  isFlow,
+  lengthOf,
+  RANGES,
+  type RangeId,
+  records,
+  usualLength,
+} from "./filters.js";
 import { Hands, handSpeed, zones } from "./Hands.js";
 import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
 import { motion, nth, Stage } from "./motion.js";
 import { Numbers } from "./Numbers.js";
 import { Race } from "./Race.js";
+import { Records } from "./Records.js";
 import { RunsChart } from "./RunsChart.js";
 import styles from "./Stats.module.css";
 import type { Summary, Typed } from "./types.js";
@@ -57,6 +67,7 @@ const SECTIONS = [
   { id: "overview", title: "Overview" },
   { id: "progress", title: "Progress" },
   { id: "race", title: "Then and now" },
+  { id: "records", title: "Records" },
   { id: "spread", title: "Spread" },
   { id: "activity", title: "Activity" },
   { id: "tradeoff", title: "Speed and accuracy" },
@@ -352,6 +363,65 @@ function ThenAndNow({ flow, length }: { flow: Typed[]; length: number }) {
         )
       }
       preview={enough ? <Race flow={flow} /> : <Empty>Your race appears after 20 runs.</Empty>}
+    />
+  );
+}
+
+function RecordsSection({
+  flow,
+  ranged,
+  length,
+  now,
+}: {
+  flow: Typed[];
+  ranged: Typed[];
+  length: number;
+  now: number;
+}) {
+  const list = records(flow, ranged);
+  const fastest = list.find((record) => record.id === "fastest");
+  const { current } = streaks(
+    ranged.map((item) => item.at),
+    now,
+  );
+  const fresh = list.filter((record) => now - (record.until ?? record.at) < 7 * 86_400_000).length;
+  const when = (time: number) =>
+    new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return (
+    <Section
+      index={at("records")}
+      id="records"
+      title="Records"
+      wide
+      lead={
+        fastest ? (
+          <p className={page.statement}>
+            Your fastest {length} s run is <b>{round(fastest.value)} wpm</b>, set {when(fastest.at)}
+            .
+            {current >= 2 && (
+              <>
+                {" "}
+                You're on a <b>{current} day</b> streak.
+              </>
+            )}
+            {fresh > 0 && (
+              <>
+                {" "}
+                <b>{fresh}</b> {fresh === 1 ? "record was" : "records were"} set in the last 7 days.
+              </>
+            )}
+          </p>
+        ) : (
+          <Needs>Records start with your first {length} s Flow run.</Needs>
+        )
+      }
+      preview={
+        list.length > 0 ? (
+          <Records list={list} from={ranged[0]?.at ?? now} now={now} length={length} />
+        ) : (
+          <Empty>Your records appear after your first run.</Empty>
+        )
+      }
     />
   );
 }
@@ -1486,6 +1556,7 @@ export function StatsPage() {
       </Numbers>
       <Progress flow={flow} target={target} length={length} />
       <ThenAndNow flow={flow} length={length} />
+      <RecordsSection flow={flow} ranged={ranged} length={length} now={now} />
       <Spread flow={flow} length={length} />
       <Activity all={typed} ranged={ranged} flow={flow} days={days} now={now} />
       <Tradeoff flow={flow} />

@@ -121,3 +121,109 @@ export function milestones(ten: ReadonlyArray<number | null>) {
   });
   return flags;
 }
+
+/** A personal record, with when it happened. A span has an end too. */
+export interface PersonalRecord {
+  readonly id: "fastest" | "cleanest" | "steadiest" | "bestDay" | "streak";
+  readonly at: number;
+  readonly until?: number;
+  readonly value: number;
+  /** A second number that gives the record context, like the speed of the cleanest run. */
+  readonly with?: number;
+}
+
+const localDay = (time: number) => {
+  const date = new Date(time);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+const noon = (day: string) => new Date(`${day}T12:00:00`).getTime();
+const middle = (values: ReadonlyArray<number>) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const half = Math.floor(sorted.length / 2);
+  return sorted.length % 2
+    ? (sorted[half] ?? 0)
+    : ((sorted[half - 1] ?? 0) + (sorted[half] ?? 0)) / 2;
+};
+/** A day's median speed only counts once the day has this many runs. */
+export const BEST_DAY_RUNS = 3;
+
+/**
+ * Your records: speed, first try accuracy and steadiness from runs of one
+ * length; the best day and the longest streak from every run. A tie goes
+ * to the earlier run, since that's when the record was set.
+ */
+export function records(flow: ReadonlyArray<Typed>, all: ReadonlyArray<Typed>): PersonalRecord[] {
+  const found: PersonalRecord[] = [];
+  const best = <T>(items: ReadonlyArray<T>, score: (item: T) => number | null) => {
+    let top: T | null = null;
+    let topScore = Number.NEGATIVE_INFINITY;
+    for (const item of items) {
+      const value = score(item);
+      if (value !== null && value > topScore) {
+        top = item;
+        topScore = value;
+      }
+    }
+    return top;
+  };
+
+  const fastest = best(flow, (item) => item.s.wpm ?? null);
+  if (fastest) found.push({ id: "fastest", at: fastest.at, value: fastest.s.wpm ?? 0 });
+
+  // Cleanest: highest first try accuracy, the faster run breaking a tie.
+  const cleanest = best(flow, (item) =>
+    typeof item.s.firstAttemptAccuracy === "number"
+      ? item.s.firstAttemptAccuracy * 1000 + (item.s.wpm ?? 0) / 1000
+      : null,
+  );
+  if (cleanest)
+    found.push({
+      id: "cleanest",
+      at: cleanest.at,
+      value: cleanest.s.firstAttemptAccuracy ?? 0,
+      with: cleanest.s.wpm ?? 0,
+    });
+
+  const steadiest = best(flow, (item) =>
+    typeof item.s.consistency === "number" ? item.s.consistency : null,
+  );
+  if (steadiest)
+    found.push({ id: "steadiest", at: steadiest.at, value: steadiest.s.consistency ?? 0 });
+
+  const byDay = new Map<string, number[]>();
+  for (const item of flow) {
+    const day = localDay(item.at);
+    byDay.set(day, [...(byDay.get(day) ?? []), item.s.wpm ?? 0]);
+  }
+  const days = [...byDay]
+    .filter(([, speeds]) => speeds.length >= BEST_DAY_RUNS)
+    .map(([day, speeds]) => ({ day, wpm: middle(speeds), runs: speeds.length }));
+  const bestDay = best(days, (day) => day.wpm);
+  if (bestDay)
+    found.push({ id: "bestDay", at: noon(bestDay.day), value: bestDay.wpm, with: bestDay.runs });
+
+  const practised = [...new Set(all.map((item) => localDay(item.at)))].sort();
+  let start = 0;
+  let longest: { from: string; to: string; length: number } | null = null;
+  practised.forEach((day, index) => {
+    const previous = practised[index - 1];
+    if (previous === undefined || Math.round((noon(day) - noon(previous)) / 86_400_000) !== 1) {
+      start = index;
+    }
+    const length = index - start + 1;
+    if (!longest || length > longest.length) {
+      longest = { from: practised[start] ?? day, to: day, length };
+    }
+  });
+  const streak = longest as { from: string; to: string; length: number } | null;
+  if (streak)
+    found.push({
+      id: "streak",
+      at: noon(streak.from),
+      until: noon(streak.to),
+      value: streak.length,
+    });
+
+  return found;
+}
