@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { finishFindF, freshEmail, signUp } from "./helpers.js";
+import { finishLesson, freshEmail, signUp } from "./helpers.js";
 
 const BASE = "http://localhost:4173";
 const RESOURCE = `${BASE}/api/mcp`;
@@ -70,7 +70,7 @@ test.describe("MCP connector", () => {
     request,
   }) => {
     await signUp(page, freshEmail());
-    await finishFindF(page);
+    await finishLesson(page);
     await stubCallback(page);
     const clientId = await register(request);
 
@@ -129,10 +129,11 @@ test.describe("MCP connector", () => {
     ]);
 
     const overview = await call(request, accessToken, "tools/call", { name: "get_overview" });
-    // Finding one key earns XP but is too short to count as a run.
+    // A Learn lesson is a run, and the course reports its keys.
     expect(overview.result.structuredContent).toMatchObject({
-      runs: 0,
-      learn: { xp: 700 },
+      runs: 1,
+      runsByMode: { learn: 1 },
+      learn: { started: true, lessons: 1, keysInPlay: [..."asdfjkle"] },
     });
 
     // With a few keys behind it the model says it has nothing to report yet.

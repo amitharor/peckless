@@ -56,11 +56,11 @@ explanation. Peckless is built around four ideas:
   </tr>
   <tr>
     <td><img src="docs/media/demo-code.gif" alt="Typing real looking TypeScript with symbols and indentation" /></td>
-    <td><img src="docs/media/demo-learn.gif" alt="The Learn course map, then the first lesson's first screens" /></td>
+    <td><img src="docs/media/demo-learn.gif" alt="Learn: hands on the home row, then lessons of real words with every key's progress above" /></td>
   </tr>
   <tr>
     <td><b>Code</b> trains brackets, symbols and indents on real TypeScript, Python and Rust.</td>
-    <td><b>Learn</b> starts from zero: 24 lessons, a guide that fades, stars and badges.</td>
+    <td><b>Learn</b> teaches touch typing one key at a time, in real words, and only moves on when a key is fast <i>and</i> clean.</td>
   </tr>
 </table>
 
@@ -170,19 +170,20 @@ docs              contracts, decisions, design system
 
 ## Docs
 
-| Read                                           | For                                                               |
-| ---------------------------------------------- | ----------------------------------------------------------------- |
-| [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares          |
-| [Learning rules](docs/learning.md)             | How Drill, Learn and the target speed decide what's next          |
-| [Scoring contract](docs/data_and_metrics.md)   | Exactly how speed, accuracy and every saved field are measured    |
-| [Performance](docs/performance.md)             | Latency and bundle size, measured                                 |
-| [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling                |
-| [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice           |
-| [Design system](docs/design.md)                | The look, the rules and the screen templates                      |
-| [Decisions](docs/adr)                          | Architecture decision records                                     |
-| [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers |
-| [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                              |
-| [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                      |
+| Read                                           | For                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares            |
+| [Learning rules](docs/learning.md)             | How Drill, Learn and the target speed decide what's next            |
+| [How Learn teaches](docs/learn.md)             | The research, what keybr and the school tutors get wrong, the rules |
+| [Scoring contract](docs/data_and_metrics.md)   | Exactly how speed, accuracy and every saved field are measured      |
+| [Performance](docs/performance.md)             | Latency and bundle size, measured                                   |
+| [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling                  |
+| [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice             |
+| [Design system](docs/design.md)                | The look, the rules and the screen templates                        |
+| [Decisions](docs/adr)                          | Architecture decision records                                       |
+| [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers   |
+| [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                                |
+| [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                        |
 
 <br/>
 

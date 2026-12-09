@@ -53,21 +53,27 @@ export async function serverLearn(page: Page) {
   return page.evaluate(async () => {
     const response = await fetch("/api/data");
     const body = (await response.json()) as {
-      learn?: { version: number; data: { xp?: number; totals?: { keys: number } } };
+      learn?: {
+        version: number;
+        data: { xp?: number; totals?: { keys: number }; touch?: { lessons: number } };
+      };
     };
     return body.learn ?? null;
   });
 }
 
-/** Opens Learn and presses the first key of lesson one: one finished screen. */
-export async function finishFindF(page: Page) {
+/** Opens Learn, finds home by feel, and types the first lesson through. */
+export async function finishLesson(page: Page) {
   await page.getByRole("button", { name: "Learn", exact: true }).click();
-  // Enter walks from the course map through the lesson intro to the first screen.
-  await expect(async () => {
-    await page.keyboard.press("Enter");
-    // The lesson label, not practice words that happen to read "find f".
-    await expect(page.getByText("Lesson 1 · Find F")).toBeVisible({ timeout: 700 });
-  }).toPass();
-  await page.keyboard.press("f");
-  await expect(page.getByRole("heading", { name: "You found it." })).toBeVisible();
+  const hands = page.getByRole("region", { name: "Where your hands go" });
+  if (await hands.isVisible().catch(() => false)) {
+    await page.keyboard.press("f");
+    await page.keyboard.press("j");
+  }
+  const words = page.locator("[data-learn-text]");
+  await expect(words.locator("span").first()).toBeVisible();
+  const text = (await words.textContent()) ?? "";
+  await page.keyboard.type(text, { delay: 15 });
+  await expect(page.getByText(/^Last lesson:/)).toBeVisible();
+  return text;
 }

@@ -34,6 +34,8 @@ export const TYPING = {
   fontSize: { values: ["s", "m", "l", "xl"], fallback: "m" },
   keySound: { values: ["off", "click", "thock"], fallback: "off" },
   errorSound: { values: [false, true], fallback: false },
+  /** The speed each key must reach in Learn before it counts as learned. */
+  learnWpm: { values: null, fallback: 35 },
 } as const;
 
 type Table = typeof TYPING;

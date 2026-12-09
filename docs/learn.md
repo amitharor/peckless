@@ -1,7 +1,9 @@
 # Learn: how Peckless teaches touch typing
 
-Status: **engine implemented** (`packages/core/src/touch.ts`), the screen is next. It replaces the lesson map, the stars and the falling
-keys game. This page is the reasoning first, then the rules.
+Status: **implemented**: the engine in `packages/core/src/touch.ts`, the
+screen in `apps/web/src/practice/LearnView.tsx`. It replaced the lesson
+map, the stars and the falling keys game. This page is the reasoning
+first, then the rules.
 
 ## What the evidence says
 

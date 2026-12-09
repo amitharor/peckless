@@ -190,28 +190,25 @@ await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
 await page.waitForTimeout(2600);
 await shot("settings");
 
-// 7. Learn: the course map, then the first lesson's first screens.
+// 7. Learn: hands first, then two lessons of real words from the home row.
 await page.getByRole("button", { name: "Learn", exact: true }).click();
-await shot("learn");
+await page.getByRole("heading", { name: "Hands first." }).waitFor();
+await page.waitForTimeout(400);
 const learnStarted = now();
-await page.waitForTimeout(1200);
-// Enter walks from the map through the lesson intro to its first screen.
-const label = page.getByText("Lesson 1 · Find F");
-while (!(await label.isVisible())) {
-  await page.keyboard.press("Enter");
-  await page.waitForTimeout(900);
-}
-await page.waitForTimeout(600);
+await page.waitForTimeout(1600);
 await page.keyboard.press("f");
-await page.getByRole("heading", { name: "You found it." }).waitFor();
-await page.waitForTimeout(1400);
-await page.keyboard.press("Enter");
-const lesson = page.locator("[data-practice-text]").last();
-await page.waitForTimeout(600);
-const keys = (await lesson.textContent()) ?? "";
-await typeLikeAPerson(keys);
-await page.getByText(/\+\d+ XP/).waitFor();
-await page.waitForTimeout(2200);
+await page.waitForTimeout(500);
+await page.keyboard.press("j");
+const lessonWords = page.locator("[data-learn-text]");
+await lessonWords.locator("span").first().waitFor();
+await page.waitForTimeout(900);
+await shot("learn");
+for (let lesson = 0; lesson < 2; lesson++) {
+  const words = (await lessonWords.textContent()) ?? "";
+  await typeLikeAPerson(words);
+  await page.getByText(/^Last lesson:/).waitFor();
+  await page.waitForTimeout(1400);
+}
 clip("demo-learn", learnStarted);
 
 await screencast.send("Page.stopScreencast");

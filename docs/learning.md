@@ -133,141 +133,14 @@ Every drill and every results screen states the evidence in counts, for
 example "7 first try errors in your last 22 attempts", and adds that it is an
 estimate. Peckless never shows a mastery percentage.
 
-## Learn mode: a course with a coach underneath
+## Learn mode
 
-Learn is a course you can see, built on the mastery engine described below.
-Its shape follows what works in the lesson sites people learn on: many tiny
-steps and a reward after each one.
-
-**A lesson is ten screens**
-
-| Screen                          | What you do                                         |
-| ------------------------------- | --------------------------------------------------- |
-| Find the key (once per new key) | Press it once, guided by the finger name            |
-| Just that key                   | The key alone, with the space bar between presses   |
-| Both together                   | The two new keys alternating, then in pairs         |
-| Short groups                    | Reaches from the home keys                          |
-| Real words, twice               | Words built from the keys learned so far            |
-| Mix in the old keys             | A review that keeps earlier keys sharp              |
-| Checkpoint                      | From memory: the keyboard is hidden unless you miss |
-
-- **Tiles, not a line.** Lesson text is a strip of tiles, one key each. The
-  next tile is lit, finished tiles turn green, and the strip slides so the
-  next key is always in the same place.
-- **A reward after every screen**: up to three stars for accuracy, experience
-  points, a level bar, a ring for today's ten minute goal, and how many of
-  the lesson's screens are done. Redo is one click.
-- **Sound**: a soft click for a right key, a low note for a wrong one and a
-  chime per star. It can be muted from the lesson screen.
-- **Stop on error**: a wrong key is counted, and the tile waits for the
-  right one.
-- **Lively in lessons, quiet elsewhere.** Flow and Drill fade everything but
-  the text while you type.
-- The course map shows six units and 24 lessons with stars, locks and
-  "review" marks from the mastery engine.
-
-**The player bar**
-
-Every Learn screen between runs shows the same strip, so progress is always
-in view and never in the way of typing:
-
-- **Level**: Egg, Hatchling, Fledgling, Flier, Peckless. A level is 4,000
-  experience points. A finished screen pays 100 plus 200 per star.
-- **Speed and accuracy**: averages over every lesson screen typed.
-- **Day streak**: days in a row with at least one finished screen.
-- **Today's goal**: a ring that fills over ten minutes of practice.
-
-Experience, totals and today's minutes add up across devices instead of the
-larger copy winning. See [accounts and sync](accounts_and_sync.md).
-
-**Peck Drop**
-
-An arcade game on the course map. Keys fall and each one typed before it
-lands is caught.
-
-- It only uses letters from lessons already passed, so it is practice that
-  happens to be a game. With nothing passed yet it uses F and J.
-- Three lives. A key that lands costs one.
-- It speeds up with the score, and from 150 points whole words fall instead
-  of single keys.
-- A game pays half its score in experience, up to 600, and its time counts
-  toward today's goal. It never feeds the skill profile: only lessons,
-  drills and tests are evidence.
-
-## Learn mode: mastery per key
-
-Learn teaches where each finger goes. It is not a fixed list of lessons:
-it works on the first key you do not own yet, for as long as that takes.
-
-**The path.** Keys come in 15 pairs, one key per hand where possible. F and
-J come first because their bumps anchor both hands. After that the order
-follows usefulness (E I, A O, T N and so on), so real words arrive by the
-fourth pair instead of after a whole row.
-
-**What "solid" means.** A key is solid when all three hold:
-
-| Rule                            | Value          | Why                                 |
-| ------------------------------- | -------------- | ----------------------------------- |
-| Enough recent first tries       | 24             | A few lucky presses prove nothing   |
-| Smoothed first try error rate   | 8% or less     | Accuracy before speed               |
-| Average clean time into the key | 700 ms or less | Hunting for a key is not knowing it |
-
-A key practiced on two separate days is marked **proven**. One good sitting
-is not retention.
-
-**Review happens on its own.** Evidence fades with the 14 day half life
-above. When a solid key has not been typed for long enough, it stops being
-solid and Learn returns to it. There is no separate review schedule to
-maintain.
-
-**Placement check.** A typist who already knows some keys can type one
-short text (about 34 words, every key at least four times). Keys typed with
-almost no misses and a median gap of 450 ms or less are skipped. Skipped
-keys still need a little fresh evidence and return if you start missing them.
-
-**Stop on error.** In Learn a wrong key is scored as a first try miss, but
-the cursor waits for the right key. Typing on past a mistake rehearses the
-wrong motion.
-
-**Named mistakes.** Each miss is sorted by which key was hit instead:
-ran ahead, stuck on the last key, wrong hand, wrong row, neighbor key,
-spacing, or lost your place. The results name the most common kind and its
-fix. This is a best guess from the key pressed.
-
-**Fading guide.** The keyboard guide is fully visible until a key has 12
-tries. After that it hides, and reappears only while a missed key is waiting
-to be corrected. Help shows up when it is needed and never becomes a crutch.
-
-**First contact.** A new key starts with three short reach groups, then
-moves straight to words. Before the fourth pair there are too few real words,
-so those early rounds use short letter groups.
-
-**Capitals, numbers and symbols.** After the 15 letter pairs the path goes
-on: both Shift keys, the number row from the index fingers outward, then the
-remaining symbol keys. That is 24 steps and 48 skills in total.
-
-- Shift is a skill of its own, one per side. The rule taught is that Shift
-  is held by the hand that is not typing the key.
-- A physical keyboard reports which Shift was pressed. Peckless uses that:
-  the right letter with the wrong Shift counts against that Shift skill and
-  is named in the results as "Same hand Shift". This is the one piece of
-  finger technique a browser can actually observe.
-- Characters such as `!` and `?` are practiced as their key plus the correct
-  Shift, mixed into number and symbol rounds once Shift is known.
-- Capitals keep appearing in small amounts in later rounds.
-
-**Rhythm.** Every run reports **evenness**: one minus the spread of the
-gaps between clean keystrokes relative to their average. 100% is a
-metronome. The results also name the keys you paused longest before (a gap
-of at least twice your typical one). Breaks over two seconds are ignored.
-Learn has an optional **beat**: one soft tick per key, set about 10% slower
-than your own typical pace from the last run, so you practice an even flow
-instead of bursts and stalls.
-
-### What Learn can not do
-
-- It can not see which finger pressed a key. No keyboard reports that. The
-  placement check and "solid" measure accuracy and fluency only.
+Learn is the touch typing course. It has its own page, with the evidence
+behind it and every rule: [learn.md](learn.md). In short, the alphabet
+starts on the home row and grows by one key when every key in play is at
+your Learn target with 96% first try accuracy, and each lesson is real
+words with the focus key in every one. Learn keeps its own per key record,
+so typing in Flow never counts as touch typing.
 
 ## Code
 

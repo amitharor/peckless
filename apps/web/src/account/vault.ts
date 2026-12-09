@@ -164,6 +164,8 @@ export function merge(
     badges?: string[];
     results?: Record<string, { wpm: number; accuracy: number }>;
     gameBest?: number;
+    touch?: { lessons?: number };
+    handsShown?: boolean;
   };
   const a = server as Learn;
   const b = local as Learn;
@@ -182,6 +184,11 @@ export function merge(
     ...mergeLearnCounters(a, b, authoritativeLegacy),
     results: { ...a.results, ...b.results },
     gameBest: Math.max(a.gameBest ?? 0, b.gameBest ?? 0),
+    // A course can't be added up across devices: keep the one further along.
+    ...(a.touch || b.touch
+      ? { touch: (b.touch?.lessons ?? -1) >= (a.touch?.lessons ?? -1) ? b.touch : a.touch }
+      : {}),
+    ...(a.handsShown || b.handsShown ? { handsShown: true } : {}),
   };
 }
 

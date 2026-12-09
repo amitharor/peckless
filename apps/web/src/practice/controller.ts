@@ -82,6 +82,13 @@ export interface ControllerOptions {
   readonly paceWpm?: number | null;
   /** Glide the caret between letters, or jump straight to each one. */
   readonly smoothCaret?: boolean;
+  /**
+   * Keep the guide hidden, and show it only after this long without a key:
+   * help for a hesitation, never a crutch to read from.
+   */
+  readonly guideAfterMs?: number;
+  /** Keys the guide never shows for, such as keys already learned. */
+  readonly guideSkip?: ReadonlySet<string>;
 }
 
 const TICK_MS = 100;
@@ -130,6 +137,7 @@ export class PracticeController {
   private caretTime = 0;
   private measureFrame = 0;
   private paceFrame = 0;
+  private hesitation: number | undefined;
   private readonly resize: ResizeObserver;
   private readonly abort = new AbortController();
 
@@ -161,6 +169,20 @@ export class PracticeController {
       if (!this.abort.signal.aborted) this.measure();
     });
     if (options.guideOnMiss) this.showGuide(false);
+    if (options.guideAfterMs !== undefined) this.waitForHesitation();
+  }
+
+  /** Hides the guide, then brings it back if the next key takes too long. */
+  private waitForHesitation(): void {
+    const { guideAfterMs, guideSkip } = this.options;
+    if (guideAfterMs === undefined) return;
+    window.clearTimeout(this.hesitation);
+    this.showGuide(false);
+    const next = this.state.target[this.state.cursor];
+    if (next === undefined || next === " " || guideSkip?.has(next.toLowerCase())) return;
+    // Only a pause in the middle of typing counts; reading the words first doesn't.
+    if (this.state.status !== "running") return;
+    this.hesitation = window.setTimeout(() => this.showGuide(true), guideAfterMs);
   }
 
   destroy(): void {
@@ -169,6 +191,7 @@ export class PracticeController {
     cancelAnimationFrame(this.measureFrame);
     cancelAnimationFrame(this.caretFrame);
     cancelAnimationFrame(this.paceFrame);
+    window.clearTimeout(this.hesitation);
     this.resetPace();
     window.clearInterval(this.tickHandle);
     this.activeKey?.classList.remove(this.options.classes.nextKey);
@@ -333,6 +356,7 @@ export class PracticeController {
       if (this.options.guideOnMiss && after.cursor > before.cursor) {
         this.showGuide(after.firstAttempts[before.cursor] !== "correct");
       }
+      if (this.options.guideAfterMs !== undefined) this.waitForHesitation();
     } else if (after.insertCount > before.insertCount) {
       // Stop on error: mark the key that is still wanted and bring help back.
       this.spans[after.cursor]?.classList.add(this.options.classes.miss);
@@ -411,6 +435,7 @@ export class PracticeController {
 
   private finish(): void {
     cancelAnimationFrame(this.paceFrame);
+    window.clearTimeout(this.hesitation);
     window.clearInterval(this.tickHandle);
     if (this.options.durationMs !== null) this.renderClock(this.options.durationMs);
     this.options.onFinish(this.state);
