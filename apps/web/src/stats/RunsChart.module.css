@@ -139,3 +139,88 @@
 .keyBest {
   border-top: 2px dashed var(--ink-soft);
 }
+
+/* Milestones: the first run where your average of 10 reached each ten. */
+.flag {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 400ms ease,
+    transform 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.flag[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.flagPole {
+  stroke: var(--yolk);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.flagDot {
+  fill: var(--yolk);
+  stroke: var(--paper-raised);
+  stroke-width: 3;
+}
+
+.flagText {
+  fill: var(--yolk-deep);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.keyFlag {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--paper-raised);
+  border-radius: 50%;
+  background: var(--yolk);
+  box-shadow: 0 0 0 1.5px var(--yolk);
+}
+
+/* The pen that replays your runs when the chart comes into view. */
+.penLine {
+  stroke: var(--yolk);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+.pen {
+  fill: var(--yolk);
+  stroke: var(--paper-raised);
+  stroke-width: 3;
+}
+
+.penTip {
+  position: absolute;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.penTip b {
+  font-size: 1.3rem;
+}
+
+.penTip span {
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flag {
+    transition: none;
+  }
+}

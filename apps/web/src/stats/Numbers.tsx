@@ -1,6 +1,15 @@
 import { median, medianInterval, streaks } from "@peckless/core";
 import type { ReactNode } from "react";
-import { clock, isFlow, LENGTHS, lengthOf, type MetricRow, metricRows } from "./filters.js";
+import {
+  clock,
+  isFlow,
+  LENGTHS,
+  lengthOf,
+  type MetricRow,
+  metricRows,
+  rolling,
+} from "./filters.js";
+import { CountUp, motion, Stage } from "./motion.js";
 import styles from "./Numbers.module.css";
 import type { Typed } from "./types.js";
 
@@ -75,7 +84,13 @@ export function Numbers({
       <div className={styles.hero}>
         <div className={styles.heroFigure}>
           <span className={styles.heroNumber}>
-            {typical ? round(typical.median) : speeds.length ? round(speeds.at(-1) ?? 0) : "–"}
+            {typical ? (
+              <CountUp value={typical.median} ms={1400} />
+            ) : speeds.length ? (
+              round(speeds.at(-1) ?? 0)
+            ) : (
+              "–"
+            )}
           </span>
           <span className={styles.heroUnit}>wpm</span>
         </div>
@@ -87,14 +102,17 @@ export function Numbers({
           <div>
             <dt>since your first 10</dt>
             <dd className={change !== null && change > 0 ? styles.up : undefined}>
-              {change === null ? "–" : signed(change)}
+              {change === null ? "–" : <CountUp value={change} format={signed} ms={1400} />}
             </dd>
           </div>
           <div>
             <dt>runs</dt>
-            <dd>{flow.length.toLocaleString()}</dd>
+            <dd>
+              <CountUp value={flow.length} format={(value) => round(value).toLocaleString()} />
+            </dd>
           </div>
         </dl>
+        {speeds.length >= 12 && <Trail speeds={speeds} />}
         <p className={styles.heroNote}>
           {typical
             ? `Median of your last 10 Flow runs at ${length} s, ${rangeLabel}, with a 90% interval.`
@@ -135,15 +153,21 @@ export function Numbers({
       <dl className={styles.totals}>
         <div>
           <dt>time typing</dt>
-          <dd>{clock(ms)}</dd>
+          <dd>
+            <CountUp value={ms} format={clock} ms={1600} />
+          </dd>
         </div>
         <div>
           <dt>runs</dt>
-          <dd>{ranged.length.toLocaleString()}</dd>
+          <dd>
+            <CountUp value={ranged.length} format={(value) => round(value).toLocaleString()} />
+          </dd>
         </div>
         <div>
           <dt>words typed</dt>
-          <dd>{round(words).toLocaleString()}</dd>
+          <dd>
+            <CountUp value={words} format={(value) => round(value).toLocaleString()} ms={1600} />
+          </dd>
         </div>
         <div>
           <dt>streak</dt>
@@ -196,5 +220,42 @@ function Matrix({ rows }: { rows: MetricRow[] }) {
         })}
       </tbody>
     </table>
+  );
+}
+
+/**
+ * Your average of 10 over every run, drawn faintly behind your speed:
+ * where the number came from, before any axis or label.
+ */
+function Trail({ speeds }: { speeds: ReadonlyArray<number> }) {
+  const line = rolling(speeds, 10).filter((value): value is number => value !== null);
+  if (line.length < 2) return null;
+  const low = Math.min(...line);
+  const high = Math.max(...line);
+  const span = high - low || 1;
+  const W = 600;
+  const H = 120;
+  const points = line.map(
+    (value, index) =>
+      `${((index / (line.length - 1)) * W).toFixed(1)},${(8 + (1 - (value - low) / span) * (H - 16)).toFixed(1)}`,
+  );
+  const path = `M${points.join("L")}`;
+  return (
+    <Stage
+      as="svg"
+      className={styles.trail}
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="trail-fade" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="var(--yolk)" stopOpacity="0.35" />
+          <stop offset="1" stopColor="var(--yolk)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path className={`${styles.trailArea} ${motion.rise}`} d={`${path}L${W},${H}L0,${H}Z`} />
+      <path className={`${styles.trailLine} ${motion.draw}`} pathLength={1} d={path} />
+    </Stage>
   );
 }

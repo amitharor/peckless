@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useWidth } from "../page/useWidth.js";
-import { rolling } from "./filters.js";
+import { milestones, rolling } from "./filters.js";
+import { useSeen, useTween } from "./motion.js";
 import styles from "./RunsChart.module.css";
 import type { Typed } from "./types.js";
 
@@ -25,6 +26,10 @@ const date = (time: number) =>
 export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
   const [boxRef, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const [stageRef, seen] = useSeen<HTMLElement>(0.3);
+  // The chart replays your runs from the first, once, when it comes into view.
+  const t = useTween(seen && width > 0, 2800);
+  const clip = useId();
   const n = runs.length;
   const speeds = runs.map((item) => item.s.wpm ?? 0);
   const accuracy = runs.map((item) => item.s.firstAttemptAccuracy ?? null);
@@ -82,9 +87,21 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
     setHover(Math.min(n - 1, Math.max(0, index)));
   };
   const item = hover === null ? null : runs[hover];
+  const flags = milestones(ten);
+  const reveal = LEFT + t * inner;
+  const pen = Math.round(t * (n - 1));
+  const penWpm = ten[pen] ?? speeds[pen] ?? 0;
+  const replaying = t > 0 && t < 1;
+  // Labels too close to the last one would overlap, so they keep their dot only.
+  let lastLabel = Number.NEGATIVE_INFINITY;
+  const labelled = flags.map((flag) => {
+    const show = x(flag.index) - lastLabel >= 46;
+    if (show) lastLabel = x(flag.index);
+    return show;
+  });
 
   return (
-    <figure className={styles.chart}>
+    <figure className={styles.chart} ref={stageRef}>
       <div
         ref={boxRef}
         className={styles.box}
@@ -155,26 +172,67 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
               </text>
             ))}
 
-            <path className={styles.best} d={step} />
-            {speeds.map((value, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: one dot per run, in order
-              <circle key={index} className={styles.dot} cx={x(index)} cy={ySpeed(value)} r={2.6} />
-            ))}
-            <path className={styles.hundred} d={line(hundred, ySpeed)} />
-            <path className={styles.ten} d={line(ten, ySpeed)} />
-
-            {accuracy.map((value, index) =>
-              value === null ? null : (
+            <defs>
+              <clipPath id={clip}>
+                <rect x={0} y={0} width={reveal + 3} height={height} />
+              </clipPath>
+            </defs>
+            <g clipPath={`url(#${clip})`}>
+              <path className={styles.best} d={step} />
+              {speeds.map((value, index) => (
                 <circle
                   key={runs[index]?.run.finishedAt ?? index}
-                  className={styles.accDot}
+                  className={styles.dot}
                   cx={x(index)}
-                  cy={yAcc(value)}
-                  r={2.2}
+                  cy={ySpeed(value)}
+                  r={2.6}
                 />
-              ),
+              ))}
+              <path className={styles.hundred} d={line(hundred, ySpeed)} />
+              <path className={styles.ten} d={line(ten, ySpeed)} />
+
+              {accuracy.map((value, index) =>
+                value === null ? null : (
+                  <circle
+                    key={runs[index]?.run.finishedAt ?? index}
+                    className={styles.accDot}
+                    cx={x(index)}
+                    cy={yAcc(value)}
+                    r={2.2}
+                  />
+                ),
+              )}
+              <path className={styles.accTen} d={line(accTen, yAcc)} />
+            </g>
+
+            {flags.map((flag, index) => {
+              const fx = x(flag.index);
+              const fy = ySpeed(ten[flag.index] ?? flag.wpm);
+              return (
+                <g key={flag.wpm} className={styles.flag} data-on={fx <= reveal || undefined}>
+                  <line className={styles.flagPole} x1={fx} x2={fx} y1={TOP + 14} y2={fy} />
+                  <circle className={styles.flagDot} cx={fx} cy={fy} r={5} />
+                  {labelled[index] && (
+                    <text className={styles.flagText} x={fx} y={TOP + 8} textAnchor="middle">
+                      {flag.wpm}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+
+            {replaying && (
+              <g>
+                <line
+                  className={styles.penLine}
+                  x1={reveal}
+                  x2={reveal}
+                  y1={TOP}
+                  y2={accTop + ACC_H}
+                />
+                <circle className={styles.pen} cx={x(pen)} cy={ySpeed(penWpm)} r={6} />
+              </g>
             )}
-            <path className={styles.accTen} d={line(accTen, yAcc)} />
 
             {hover !== null && item && (
               <g>
@@ -202,6 +260,16 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
               </g>
             )}
           </svg>
+        )}
+        {replaying && (
+          <div
+            className={styles.penTip}
+            style={{ left: Math.min(Math.max(x(pen), 60), width - 60), top: ySpeed(penWpm) - 54 }}
+            aria-hidden="true"
+          >
+            <b>{Math.round(penWpm)}</b> wpm
+            <span>{date(runs[pen]?.at ?? 0)}</span>
+          </div>
         )}
         {hover !== null && item && width > 0 && (
           <div
@@ -245,6 +313,11 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
         <span>
           <i className={styles.keyBest} aria-hidden="true" /> best so far
         </span>
+        {flags.length > 0 && (
+          <span>
+            <i className={styles.keyFlag} aria-hidden="true" /> average of 10 first reached
+          </span>
+        )}
       </figcaption>
     </figure>
   );

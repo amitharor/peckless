@@ -316,7 +316,7 @@
 .columnBar {
   align-self: end;
   width: min(100%, 3rem);
-  height: max(0.3rem, calc(var(--share) * 100%));
+  height: max(0.3rem, calc(var(--share) * var(--grow, 1) * 100%));
   border-radius: 0.5rem 0.5rem 0.2rem 0.2rem;
   background: var(--yolk);
 }
@@ -380,7 +380,7 @@
 .pairCell {
   aspect-ratio: 1;
   border-radius: 4px;
-  background: color-mix(in oklab, var(--ink) calc(var(--slow) * 85%), var(--paper));
+  background: color-mix(in oklab, var(--yolk) calc(var(--slow) * 100%), var(--paper));
 }
 
 .pairCell[data-empty] {
@@ -399,6 +399,7 @@
 
 /* Key speeds: the keyboard's own shape, each key filling toward the target. */
 .keyRows {
+  container-type: inline-size;
   display: grid;
   gap: 0.35rem;
   justify-content: center;
@@ -417,7 +418,8 @@
   display: grid;
   place-items: center;
   align-content: center;
-  width: clamp(1.9rem, 6.4vw, 4.4rem);
+  /* Ten keys and nine gaps always fit the widest row. */
+  width: min(4.4rem, calc((100cqw - 9 * 0.35rem) / 10));
   aspect-ratio: 1;
   border: 2px solid var(--rule);
   border-radius: 0.6rem;
@@ -425,8 +427,8 @@
   /* The fill rises from the bottom edge to the share of the target reached. */
   background: linear-gradient(
     to top,
-    color-mix(in srgb, var(--yolk) 55%, transparent) calc(var(--fill) * 100%),
-    transparent calc(var(--fill) * 100%)
+    color-mix(in srgb, var(--yolk) 55%, transparent) calc(var(--fill) * var(--grow, 1) * 100%),
+    transparent calc(var(--fill) * var(--grow, 1) * 100%)
   );
 }
 
@@ -560,7 +562,7 @@
   top: 0.25rem;
   left: 0;
   height: 0.9rem;
-  width: max(0.5rem, calc(var(--share) * 100%));
+  width: max(0.5rem, calc(var(--share) * var(--grow, 1) * 100%));
   border-radius: 99rem;
   background: var(--yolk);
 }
@@ -661,7 +663,7 @@
   position: absolute;
   top: 0.35rem;
   height: 0.7rem;
-  width: calc(var(--size) * 50%);
+  width: calc(var(--size) * var(--grow, 1) * 50%);
   border-radius: 99rem;
 }
 
@@ -800,7 +802,7 @@
 .gainBar {
   grid-area: bar;
   height: 0.5rem;
-  width: max(0.5rem, calc(var(--share) * 100%));
+  width: max(0.5rem, calc(var(--share) * var(--grow, 1) * 100%));
   border-radius: 99rem;
   background: var(--yolk);
 }

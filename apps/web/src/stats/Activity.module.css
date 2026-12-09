@@ -36,12 +36,11 @@
 }
 
 .bar {
-  fill: var(--ink);
-  opacity: 0.75;
+  fill: color-mix(in oklab, var(--yolk) 72%, var(--paper-raised));
 }
 
 .barOn {
-  fill: var(--yolk-deep);
+  fill: var(--ink);
 }
 
 .median {

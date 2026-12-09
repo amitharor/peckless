@@ -258,25 +258,32 @@ const statsShot = async (name) => {
 await statsShot("stats");
 const statsStarted = now();
 await stats.waitForTimeout(1800);
-for (const id of ["progress", "spread", "activity", "habits", "pairs", "runs"]) {
+for (const id of ["progress", "race", "activity", "timing", "keys"]) {
   await stats.evaluate((section) => {
     document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, id);
-  await stats.waitForTimeout(2300);
+  // Long enough for each chart to play its entrance.
+  await stats.waitForTimeout(id === "race" ? 6000 : 3000);
 }
 // Scrolling repaints the whole screen, so fewer frames keep the file small.
 clip("demo-stats", statsStarted, now(), 1.3, 7, 880);
 await statsCast.send("Page.stopScreencast");
 for (const [id, name] of [
   ["progress", "stats-progress"],
+  ["race", "stats-race"],
   ["activity", "stats-activity"],
   ["habits", "stats-model"],
   ["pairs", "stats-pairs"],
   ["rhythm", "stats-rhythm"],
+  ["keys", "stats-hands"],
 ]) {
   await stats.evaluate((section) => {
     document.getElementById(section)?.scrollIntoView({ block: "start" });
+    // The hands sit under the keyboard, so show both.
+    if (section === "keys") window.scrollBy(0, 330);
   }, id);
+  // Charts animate in once, when seen: wait for them to land (the race runs ten seconds).
+  await stats.waitForTimeout(id === "race" ? 10_600 : 3200);
   await statsShot(name);
 }
 

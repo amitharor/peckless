@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { motion, nth, Stage } from "./motion.js";
 import styles from "./Stats.module.css";
 
 /**
@@ -54,19 +55,20 @@ export function Bars({
   label?: string;
 }) {
   return (
-    <ol
+    <Stage
+      as="ol"
       className={styles.bars}
       data-tone={tone}
       data-notes={bars.some((bar) => bar.note) || undefined}
       aria-label={label}
     >
-      {bars.map((bar) => (
+      {bars.map((bar, index) => (
         <li key={bar.key} className={styles.bar}>
           <span className={styles.barLabel}>{bar.label}</span>
           <span className={styles.barTrack}>
             <i
-              className={bar.marked ? `${styles.barFill} ${styles.barMarked}` : styles.barFill}
-              style={css({ "--share": bar.share })}
+              className={`${bar.marked ? `${styles.barFill} ${styles.barMarked}` : styles.barFill} ${motion.grow}`}
+              style={nth(index, { "--share": bar.share, "--step": "70ms" })}
             />
             {target !== undefined && (
               <i className={styles.barTarget} style={css({ "--share": target })} />
@@ -76,7 +78,7 @@ export function Bars({
           {bar.note !== undefined && <small className={styles.barNote}>{bar.note}</small>}
         </li>
       ))}
-    </ol>
+    </Stage>
   );
 }
 
@@ -97,23 +99,27 @@ export function Columns({
   tone?: "yolk" | "ink";
 }) {
   return (
-    <ol
+    <Stage
+      as="ol"
       className={styles.columns}
       data-tone={tone}
       aria-label={label}
       style={css({ "--count": columns.length })}
     >
-      {columns.map((column) => (
+      {columns.map((column, index) => (
         <li key={column.key} className={styles.column}>
           <b className={styles.columnValue}>{column.value ?? ""}</b>
           <i
-            className={column.marked ? `${styles.columnBar} ${styles.barMarked}` : styles.columnBar}
-            style={css({ "--share": Math.max(0, Math.min(1, column.share)) })}
+            className={`${column.marked ? `${styles.columnBar} ${styles.barMarked}` : styles.columnBar} ${motion.grow}`}
+            style={nth(index, {
+              "--share": Math.max(0, Math.min(1, column.share)),
+              "--step": "90ms",
+            })}
           />
           <span className={styles.columnName}>{column.name}</span>
         </li>
       ))}
-    </ol>
+    </Stage>
   );
 }
 
@@ -163,7 +169,7 @@ export function Calendar({
     }
   }
   return (
-    <div className={styles.calendar} style={css({ "--weeks": weeks })}>
+    <Stage className={styles.calendar} style={css({ "--weeks": weeks })}>
       {months.map((month) => (
         <span
           key={`${month.column}`}
@@ -185,7 +191,12 @@ export function Calendar({
       {cells.map((cell, index) => (
         <i
           key={cell.day}
-          style={{ gridColumn: Math.floor(index / 7) + 2, gridRow: (index % 7) + 2 }}
+          className={motion.ripple}
+          style={{
+            gridColumn: Math.floor(index / 7) + 2,
+            gridRow: (index % 7) + 2,
+            ...nth(Math.floor(index / 7) + (index % 7), { "--step": "14ms" }),
+          }}
           data-level={cell.future ? undefined : level(cell.minutes)}
           title={
             cell.future
@@ -194,7 +205,7 @@ export function Calendar({
           }
         />
       ))}
-    </div>
+    </Stage>
   );
 }
 
@@ -235,7 +246,7 @@ function Frame({
   children: ReactNode;
 }) {
   return (
-    <svg className={styles.plot} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
+    <Stage as="svg" className={styles.plot} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {yTicks.map((tick) => (
         <g key={`y${tick.at}`}>
           <line
@@ -268,7 +279,7 @@ function Frame({
         {yLabel}
       </text>
       {children}
-    </svg>
+    </Stage>
   );
 }
 
@@ -373,7 +384,8 @@ export function Scatter({
         <circle
           // biome-ignore lint/suspicious/noArrayIndexKey: runs can share a speed and accuracy
           key={index}
-          className={styles.dot}
+          className={`${styles.dot} ${motion.pop}`}
+          style={nth(index, { "--step": `${Math.max(2, 900 / points.length)}ms` })}
           cx={sx(x, point.wpm)}
           cy={sy(y, point.accuracy * 100)}
           r="5.5"
@@ -381,7 +393,9 @@ export function Scatter({
       ))}
       {fit && (
         <line
-          className={styles.fit}
+          className={`${styles.fit} ${motion.draw}`}
+          pathLength={1}
+          style={nth(0, { "--after": "900ms" })}
           x1={sx(x, x.min)}
           x2={sx(x, x.max)}
           y1={sy(y, Math.min(100, (fit.intercept + fit.slope * x.min) * 100))}
@@ -425,10 +439,11 @@ export function CalibrationPlot({
         x2={sx(axis, top)}
         y2={sy(axis, top)}
       />
-      {points.map((point) => (
+      {points.map((point, index) => (
         <circle
           key={point.predicted}
-          className={styles.calibrationDot}
+          className={`${styles.calibrationDot} ${motion.pop}`}
+          style={nth(index, { "--step": "120ms", "--after": "300ms" })}
           cx={sx(axis, point.predicted)}
           cy={sy(axis, point.observed)}
           r={4 + 8 * Math.sqrt(point.keys / biggest)}
@@ -451,11 +466,11 @@ export function PairGrid({
   cell: (first: string, second: string) => { slow: number; slips: boolean; ms: number } | null;
 }) {
   return (
-    <div
+    <Stage
       className={styles.pairGrid}
       style={css({ "--size": letters.length + 1 })}
       role="img"
-      aria-label="Time for each letter pair, first letter down the side, darker is slower"
+      aria-label="Time for each letter pair, first letter down the side, stronger color is slower"
     >
       <span />
       {letters.map((letter) => (
@@ -463,19 +478,17 @@ export function PairGrid({
           {letter}
         </span>
       ))}
-      {letters.map((first) => (
+      {letters.map((first, row) => (
         <div key={first} className={styles.pairRow}>
           <span className={styles.pairHead}>{first}</span>
-          {letters.map((second) => {
+          {letters.map((second, column) => {
             const value = cell(first, second);
             return (
               <i
                 key={second}
-                className={
-                  value?.slips ? `${styles.pairCell} ${styles.pairSlips}` : styles.pairCell
-                }
+                className={`${value?.slips ? `${styles.pairCell} ${styles.pairSlips}` : styles.pairCell} ${motion.ripple}`}
                 data-empty={value === null || undefined}
-                style={css({ "--slow": value?.slow ?? 0 })}
+                style={nth(row + column, { "--slow": value?.slow ?? 0, "--step": "35ms" })}
                 title={
                   value
                     ? `${first}${second}: ${Math.round(value.ms)} ms`
@@ -486,6 +499,6 @@ export function PairGrid({
           })}
         </div>
       ))}
-    </div>
+    </Stage>
   );
 }
