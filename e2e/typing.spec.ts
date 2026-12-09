@@ -32,6 +32,21 @@ test.describe("typing", () => {
     await expect(flowText(page).locator(cls("missed"))).toHaveCount(second.length - 1);
   });
 
+  test("a 15 second run ends at 15 seconds and the choice is kept", async ({ page }) => {
+    await openApp(page);
+    await page.getByRole("radio", { name: "15s" }).click();
+    await expect(page.getByRole("radio", { name: "15s" })).toHaveAttribute("aria-checked", "true");
+    const target = await targetOf(page);
+    await page.keyboard.type(target.slice(0, 40), { delay: 30 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 20_000,
+    });
+    // 40 correct characters in 15 seconds is 32 words per minute.
+    await expect(page.locator(cls("bigNumber"))).toHaveText("32");
+    await page.reload();
+    await expect(page.getByRole("radio", { name: "15s" })).toHaveAttribute("aria-checked", "true");
+  });
+
   test("finishes a 30 second test with a result that counts", async ({ page }) => {
     await openApp(page);
     const target = await targetOf(page);

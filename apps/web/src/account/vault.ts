@@ -196,6 +196,8 @@ export interface Settings {
   readonly guide: "always" | "miss" | "never" | null;
   /** The lesson metronome; null when never chosen. */
   readonly beat: boolean | null;
+  /** Flow and Code run length in seconds; null when never chosen. */
+  readonly flowSeconds: number | null;
   /**
    * Whether this typist's model weights may be averaged into the prior that
    * new typists start from. Off unless chosen. See api/_lib/prior.ts.
@@ -219,6 +221,7 @@ export function settings(): Settings {
     targetWpm,
     guide,
     beat,
+    flowSeconds: typeof stored?.flowSeconds === "number" ? stored.flowSeconds : null,
     shareModel: stored?.shareModel === true,
   };
 }
@@ -258,7 +261,16 @@ async function sendRuns(userId: string): Promise<void> {
   const key = outboxKey(userId);
   const waiting = readStored<Run[]>(key) ?? [];
   if (waiting.length === 0) return;
-  const batch = waiting.slice(0, 50);
+  // Up to 50 runs, kept well under the server's 256 kB limit now that a run
+  // carries its speed second by second.
+  const batch: Run[] = [];
+  let bytes = 0;
+  for (const run of waiting.slice(0, 50)) {
+    const size = JSON.stringify(run).length;
+    if (batch.length > 0 && bytes + size > 200_000) break;
+    batch.push(run);
+    bytes += size;
+  }
   const response = await fetch("/api/runs", {
     method: "POST",
     headers: { "content-type": "application/json" },

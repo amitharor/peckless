@@ -4,6 +4,7 @@ import {
   keyOutcomes,
   measureTimerResolution,
   rhythmOf,
+  runDetail,
   type SessionState,
   type SessionSummary,
   speedTimeline,
@@ -34,8 +35,15 @@ export const GAP_BINS = 20;
 
 export function savedSummary(summary: SessionSummary, state: SessionState) {
   const timeline = speedTimeline(state);
+  const detail = runDetail(state);
   return {
     ...summary,
+    /** The length the run was set to, or null for a run with no clock. */
+    durationMs: state.durationMs,
+    /** Second by second speed, raw speed and slips, for charts of this run. */
+    perSecond: detail && { wpm: detail.wpm, raw: detail.raw, slips: detail.slips },
+    consistency: detail?.consistency ?? null,
+    chars: detail?.chars ?? null,
     timerResolutionMs: timerResolutionMs(),
     keys: keyOutcomes(state),
     errorKinds: Object.fromEntries(summarizeErrors(state).map((item) => [item.kind, item.count])),

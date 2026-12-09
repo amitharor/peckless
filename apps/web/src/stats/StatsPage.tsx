@@ -56,6 +56,20 @@ import styles from "./Stats.module.css";
 
 interface Summary {
   readonly wpm?: number;
+  /** The length the run was set to; older runs were all 30 s. */
+  readonly durationMs?: number | null;
+  readonly perSecond?: {
+    readonly wpm: ReadonlyArray<number>;
+    readonly raw: ReadonlyArray<number>;
+    readonly slips: ReadonlyArray<number>;
+  } | null;
+  readonly consistency?: number | null;
+  readonly chars?: {
+    readonly correct: number;
+    readonly incorrect: number;
+    readonly extra: number;
+    readonly missed: number;
+  } | null;
   readonly rawWpm?: number;
   readonly elapsedMs?: number;
   readonly firstAttemptAccuracy?: number | null;
@@ -1379,7 +1393,12 @@ export function StatsPage() {
     );
   }, [runs]);
   const flow = typed.filter(
-    (item) => item.run.mode === "flow" && item.s.comparable !== false && (item.s.wpm ?? 0) > 0,
+    (item) =>
+      item.run.mode === "flow" &&
+      item.s.comparable !== false &&
+      (item.s.wpm ?? 0) > 0 &&
+      // Runs of other lengths aren't comparable; older runs were all 30 s.
+      (item.s.durationMs ?? 30_000) === 30_000,
   );
   const subtitle = failed
     ? "Your runs could not be loaded. Check your connection and open this again."

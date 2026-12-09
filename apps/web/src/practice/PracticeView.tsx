@@ -47,7 +47,7 @@ import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
-import { setPref, usePrefs } from "../settings/prefs.js";
+import { FLOW_LENGTHS, setPref, usePrefs } from "../settings/prefs.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
 import { StatsPage } from "../stats/StatsPage.js";
 import { savedSummary } from "./clock.js";
@@ -63,13 +63,12 @@ import { Results } from "./Results.js";
 import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
 
-const FLOW_MS = 30_000;
-/** Enough text that a 200 WPM typist does not run out in 30 seconds. */
-const FLOW_WORDS = 120;
+/** Enough text that a 200 WPM typist does not run out before the clock. */
+const flowWords = (seconds: number) => Math.ceil((seconds * 200) / 60) + 20;
 const DRILL_WORDS = 36;
 const CODE_KEY = "peckless.code.v1";
-/** Enough code that a 150 WPM typist does not run out in 30 seconds. */
-const CODE_CHARS = 450;
+/** Enough code that a 150 WPM typist does not run out before the clock. */
+const codeChars = (seconds: number) => seconds * 15;
 const LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
   typescript: "TypeScript",
   python: "Python",
@@ -142,7 +141,8 @@ export function PracticeView() {
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
   const [result, setResult] = useState<Result | null>(null);
-  const { guide } = usePrefs();
+  const { guide, flowSeconds } = usePrefs();
+  const flowMs = flowSeconds * 1000;
   const guideOnMiss = guide === "miss";
   const [screen, setScreen] = useState<Screen>(screenFromPath);
   const [language, setLanguage] = useState(loadLanguage);
@@ -231,9 +231,9 @@ export function PracticeView() {
   armRef.current = plan && "arm" in plan ? (plan.arm ?? null) : null;
   const target = useMemo(() => {
     if (plan) return plan.text;
-    if (mode === "code") return generateCode(language, CODE_CHARS, round);
-    return generateWords(FLOW_WORDS, round, COMMON_WORDS);
-  }, [plan, mode, language, round]);
+    if (mode === "code") return generateCode(language, codeChars(flowSeconds), round);
+    return generateWords(flowWords(flowSeconds), round, COMMON_WORDS);
+  }, [plan, mode, language, round, flowSeconds]);
 
   const chooseLanguage = (next: CodeLanguage) => {
     setLanguage(next);
@@ -293,7 +293,7 @@ export function PracticeView() {
       },
       {
         target,
-        durationMs: mode === "drill" ? null : FLOW_MS,
+        durationMs: mode === "drill" ? null : flowMs,
         classes: {
           correct: styles.correct ?? "",
           incorrect: styles.incorrect ?? "",
@@ -339,13 +339,13 @@ export function PracticeView() {
             const history = loadHistory();
             if (summary.comparable) {
               const recent = history
-                .filter((entry) => entry.comparable && entry.durationMs === FLOW_MS)
+                .filter((entry) => entry.comparable && entry.durationMs === flowMs)
                 .map((entry) => entry.wpm);
               const reward = flowReward(recent, summary.wpm);
               if (reward !== null) saveBandit(rewardArm(loadBandit(), reward));
             }
-            previousBest = bestWpm(history, FLOW_MS);
-            const recorded = recordSession(summary, FLOW_MS, thirdsOf(timeline));
+            previousBest = bestWpm(history, flowMs);
+            const recorded = recordSession(summary, flowMs, thirdsOf(timeline));
             saved = saved && recorded.saved;
           }
           recordRun({
@@ -362,7 +362,7 @@ export function PracticeView() {
     );
     controller.focus();
     return () => controller.destroy();
-  }, [target, mode, screen, guideOnMiss]);
+  }, [target, mode, screen, guideOnMiss, flowMs]);
 
   /** What Enter and the main button do once a run is finished. */
   const proceed = () => start(mode, custom);
@@ -465,6 +465,35 @@ export function PracticeView() {
         hidden={phase === "done" || mode === "learn" || screen !== "practice"}
         onClick={() => inputRef.current?.focus()}
       >
+        {(mode === "flow" || mode === "code") && (
+          <div
+            className={styles.lengths}
+            role="radiogroup"
+            aria-label="Run length"
+            // Out of the way once the clock is running.
+            data-hidden={phase === "running" || undefined}
+          >
+            {FLOW_LENGTHS.map((seconds) => (
+              // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
+              <button
+                key={seconds}
+                type="button"
+                role="radio"
+                aria-checked={flowSeconds === seconds}
+                className={flowSeconds === seconds ? styles.lengthOn : styles.length}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setPref("flowSeconds", seconds);
+                  inputRef.current?.focus();
+                }}
+              >
+                {seconds}
+                <small>s</small>
+              </button>
+            ))}
+          </div>
+        )}
+
         {mode === "code" && (
           <div className={styles.why}>
             <strong className={styles.whyTitle}>Code</strong>
