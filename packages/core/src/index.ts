@@ -196,3 +196,29 @@ export { measureTimerResolution } from "./timer.js";
 
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
 export const SCORER_VERSION = "scorer_2";
+export {
+  applyLesson,
+  chooseFocus,
+  emptyTouch,
+  type KeyStanding,
+  LEARN_WPM,
+  LEARNED_ACCURACY,
+  LEARNED_TRIES,
+  type LessonOutcome,
+  type LessonPlan,
+  type LessonWords,
+  lessonText,
+  MIN_WORDS,
+  madeUpWords,
+  msForWpm,
+  NEXT_KEYS,
+  practiceToday,
+  readyKeys,
+  START_KEYS,
+  STUCK_LESSONS,
+  standing,
+  TOUCH_ORDER,
+  type TouchKey,
+  type TouchState,
+  tallyLesson,
+} from "./touch.js";
