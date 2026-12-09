@@ -1011,3 +1011,115 @@
     gap: 0.25rem;
   }
 }
+
+/*
+ * Typing choices from Settings. Each is a data attribute on the stage, so a
+ * change costs one attribute write and the hot path never reads them.
+ */
+.stage[data-font="s"] {
+  --size-type: clamp(1.4rem, 1rem + 1.3vw, 1.9rem);
+}
+
+.stage[data-font="l"] {
+  --size-type: clamp(2.1rem, 1.5rem + 2.2vw, 3rem);
+}
+
+.stage[data-font="xl"] {
+  --size-type: clamp(2.5rem, 1.8rem + 2.8vw, 3.6rem);
+}
+
+.stage[data-smooth="off"] .caret {
+  transition: none;
+}
+
+.stage[data-caret="block"] .bar {
+  left: 0;
+  width: 0.6em;
+  border-radius: 0.12em;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.stage[data-caret="underline"] .bar {
+  top: 1.32em;
+  left: 0;
+  width: 0.6em;
+  height: 0.12em;
+  box-shadow: none;
+}
+
+/* Live numbers sit beside the clean streak, quiet until a run is going. */
+.live {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.liveItem {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.liveItem:not([data-show]) {
+  display: none;
+}
+
+.liveValue {
+  font-size: clamp(1.6rem, min(5vw, 7vh), 3rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.liveLabel {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+/* Time as a bar along the top of the text, for typists who'd rather not read a number. */
+.progress {
+  display: none;
+  height: 0.3rem;
+  border-radius: 99em;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  background: var(--yolk-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 100ms linear;
+}
+
+.stage[data-timer="bar"] .progress {
+  display: block;
+}
+
+.stage[data-timer="bar"] .timer,
+.stage[data-timer="bar"] .meterLabel,
+.stage[data-timer="off"] .meter {
+  visibility: hidden;
+}
+
+/* The pace caret: a faint ghost that moves at one steady speed. */
+.pace {
+  position: absolute;
+  top: 0.2em;
+  left: -0.06em;
+  width: 0.14em;
+  height: 1.2em;
+  border-radius: 1em;
+  font-size: var(--size-type);
+  background: var(--ink-soft);
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 200ms ease;
+}
+
+.pace[data-running] {
+  opacity: 0.45;
+}

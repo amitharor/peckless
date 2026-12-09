@@ -444,7 +444,11 @@
 }
 
 .board[data-guide="miss"] .keys {
-  opacity: 0.6;
+  opacity: 0.2;
+}
+
+.board[data-guide="miss"][data-showing] .keys {
+  opacity: 1;
 }
 
 .keyRow {
@@ -487,7 +491,6 @@
 }
 
 /* Rhythm: dots that light in time with the tick. */
-.beats,
 .beatsOn {
   display: flex;
   justify-content: space-between;
@@ -495,7 +498,6 @@
   height: 2.4rem;
 }
 
-.beats span,
 .beatsOn span {
   width: 1.1rem;
   height: 1.1rem;
@@ -596,4 +598,188 @@
   .beatsOn span {
     animation: none;
   }
+}
+
+/* Rows of settings: a name, one line on what it does, and the choice. */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.rowText {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.rowName {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.rowHelp {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.row .segmented {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  border-radius: 1.6rem;
+}
+
+.row .segment,
+.row .segmentOn {
+  padding: 0 1.05rem;
+}
+
+/* With a list of rows beside it, a preview stays in view while they scroll. */
+@media (min-width: 761px) {
+  .section:has(.rows) .preview {
+    position: sticky;
+    top: var(--space-3);
+    align-self: start;
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 34rem;
+  padding: 0 1.1rem;
+  border: 2px solid var(--rule);
+  border-radius: 99rem;
+  background: var(--paper-raised);
+}
+
+.search:focus-within {
+  border-color: var(--ink);
+}
+
+.search svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 3.1rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  outline: none;
+}
+
+.paceInput {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+
+.paceInput span {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.paceInput input {
+  accent-color: var(--yolk-deep);
+}
+
+.paceInput output {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.listen {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.action,
+.actionDanger {
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 2px solid var(--rule);
+  border-radius: 99rem;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.action:hover {
+  border-color: var(--ink);
+}
+
+.actionDanger {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--paper);
+}
+
+.action:focus-visible,
+.actionDanger:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.changes {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  background: var(--paper-raised);
+}
+
+.changeList {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-type);
+  font-size: 0.95rem;
+}
+
+.changeList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.changeList span {
+  color: var(--ink-soft);
 }

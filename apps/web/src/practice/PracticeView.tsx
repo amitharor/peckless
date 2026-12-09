@@ -15,6 +15,7 @@ import {
   generateCode,
   generateWords,
   hardestWords,
+  median,
   missedWords,
   modelQuality,
   msFromWpm,
@@ -51,7 +52,7 @@ import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { getState, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
-import { FLOW_LENGTHS, setPref, usePrefs } from "../settings/prefs.js";
+import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
 import { StatsPage } from "../stats/StatsPage.js";
 import { savedSummary } from "./clock.js";
@@ -64,6 +65,7 @@ import { learnFrom, loadBandit, loadModel, primePrior, saveBandit } from "./mode
 import styles from "./PracticeView.module.css";
 import { loadProfile, saveProfile } from "./profile.js";
 import { Results } from "./Results.js";
+import { playKey, playMiss, playThock } from "./sound.js";
 import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
 
@@ -95,6 +97,17 @@ interface Result {
   readonly detail: RunDetail | null;
   readonly words: ReadonlyArray<ReadonlyArray<TypedLetter>>;
   readonly lengthMs: number | null;
+}
+
+/** The pace caret's speed for the chosen kind, or null for none yet. */
+function paceFor(choice: Pick<Prefs, "pace" | "paceWpm">, flowMs: number): number | null {
+  if (choice.pace === "off") return null;
+  if (choice.pace === "custom") return choice.paceWpm;
+  if (choice.pace === "target") return targetWpm();
+  const history = loadHistory().filter((entry) => entry.comparable && entry.durationMs === flowMs);
+  if (choice.pace === "best") return bestWpm(history, flowMs);
+  const recent = history.slice(0, 10).map((entry) => entry.wpm);
+  return recent.length ? (median(recent) ?? null) : null;
 }
 
 /** The evidence behind a recommendation, in plain numbers. */
@@ -148,7 +161,8 @@ export function PracticeView() {
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
   const [result, setResult] = useState<Result | null>(null);
-  const { guide, flowSeconds } = usePrefs();
+  const typing = usePrefs();
+  const { guide, flowSeconds } = typing;
   const flowMs = flowSeconds * 1000;
   const guideOnMiss = guide === "miss";
   const [screen, setScreen] = useState<Screen>(screenFromPath);
@@ -193,6 +207,14 @@ export function PracticeView() {
   const fingerRef = useRef<HTMLSpanElement>(null);
   const streakRef = useRef<HTMLSpanElement>(null);
   const streakBarRef = useRef<HTMLSpanElement>(null);
+  const paceRef = useRef<HTMLSpanElement>(null);
+  const liveWpmRef = useRef<HTMLSpanElement>(null);
+  const liveAccuracyRef = useRef<HTMLSpanElement>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  // Typing choices are read when a run is set up, so a change in Settings
+  // never reaches into a run that is under way.
+  const typingRef = useRef(typing);
+  typingRef.current = typing;
 
   const plan = useMemo(() => {
     const profile = profileRef.current;
@@ -297,10 +319,24 @@ export function PracticeView() {
         notice: noticeRef.current,
         streak: streakRef.current,
         streakBar: streakBarRef.current,
+        pace: paceRef.current,
+        liveWpm: liveWpmRef.current,
+        liveAccuracy: liveAccuracyRef.current,
+        progress: progressRef.current,
       },
       {
         target,
         durationMs: mode === "drill" ? null : flowMs,
+        stopOnError: typing.stopOnError,
+        backspace: typing.backspace,
+        smoothCaret: typing.smoothCaret,
+        paceWpm: paceFor({ pace: typing.pace, paceWpm: typing.paceWpm }, flowMs),
+        onKey: (clean) => {
+          const { keySound, errorSound } = typingRef.current;
+          if (!clean && errorSound) playMiss();
+          else if (keySound === "click") playKey();
+          else if (keySound === "thock") playThock();
+        },
         classes: {
           correct: styles.correct ?? "",
           incorrect: styles.incorrect ?? "",
@@ -381,7 +417,18 @@ export function PracticeView() {
     );
     controller.focus();
     return () => controller.destroy();
-  }, [target, mode, screen, guideOnMiss, flowMs]);
+  }, [
+    target,
+    mode,
+    screen,
+    guideOnMiss,
+    flowMs,
+    typing.stopOnError,
+    typing.backspace,
+    typing.smoothCaret,
+    typing.pace,
+    typing.paceWpm,
+  ]);
 
   /** What Enter and the main button do once a run is finished. */
   const proceed = () => start(mode, custom);
@@ -482,6 +529,10 @@ export function PracticeView() {
       <section
         className={styles.stage}
         hidden={phase === "done" || mode === "learn" || screen !== "practice"}
+        data-caret={typing.caret}
+        data-timer={typing.timer}
+        data-font={typing.fontSize}
+        data-smooth={typing.smoothCaret ? undefined : "off"}
         onClick={() => inputRef.current?.focus()}
       >
         {(mode === "flow" || mode === "code") && (
@@ -604,6 +655,20 @@ export function PracticeView() {
               {mode === "drill" ? "seconds" : "seconds left"}
             </span>
           </div>
+          <div className={styles.live} aria-hidden="true">
+            <span className={styles.liveItem} data-show={typing.liveWpm || undefined}>
+              <span ref={liveWpmRef} className={styles.liveValue}>
+                0
+              </span>
+              <span className={styles.liveLabel}>wpm</span>
+            </span>
+            <span className={styles.liveItem} data-show={typing.liveAccuracy || undefined}>
+              <span ref={liveAccuracyRef} className={styles.liveValue}>
+                100%
+              </span>
+              <span className={styles.liveLabel}>first try</span>
+            </span>
+          </div>
           <div className={styles.streak} aria-hidden="true">
             <span ref={streakRef} className={styles.streakCount}>
               0
@@ -614,8 +679,17 @@ export function PracticeView() {
             </span>
           </div>
         </div>
+        <span className={styles.progress} aria-hidden="true">
+          <span ref={progressRef} className={styles.progressFill} />
+        </span>
         <div className={styles.viewport}>
           <div className={styles.scroller}>
+            <span
+              ref={paceRef}
+              className={styles.pace}
+              hidden={typing.pace === "off"}
+              aria-hidden="true"
+            />
             <span ref={caretRef} className={styles.caret}>
               <span
                 className={phase === "running" ? styles.bar : `${styles.bar} ${styles.blink}`}

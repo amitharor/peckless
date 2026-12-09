@@ -78,7 +78,7 @@ explanation. Peckless is built around four ideas:
 | **Letter pairs**                                                                                                            | **Rhythm**                                                                                                         |
 | ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                                     | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)                            |
 | **Result**                                                                                                                  | **Settings**                                                                                                       |
-| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                                       |
+| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![Each group of settings beside a line that types itself with them](docs/media/settings.png)                       |
 
 </details>
 

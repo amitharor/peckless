@@ -45,6 +45,9 @@ more than the code does.
 | Results second by second: wpm, raw, slips, best, words as typed         | Implemented |
 | Stats numbers first: bests, matrix, every run, histogram, a year        | Implemented |
 | Run table: sortable, a chart per run, CSV export                        | Implemented |
+| Settings: search, live previews, slip and Backspace rules, pace caret   | Implemented |
+| Live speed and accuracy, time as a bar, caret shapes, text sizes, sound | Implemented |
+| Settings export, import and reset                                       | Implemented |
 
 ## Coming next
 
