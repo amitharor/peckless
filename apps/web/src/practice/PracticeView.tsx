@@ -20,9 +20,11 @@ import {
   msFromWpm,
   playArm,
   type Rhythm,
+  type RunDetail,
   rankTargets,
   rewardArm,
   rhythmOf,
+  runDetail,
   type SessionEvent,
   type SessionSummary,
   type SkillProfile,
@@ -30,7 +32,9 @@ import {
   summarizeSession,
   type Target,
   type Timeline,
+  type TypedLetter,
   thirdsOf,
+  typedWords,
   WORDS,
   wpmFromMs,
 } from "@peckless/core";
@@ -88,6 +92,9 @@ interface Result {
   readonly missed: ReadonlyArray<string>;
   readonly timeline: Timeline;
   readonly rhythm: Rhythm;
+  readonly detail: RunDetail | null;
+  readonly words: ReadonlyArray<ReadonlyArray<TypedLetter>>;
+  readonly lengthMs: number | null;
 }
 
 /** The evidence behind a recommendation, in plain numbers. */
@@ -355,7 +362,19 @@ export function PracticeView() {
           });
           const next = rankTargets(learned, now, 1, msFromWpm(targetWpm()))[0] ?? null;
           const missed = missedWords(state);
-          setResult({ mode, summary, saved, previousBest, next, missed, rhythm, timeline });
+          setResult({
+            mode,
+            summary,
+            saved,
+            previousBest,
+            next,
+            missed,
+            rhythm,
+            timeline,
+            detail: runDetail(state),
+            words: typedWords(state),
+            lengthMs: state.durationMs,
+          });
           setPhase("done");
         },
       },
@@ -626,7 +645,10 @@ export function PracticeView() {
         <Results
           summary={result.summary}
           rhythm={result.rhythm}
-          timeline={result.timeline}
+          detail={result.detail}
+          words={result.words}
+          lengthMs={result.lengthMs}
+          best={result.mode === "flow" ? result.previousBest : null}
           tag={
             isBest
               ? "new best"

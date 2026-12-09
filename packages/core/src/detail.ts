@@ -89,3 +89,48 @@ export function runDetail(state: SessionState): RunDetail | null {
     chars: { correct, incorrect, extra, missed },
   };
 }
+
+export type LetterMark = "correct" | "fixed" | "incorrect" | "missed" | "extra";
+
+export interface TypedLetter {
+  /** The letter in the text, or the extra letter typed. */
+  readonly char: string;
+  /** What was typed there instead, for a letter that stands wrong. */
+  readonly typed?: string;
+  readonly mark: LetterMark;
+}
+
+/**
+ * The words reached in a run, each letter marked: right first time, fixed
+ * after a slip, still wrong, skipped, or typed past the end of the word.
+ */
+export function typedWords(state: SessionState): TypedLetter[][] {
+  const words: TypedLetter[][] = [];
+  let start = 0;
+  for (const word of state.target.split(" ")) {
+    if (start >= state.cursor && !state.extras[start + word.length]) break;
+    const letters: TypedLetter[] = [];
+    for (let offset = 0; offset < word.length; offset++) {
+      const position = start + offset;
+      const char = word[offset] ?? "";
+      const standing = state.typed[position];
+      if (position >= state.cursor || standing === null || standing === undefined) {
+        // Letters after the cursor in the last word were never reached.
+        if (position < state.cursor) letters.push({ char, mark: "missed" });
+        continue;
+      }
+      if (standing !== char) letters.push({ char, typed: standing, mark: "incorrect" });
+      else
+        letters.push({
+          char,
+          mark: state.firstAttempts[position] === "incorrect" ? "fixed" : "correct",
+        });
+    }
+    for (const char of state.extras[start + word.length] ?? "") {
+      letters.push({ char, mark: "extra" });
+    }
+    if (letters.length) words.push(letters);
+    start += word.length + 1;
+  }
+  return words;
+}

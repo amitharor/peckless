@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { consistencyOf, replaySession, runDetail, type SessionEvent } from "../src/index.js";
+import {
+  consistencyOf,
+  replaySession,
+  runDetail,
+  type SessionEvent,
+  typedWords,
+} from "../src/index.js";
 
 function typed(target: string, keys: string, gapMs: number) {
   const events: SessionEvent[] = [...keys].map((char, index) => ({
@@ -45,5 +51,27 @@ describe("consistency", () => {
     expect(consistencyOf([70, 72, 68, 71])).toBeGreaterThan(95);
     expect(consistencyOf([80, 10, 80, 10])).toBeLessThan(50);
     expect(consistencyOf([60])).toBeNull();
+  });
+});
+
+describe("the words typed", () => {
+  it("marks each letter", () => {
+    const events: SessionEvent[] = [
+      ..."ax".split("").map((char, index) => ({ type: "insert" as const, char, at: index * 100 })),
+      { type: "backspace", at: 250 },
+      { type: "insert", char: "b", at: 300 },
+      ..." cx dee".split("").map((char, index) => ({
+        type: "insert" as const,
+        char,
+        at: 400 + index * 100,
+      })),
+    ];
+    const words = typedWords(replaySession({ target: "ab cd de ef" }, events));
+    expect(words.map((word) => word.map((letter) => letter.mark))).toEqual([
+      ["correct", "fixed"],
+      ["correct", "incorrect"],
+      ["correct", "correct", "extra"],
+    ]);
+    expect(words[1]?.[1]).toMatchObject({ char: "d", typed: "x" });
   });
 });

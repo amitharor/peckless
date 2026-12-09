@@ -53,7 +53,14 @@ export {
   XP_PER_LEVEL,
   xpFor,
 } from "./course.js";
-export { consistencyOf, type RunDetail, runDetail } from "./detail.js";
+export {
+  consistencyOf,
+  type LetterMark,
+  type RunDetail,
+  runDetail,
+  type TypedLetter,
+  typedWords,
+} from "./detail.js";
 export { classifyError, ERROR_HELP, type ErrorKind, summarizeErrors } from "./errors.js";
 export { type BrowserEdit, type Edit, interpretEdit } from "./input.js";
 export {
