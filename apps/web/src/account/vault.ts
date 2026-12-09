@@ -198,6 +198,8 @@ export interface Settings {
   readonly beat: boolean | null;
   /** Flow and Code run length in seconds; null when never chosen. */
   readonly flowSeconds: number | null;
+  /** Typing choices (see settings/prefs.ts), each checked when read. */
+  readonly typing: Readonly<Record<string, unknown>>;
   /**
    * Whether this typist's model weights may be averaged into the prior that
    * new typists start from. Off unless chosen. See api/_lib/prior.ts.
@@ -222,6 +224,10 @@ export function settings(): Settings {
     guide,
     beat,
     flowSeconds: typeof stored?.flowSeconds === "number" ? stored.flowSeconds : null,
+    typing:
+      stored?.typing && typeof stored.typing === "object" && !Array.isArray(stored.typing)
+        ? stored.typing
+        : {},
     shareModel: stored?.shareModel === true,
   };
 }

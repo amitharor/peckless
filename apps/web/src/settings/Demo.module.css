@@ -1,0 +1,181 @@
+/* A line that types itself, drawn the way the real typing screen is. */
+.demo {
+  --demo-size: 1.9rem;
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 1.4rem 1.6rem 1.6rem;
+  border-radius: 1.5rem;
+  background: var(--paper-raised);
+  min-width: 0;
+}
+
+.demo[data-font="s"] {
+  --demo-size: 1.5rem;
+}
+
+.demo[data-font="l"] {
+  --demo-size: 2.3rem;
+}
+
+.demo[data-font="xl"] {
+  --demo-size: 2.75rem;
+}
+
+.hud {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.8rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud b {
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.clock b {
+  color: var(--yolk-deep);
+}
+
+.clockOff {
+  font-style: italic;
+}
+
+.liveNumbers {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
+}
+
+.track {
+  display: block;
+  height: 0.3rem;
+  border-radius: 99em;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--yolk-deep);
+  transform-origin: left;
+  transition: transform 150ms linear;
+}
+
+.stage {
+  position: relative;
+  font-family: var(--font-type);
+  font-size: var(--demo-size);
+  transition: font-size 200ms ease;
+}
+
+.line {
+  margin: 0;
+  color: var(--pending);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.correct {
+  color: var(--ink);
+}
+
+.fixed {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--yolk-deep);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.2em;
+}
+
+.incorrect {
+  color: var(--error);
+  text-decoration: underline wavy;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.22em;
+}
+
+.miss {
+  background: color-mix(in srgb, var(--error) 22%, transparent);
+  border-radius: 0.12em;
+}
+
+.pending {
+  color: var(--pending);
+}
+
+[data-pulse] {
+  animation: pulse 260ms ease-out;
+}
+
+@keyframes pulse {
+  from {
+    text-shadow: 0 0 0.5em var(--yolk);
+  }
+}
+
+/* The caret carries a bar; its shape and glide follow the settings. */
+.caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: transform 80ms ease-out;
+}
+
+.demo[data-smooth="off"] .caret {
+  transition: none;
+}
+
+.bar {
+  position: absolute;
+  top: 0.2em;
+  left: -0.07em;
+  width: 0.13em;
+  height: 1.2em;
+  border-radius: 1em;
+  background: var(--yolk-deep);
+}
+
+.demo[data-caret="block"] .bar {
+  left: 0;
+  width: 0.6em;
+  border-radius: 0.12em;
+  opacity: 0.45;
+}
+
+.demo[data-caret="underline"] .bar {
+  top: 1.32em;
+  left: 0;
+  width: 0.6em;
+  height: 0.12em;
+}
+
+.pace {
+  position: absolute;
+  top: 0.2em;
+  left: -0.06em;
+  width: 0.13em;
+  height: 1.2em;
+  border-radius: 1em;
+  background: var(--ink-soft);
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .fill,
+  .stage {
+    transition: none;
+  }
+
+  [data-pulse] {
+    animation: none;
+  }
+}

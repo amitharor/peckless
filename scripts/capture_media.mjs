@@ -186,6 +186,8 @@ await page.keyboard.press("Escape");
 // 6. Settings: every choice beside a preview of what it changes.
 await page.getByRole("button", { name: "Settings" }).click();
 await page.getByRole("heading", { name: "Settings", level: 1 }).waitFor();
+// The preview types itself; catch it mid line.
+await page.waitForTimeout(2600);
 await shot("settings");
 
 // 7. Learn: the course map, then the first lesson's first screens.

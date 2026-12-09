@@ -48,6 +48,11 @@ function tone(
 }
 
 export const playKey = () => tone(1250, 45, "triangle", 0.05);
+/** A deeper, rounder key, like a heavy mechanical switch. */
+export const playThock = () => {
+  tone(190, 70, "sine", 0.12);
+  tone(2400, 12, "square", 0.012);
+};
 export const playMiss = () => tone(150, 150, "sine", 0.14);
 export function playWin(stars: number): void {
   [523, 659, 784].slice(0, Math.max(1, stars)).forEach((note, index) => {

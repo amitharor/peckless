@@ -48,7 +48,17 @@ export interface ControllerElements {
   /** The clean streak counter and its bar; both optional. */
   readonly streak?: HTMLElement | null;
   readonly streakBar?: HTMLElement | null;
+  /** A second caret that moves at a steady speed, to race against. */
+  readonly pace?: HTMLElement | null;
+  /** Speed and first try accuracy so far, while typing. */
+  readonly liveWpm?: HTMLElement | null;
+  readonly liveAccuracy?: HTMLElement | null;
+  /** A bar that fills as the time (or the text) runs out. */
+  readonly progress?: HTMLElement | null;
 }
+
+/** When Backspace works: always, only within the current word, or never. */
+export type BackspaceRule = "any" | "word" | "never";
 
 export interface ControllerOptions {
   readonly target: string;
@@ -67,6 +77,11 @@ export interface ControllerOptions {
   readonly onEvent?: (event: SessionEvent) => void;
   /** Called after every key that was judged, with whether it was right. */
   readonly onKey?: (clean: boolean) => void;
+  readonly backspace?: BackspaceRule;
+  /** Words per minute for the pace caret, or null for none. */
+  readonly paceWpm?: number | null;
+  /** Glide the caret between letters, or jump straight to each one. */
+  readonly smoothCaret?: boolean;
 }
 
 const TICK_MS = 100;
@@ -114,6 +129,7 @@ export class PracticeController {
   private caretFrame = 0;
   private caretTime = 0;
   private measureFrame = 0;
+  private paceFrame = 0;
   private readonly resize: ResizeObserver;
   private readonly abort = new AbortController();
 
@@ -152,6 +168,8 @@ export class PracticeController {
     this.resize.disconnect();
     cancelAnimationFrame(this.measureFrame);
     cancelAnimationFrame(this.caretFrame);
+    cancelAnimationFrame(this.paceFrame);
+    this.resetPace();
     window.clearInterval(this.tickHandle);
     this.activeKey?.classList.remove(this.options.classes.nextKey);
     this.activeShift?.classList.remove(this.options.classes.nextKey);
@@ -273,7 +291,18 @@ export class PracticeController {
     notice.hidden = text === "";
   }
 
+  /** Backspace within the rules the typist chose. */
+  private mayDelete(): boolean {
+    const rule = this.options.backspace ?? "any";
+    if (rule === "any") return true;
+    if (rule === "never") return false;
+    const { cursor, extras, target } = this.state;
+    // Within the word: letters typed past its end, or a letter of the word itself.
+    return Boolean(extras[cursor]) || (cursor > 0 && target[cursor - 1] !== " ");
+  }
+
   private apply(event: SessionEvent): void {
+    if (event.type === "backspace" && !this.mayDelete()) return;
     this.options.onEvent?.(event);
     const before = this.state;
     const after = reduceSession(before, event);
@@ -283,6 +312,7 @@ export class PracticeController {
     if (before.status === "idle" && after.status !== "idle") {
       this.options.onStart();
       this.tickHandle = window.setInterval(() => this.tick(), TICK_MS);
+      this.startPace();
     }
 
     if (after.cursor !== before.cursor) {
@@ -320,10 +350,67 @@ export class PracticeController {
     this.apply({ type: "tick", at: now });
     if (this.state.status === "running" && this.state.startedAt !== null) {
       this.renderClock(now - this.state.startedAt);
+      this.renderLive(now - this.state.startedAt);
     }
   }
 
+  /** Speed and accuracy so far, for typists who want them while they type. */
+  private renderLive(elapsedMs: number): void {
+    const { liveWpm, liveAccuracy } = this.elements;
+    if (!liveWpm && !liveAccuracy) return;
+    let right = 0;
+    let tried = 0;
+    let standing = 0;
+    const { firstAttempts, typed, target, cursor } = this.state;
+    for (let position = 0; position < cursor; position++) {
+      const first = firstAttempts[position];
+      if (first) {
+        tried++;
+        if (first === "correct") right++;
+      }
+      if (typed[position] === target[position]) standing++;
+    }
+    if (liveWpm && elapsedMs > 0) {
+      const wpm = String(Math.round(standing / 5 / (elapsedMs / 60_000)));
+      if (liveWpm.textContent !== wpm) liveWpm.textContent = wpm;
+    }
+    if (liveAccuracy && tried > 0) {
+      const accuracy = `${Math.floor((right / tried) * 100)}%`;
+      if (liveAccuracy.textContent !== accuracy) liveAccuracy.textContent = accuracy;
+    }
+  }
+
+  /** The pace caret glides at a steady speed from the first key on. */
+  private startPace(): void {
+    const { pace } = this.elements;
+    const wpm = this.options.paceWpm ?? null;
+    if (!pace || !wpm || this.options.strip) return;
+    const perMs = (wpm * 5) / 60_000;
+    const step = () => {
+      const { startedAt, status } = this.state;
+      if (status !== "running" || startedAt === null) return;
+      const chars = (performance.now() - startedAt) * perMs;
+      const index = Math.min(Math.floor(chars), this.spans.length);
+      const x0 = index >= this.spans.length ? this.endX : (this.xs[index] ?? 0);
+      const y = this.ys[Math.min(index, this.spans.length - 1)] ?? 0;
+      const nextY = this.ys[index + 1];
+      const x1 = nextY === y ? (this.xs[index + 1] ?? x0) : x0;
+      pace.style.transform = `translate(${x0 + (x1 - x0) * (chars - index)}px, ${y}px)`;
+      if (!pace.dataset.running) pace.dataset.running = "true";
+      this.paceFrame = requestAnimationFrame(step);
+    };
+    this.paceFrame = requestAnimationFrame(step);
+  }
+
+  private resetPace(): void {
+    const { pace } = this.elements;
+    if (!pace) return;
+    delete pace.dataset.running;
+    pace.style.transform = "";
+  }
+
   private finish(): void {
+    cancelAnimationFrame(this.paceFrame);
     window.clearInterval(this.tickHandle);
     if (this.options.durationMs !== null) this.renderClock(this.options.durationMs);
     this.options.onFinish(this.state);
@@ -407,7 +494,7 @@ export class PracticeController {
     }
     this.targetX = x;
     this.targetY = y;
-    if (newLine || this.state.status === "idle") {
+    if (newLine || this.state.status === "idle" || this.options.smoothCaret === false) {
       // A new line is a jump, not a journey across the page.
       this.caretX = x;
       this.caretY = y;
@@ -483,5 +570,13 @@ export class PracticeController {
         : Math.max(0, Math.ceil((durationMs - elapsedMs) / 1000));
     const label = String(seconds);
     if (this.elements.timer.textContent !== label) this.elements.timer.textContent = label;
+    const { progress } = this.elements;
+    if (progress) {
+      const done =
+        durationMs === null
+          ? this.state.cursor / Math.max(1, this.spans.length)
+          : Math.min(1, elapsedMs / durationMs);
+      progress.style.transform = `scaleX(${done.toFixed(4)})`;
+    }
   }
 }

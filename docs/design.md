@@ -18,9 +18,12 @@ Keep these in mind on every screen. They're the reason the app exists.
 - Numbers come with their reason. A weak key tells you how many tries and
   slips made it weak. A forecast says "at your current rate" because that's
   all it knows.
-- Settings show you their effect before you leave them. You see the theme
-  on a line of typing, the target speed against your own runs, the guide on
-  a keyboard, and you can hear the metronome.
+- Settings show you their effect before you leave them. A line types
+  itself beside each group, in the chosen caret, size, clock, live numbers,
+  pace caret and rules for slips, and changes the moment a choice does. The
+  target sits against your own runs, the guide walks a word on a keyboard,
+  and you can hear the metronome and the key sounds. A search narrows the
+  page to one setting.
 - A run is shown as what happened, not just a total: the speed line with
   your slips on it first, then the numbers, then what to practice.
 - Calm while typing, lively in between. Flow, Code and Drill hide almost
