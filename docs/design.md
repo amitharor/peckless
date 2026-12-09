@@ -38,7 +38,7 @@ component. The one exception is the dark ink used on top of yolk
 | ---------------- | ------------------------------------------------ |
 | `--paper`        | The page                                         |
 | `--paper-raised` | The one surface that holds related things        |
-| `--ink`          | Text, and the speed line                         |
+| `--ink`          | Text, and the speed line of a run                |
 | `--ink-soft`     | Labels and secondary text (4.5:1 or better)      |
 | `--pending`      | Text you haven't typed yet                       |
 | `--yolk`         | The accent: current, chosen, primary             |
@@ -90,7 +90,7 @@ Each of these exists once in the code. Use it instead of restyling a copy.
 | -------------- | ---------------------------------------------------- | ------------------------------------------- |
 | Strip          | Up to five numbers on one surface, split by lines    | `practice/Results.module.css` `.strip`      |
 | Card with rows | One surface, one row per choice, action on the right | `practice/Results.module.css` `.card`       |
-| Speed line     | A run as a line, slips as dots, average dashed       | `practice/SpeedLine.tsx`                    |
+| Run chart      | Speed so far, raw each second, slips, best dashed    | `practice/RunChart.tsx`                     |
 | Key map        | Data drawn on the keyboard's shape                   | `menu/KeySpeeds.tsx`                        |
 | Pill choices   | Two to four options in one pill                      | `settings/Settings.module.css` `.segmented` |
 | Tiles          | Things you own, with an add tile last                | `account/AccountPage.module.css` `.tile`    |
