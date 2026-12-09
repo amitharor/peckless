@@ -69,13 +69,13 @@ explanation. Peckless is built around four ideas:
 <summary><b>More screens</b></summary>
 <br/>
 
-| Stats                                                                                                               | What slows you down                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)               | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png) |
-| **Letter pairs**                                                                                                    | **Rhythm**                                                                                          |
-| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                             | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)             |
-| **Result**                                                                                                          | **Settings**                                                                                        |
-| ![The run as a line with each slip marked, one strip of numbers, and what to practise next](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                        |
+| Stats                                                                                                                       | What slows you down                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)                       | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png) |
+| **Letter pairs**                                                                                                            | **Rhythm**                                                                                          |
+| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                                     | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)             |
+| **Result**                                                                                                                  | **Settings**                                                                                        |
+| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                        |
 
 </details>
 
