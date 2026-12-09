@@ -70,15 +70,15 @@ explanation. Peckless is built around four ideas:
 <summary><b>More screens</b></summary>
 <br/>
 
-| Stats                                                                                                                       | Progress                                                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| ![Usual speed with its margin, bests at every length, and best against average against the last 10](docs/media/stats.png)   | ![Every run with averages of 10 and 100, best so far, and first try accuracy below](docs/media/stats-progress.png) |
-| **Activity**                                                                                                                | **What slows you down**                                                                                            |
-| ![A year of practice as a heatmap, and minutes and average speed by day](docs/media/stats-activity.png)                     | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png)                |
-| **Letter pairs**                                                                                                            | **Rhythm**                                                                                                         |
-| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                                     | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)                            |
-| **Result**                                                                                                                  | **Settings**                                                                                                       |
-| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![Each group of settings beside a line that types itself with them](docs/media/settings.png)                       |
+| Stats                                                                                                                       | Progress                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Usual speed with its margin, bests at every length, and best against average against the last 10](docs/media/stats.png)   | ![Every run with averages of 10 and 100, best so far, and first try accuracy below](docs/media/stats-progress.png)                   |
+| **Activity**                                                                                                                | **What slows you down**                                                                                                              |
+| ![A year of practice as a heatmap, and minutes and average speed by day](docs/media/stats-activity.png)                     | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png)                                  |
+| **Letter pairs**                                                                                                            | **Rhythm**                                                                                                                           |
+| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                                     | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)                                              |
+| **Result**                                                                                                                  | **Settings**                                                                                                                         |
+| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![The typing settings beside one pinned line that types itself with every choice and names the last change](docs/media/settings.png) |
 
 </details>
 

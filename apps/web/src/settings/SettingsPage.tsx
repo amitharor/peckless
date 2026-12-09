@@ -64,6 +64,10 @@ const TERMS: Record<Id, string> = {
 
 const SearchContext = createContext("");
 
+/** The sections that change how a run looks and sounds, previewed together. */
+const TYPING_IDS: ReadonlyArray<Id> = ["look", "runs", "screen", "sound"];
+const titleOf = (id: Id) => SECTIONS.find((section) => section.id === id)?.title ?? "";
+
 const matches = (query: string, words: string) =>
   query
     .toLowerCase()
@@ -154,6 +158,7 @@ function Look() {
     <Section
       index={at("look")}
       id="look"
+      wide
       title="Look"
       lead="How the text and the caret look while you type."
       control={
@@ -216,7 +221,6 @@ function Look() {
           </Row>
         </div>
       }
-      preview={<Demo prefs={choice} label="A line typing itself in the chosen look" />}
     />
   );
 }
@@ -227,6 +231,7 @@ function Runs() {
     <Section
       index={at("runs")}
       id="runs"
+      wide
       title="Runs"
       lead="How long a run lasts and what a slip costs."
       control={
@@ -290,14 +295,6 @@ function Runs() {
           </Row>
         </div>
       }
-      preview={
-        <Demo
-          prefs={choice}
-          seconds={choice.flowSeconds}
-          show={{ clock: true }}
-          label="A line typing itself, slipping once and handling it the chosen way"
-        />
-      }
     />
   );
 }
@@ -315,6 +312,7 @@ function Screen() {
     <Section
       index={at("screen")}
       id="screen"
+      wide
       title="While you type"
       lead="What's on screen during a run. Less is calmer; more is a race."
       control={
@@ -391,25 +389,17 @@ function Screen() {
           )}
         </div>
       }
-      preview={
-        <Demo
-          prefs={choice}
-          seconds={choice.flowSeconds}
-          show={{ clock: true, live: true, pace: true }}
-          label="A line typing itself with the chosen clock, live numbers and pace caret"
-        />
-      }
     />
   );
 }
 
 function Sound() {
   const choice = usePrefs();
-  const [listening, setListening] = useState(false);
   return (
     <Section
       index={at("sound")}
       id="sound"
+      wide
       title="Sound"
       lead="A sound for each key, and one for a slip, in Flow, Code and Drill."
       control={
@@ -437,19 +427,6 @@ function Sound() {
               onChange={(next) => setPref("errorSound", next === "on")}
             />
           </Row>
-        </div>
-      }
-      preview={
-        <div className={styles.listen}>
-          <Demo prefs={choice} sound={listening} label="A line typing itself with sound" />
-          <button
-            type="button"
-            className={styles.play}
-            aria-pressed={listening}
-            onClick={() => setListening((on) => !on)}
-          >
-            {listening ? "Stop listening" : "Hear it"}
-          </button>
         </div>
       }
     />
@@ -846,6 +823,54 @@ function Data() {
   );
 }
 
+/**
+ * One preview for every typing choice: a line that types itself with all
+ * of them at once, beside the four sections that change it, naming the
+ * last choice made so the change is easy to spot.
+ */
+function LivePreview() {
+  const choice = usePrefs();
+  const [listening, setListening] = useState(false);
+  const [changed, setChanged] = useState<string | null>(null);
+  const before = useRef(choice);
+  useEffect(() => {
+    const previous = before.current;
+    before.current = choice;
+    const key = (Object.keys(NAMES) as (keyof typeof NAMES)[]).find(
+      (name) => previous[name] !== choice[name],
+    );
+    if (!key) return;
+    setChanged(`${NAMES[key]}: ${shown(key, choice[key])}`);
+    const timer = window.setTimeout(() => setChanged(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [choice]);
+  return (
+    <aside className={styles.live} aria-label="Preview of your next run">
+      <div className={styles.liveHead}>
+        <span className={styles.previewLabel}>Your next run</span>
+        <span className={styles.liveChanged} data-on={changed ? "" : undefined} role="status">
+          {changed}
+        </span>
+      </div>
+      <Demo
+        prefs={choice}
+        seconds={choice.flowSeconds}
+        sound={listening}
+        show={{ clock: true, live: true, pace: true }}
+        label="A line typing itself with every typing setting applied"
+      />
+      <button
+        type="button"
+        className={styles.listenButton}
+        aria-pressed={listening}
+        onClick={() => setListening((on) => !on)}
+      >
+        {listening ? "Mute the preview" : "Hear the key sounds"}
+      </button>
+    </aside>
+  );
+}
+
 export function SettingsPage({ saved }: { saved: boolean }) {
   const [query, setQuery] = useState("");
   const none = SECTIONS.every(
@@ -876,18 +901,25 @@ export function SettingsPage({ saved }: { saved: boolean }) {
       </label>
       {none && <p className={styles.lead}>No setting matches "{query}".</p>}
       <SearchContext.Provider value={query}>
-        <Shown id="look">
-          <Look />
-        </Shown>
-        <Shown id="runs">
-          <Runs />
-        </Shown>
-        <Shown id="screen">
-          <Screen />
-        </Shown>
-        <Shown id="sound">
-          <Sound />
-        </Shown>
+        {TYPING_IDS.some((id) => !query || matches(query, `${titleOf(id)} ${TERMS[id]}`)) && (
+          <div className={styles.liveGroup}>
+            <div className={styles.liveSections}>
+              <Shown id="look">
+                <Look />
+              </Shown>
+              <Shown id="runs">
+                <Runs />
+              </Shown>
+              <Shown id="screen">
+                <Screen />
+              </Shown>
+              <Shown id="sound">
+                <Sound />
+              </Shown>
+            </div>
+            <LivePreview />
+          </div>
+        )}
         <Shown id="pace">
           <Pace />
         </Shown>

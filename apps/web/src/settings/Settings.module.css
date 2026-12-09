@@ -783,3 +783,104 @@
 .changeList span {
   color: var(--ink-soft);
 }
+
+/*
+ * The four sections that shape a run share one preview, pinned beside
+ * them while they scroll, instead of a copy in each.
+ */
+.liveGroup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem);
+  align-items: start;
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.liveSections {
+  min-width: 0;
+}
+
+.live {
+  position: sticky;
+  top: var(--space-3);
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2.75rem;
+}
+
+.liveHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  min-height: 1.6rem;
+}
+
+.liveChanged {
+  padding: 0.15rem 0.6rem;
+  border-radius: 99rem;
+  background: var(--yolk);
+  color: #1b1530;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(0.2rem);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+
+.liveChanged[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.listenButton {
+  justify-self: start;
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+  border: 2px solid var(--rule);
+  border-radius: 99rem;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.listenButton[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.listenButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 760px) {
+  /* On a phone the preview leads the group and stays at the top while the rows scroll. */
+  .liveGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live {
+    order: -1;
+    z-index: 2;
+    top: 0;
+    margin-top: 0;
+    padding: 0.5rem 0;
+    background: var(--paper);
+  }
+
+  .listenButton {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveChanged {
+    transition: none;
+  }
+}
