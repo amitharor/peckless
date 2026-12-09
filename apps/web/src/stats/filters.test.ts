@@ -6,6 +6,7 @@ import {
   lengthOf,
   metricRows,
   milestones,
+  records,
   rolling,
   usualLength,
 } from "./filters.js";
@@ -68,5 +69,31 @@ describe("stats filters", () => {
     ]);
     // Dropping back and climbing again plants nothing new.
     expect(milestones([45, 44, 46, 49])).toEqual([]);
+  });
+
+  it("finds each record and when it was set", () => {
+    const at = (daysAgo: number, wpm: number, accuracy: number, consistency: number) =>
+      run(daysAgo, { wpm, firstAttemptAccuracy: accuracy, consistency, elapsedMs: 30_000 });
+    // Days 10 to 7 in a row, then a gap, then days 3 and 2.
+    const flow = [
+      at(10, 40, 0.95, 70),
+      at(9, 44, 1, 72),
+      at(8, 50, 0.97, 81),
+      at(8, 52, 0.96, 75),
+      at(8, 54, 0.94, 74),
+      at(7, 49, 1, 69),
+      at(3, 61, 0.92, 66),
+      at(2, 55, 0.98, 78),
+    ];
+    const found = Object.fromEntries(records(flow, flow).map((record) => [record.id, record]));
+    expect(found.fastest?.value).toBe(61);
+    // Two perfect runs: the faster one, 49 wpm, holds it.
+    expect(found.cleanest?.with).toBe(49);
+    expect(found.steadiest?.value).toBe(81);
+    // Only day 8 has three runs.
+    expect(found.bestDay?.value).toBe(52);
+    expect(found.streak?.value).toBe(4);
+    expect(found.streak?.until).toBeGreaterThan(found.streak?.at ?? 0);
+    expect(records([], [])).toEqual([]);
   });
 });

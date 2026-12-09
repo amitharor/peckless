@@ -271,6 +271,7 @@ await statsCast.send("Page.stopScreencast");
 for (const [id, name] of [
   ["progress", "stats-progress"],
   ["race", "stats-race"],
+  ["records", "stats-records"],
   ["activity", "stats-activity"],
   ["habits", "stats-model"],
   ["pairs", "stats-pairs"],
