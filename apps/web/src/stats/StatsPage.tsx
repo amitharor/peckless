@@ -1,4 +1,5 @@
 import {
+  autoTargetWpm,
   calibration,
   calibrationError,
   correlationIsClear,
@@ -14,37 +15,31 @@ import {
   MODEL_READY,
   MODEL_READY_WITH_PRIOR,
   median,
-  medianInterval,
   modelQuality,
   quantile,
   type SkillProfile,
   stamina,
-  streaks,
   timeOfDay,
   warmUp,
 } from "@peckless/core";
-import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { fetchRuns, getState, type Run, runsThisVisit, settings } from "../account/vault.js";
 import menu from "../menu/Menu.module.css";
 import { Page, Section } from "../page/Page.js";
 import { GAP_BIN_MS, GAP_BINS } from "../practice/clock.js";
 import { loadModel } from "../practice/model.js";
 import { loadProfile } from "../practice/profile.js";
-import { targetWpm } from "../practice/target.js";
+import { RunChart } from "../practice/RunChart.js";
+import { usePrefs } from "../settings/prefs.js";
 import page from "../settings/Settings.module.css";
-import {
-  type Bar,
-  Bars,
-  Calendar,
-  CalibrationPlot,
-  Columns,
-  PairGrid,
-  ProgressChart,
-  Scatter,
-  Spark,
-} from "./charts.js";
+import { Daily, Histogram } from "./Activity.js";
+import { type Bar, Bars, Calendar, CalibrationPlot, Columns, PairGrid, Scatter } from "./charts.js";
+import { inRange, isFlow, lengthOf, RANGES, type RangeId, usualLength } from "./filters.js";
 import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
+import { Numbers } from "./Numbers.js";
+import { RunsChart } from "./RunsChart.js";
 import styles from "./Stats.module.css";
+import type { Summary, Typed } from "./types.js";
 
 /**
  * Stats: a report on how you type. Every section opens with what the data
@@ -54,45 +49,11 @@ import styles from "./Stats.module.css";
  * See docs/ml.md for the model, the curve and the statistics.
  */
 
-interface Summary {
-  readonly wpm?: number;
-  /** The length the run was set to; older runs were all 30 s. */
-  readonly durationMs?: number | null;
-  readonly perSecond?: {
-    readonly wpm: ReadonlyArray<number>;
-    readonly raw: ReadonlyArray<number>;
-    readonly slips: ReadonlyArray<number>;
-  } | null;
-  readonly consistency?: number | null;
-  readonly chars?: {
-    readonly correct: number;
-    readonly incorrect: number;
-    readonly extra: number;
-    readonly missed: number;
-  } | null;
-  readonly rawWpm?: number;
-  readonly elapsedMs?: number;
-  readonly firstAttemptAccuracy?: number | null;
-  readonly positionsAttempted?: number;
-  readonly comparable?: boolean;
-  readonly errorKinds?: Partial<Record<ErrorKind, number>>;
-  readonly thirds?: readonly [number, number, number] | null;
-  readonly peakWpm?: number | null;
-  readonly evenness?: number | null;
-  readonly gaps?: ReadonlyArray<number>;
-}
-
-interface Typed {
-  readonly run: Run;
-  readonly at: number;
-  readonly s: Summary;
-  /** Total practice minutes, every mode, when this run ended. */
-  readonly practiced: number;
-}
-
 const SECTIONS = [
   { id: "overview", title: "Overview" },
   { id: "progress", title: "Progress" },
+  { id: "spread", title: "Spread" },
+  { id: "activity", title: "Activity" },
   { id: "tradeoff", title: "Speed and accuracy" },
   { id: "rhythm", title: "Rhythm" },
   { id: "habits", title: "What slows you" },
@@ -290,189 +251,29 @@ function NextGains({ gains, wpm }: { gains: ReturnType<typeof nextGains>; wpm: n
   );
 }
 
-function Overview({
-  typed,
-  flow,
-  profile,
-  now,
-}: {
-  typed: Typed[];
-  flow: Typed[];
-  profile: SkillProfile;
-  now: number;
-}) {
-  const speeds = flow.map((item) => item.s.wpm ?? 0);
-  const recent = speeds.slice(-10);
-  const first = speeds.slice(0, 10);
-  const typical = medianInterval(recent);
-  const change = speeds.length >= 15 ? (median(recent) ?? 0) - (median(first) ?? 0) : null;
-  const accuracy = flow
-    .map((item) => item.s.firstAttemptAccuracy)
-    .filter((value): value is number => typeof value === "number");
-  const recentAccuracy = median(accuracy.slice(-10));
-  const spread =
-    recent.length >= 5 ? ((quantile(recent, 0.9) ?? 0) - (quantile(recent, 0.1) ?? 0)) / 2 : null;
-  const peak = Math.max(0, ...typed.map((item) => item.s.peakWpm ?? 0));
-  const evenness = typed
-    .map((item) => item.s.evenness)
-    .filter((value): value is number => typeof value === "number");
-  const streak = streaks(
-    typed.map((item) => item.at),
-    now,
-  );
-  const minutes = typed.at(-1)?.practiced ?? 0;
-  const keys = typed.reduce((sum, item) => sum + (item.s.positionsAttempted ?? 0), 0);
-  const byDay = new Map<string, number>();
-  for (const item of typed) {
-    const day = dayOf(item.at);
-    byDay.set(day, (byDay.get(day) ?? 0) + (item.s.elapsedMs ?? 0) / 60_000);
-  }
-
-  return (
-    <section id="overview" className={styles.overview} aria-labelledby="overview-title">
-      <h2 id="overview-title" className={styles.hidden}>
-        Overview
-      </h2>
-      <div className={styles.hero}>
-        <p className={styles.heroNumber}>
-          {typical ? round(typical.median) : speeds.length ? round(speeds.at(-1) ?? 0) : "–"}
-          <span className={styles.heroUnit}>wpm</span>
-        </p>
-        <div className={styles.heroText}>
-          {typical ? (
-            <p className={page.statement}>
-              Your typical Flow speed is <b>{round(typical.median)} wpm</b>, give or take{" "}
-              <b>{Math.max(1, round((typical.high - typical.low) / 2))}</b>.
-              {change !== null && (
-                <>
-                  {" "}
-                  That's <b>{signed(change)}</b> since your first ten runs.
-                </>
-              )}
-            </p>
-          ) : (
-            <Needs>
-              Five Flow runs give a typical speed with a margin of error. You have {speeds.length}.
-            </Needs>
-          )}
-          <p className={page.lead}>
-            {typed.length.toLocaleString()} runs · {duration(minutes)} of practice ·{" "}
-            {keys.toLocaleString()} keys · {streak.days} {streak.days === 1 ? "day" : "days"}
-          </p>
-        </div>
-      </div>
-      <Strip
-        cells={[
-          {
-            label: "first try",
-            value: recentAccuracy === null ? "n/a" : percent(recentAccuracy, 1),
-            note: "median, last 10 Flow runs",
-            spark: <Spark values={accuracy.slice(-20)} label="First try accuracy, last 20 runs" />,
-          },
-          {
-            label: "consistency",
-            value: spread === null ? "n/a" : `±${round(spread)}`,
-            note: "wpm between your runs",
-            spark: <Spark values={recent} label="Flow speed, last 10 runs" />,
-          },
-          {
-            label: "peak burst",
-            value: peak ? round(peak) : "n/a",
-            note: "fastest 5 seconds",
-          },
-          {
-            label: "rhythm",
-            value: evenness.length ? percent(median(evenness.slice(-10)) ?? 0) : "n/a",
-            note: "evenness between keys",
-            spark: <Spark values={evenness.slice(-20)} label="Rhythm, last 20 runs" />,
-          },
-          {
-            label: "streak",
-            value: `${streak.current} ${streak.current === 1 ? "day" : "days"}`,
-            note: `longest ${streak.longest}`,
-          },
-        ]}
-      />
-      {typical && (
-        <NextGains gains={nextGains(typed, profile, now, typical.median)} wpm={typical.median} />
-      )}
-      <figure className={styles.calendarFigure}>
-        <figcaption className={page.previewLabel}>
-          <span>practice, last 26 weeks</span>
-          <span className={styles.legend}>
-            less
-            {[0, 1, 2, 3, 4].map((level) => (
-              <i key={level} className={styles.legendBox} data-level={level} />
-            ))}
-            more
-          </span>
-        </figcaption>
-        <Calendar minutesByDay={byDay} now={now} weeks={26} />
-      </figure>
-    </section>
-  );
-}
-
-function Progress({ typed, flow, target }: { typed: Typed[]; flow: Typed[]; target: number }) {
+function Progress({ flow, target, length }: { flow: Typed[]; target: number; length: number }) {
   const points = flow.map((item) => ({ minutes: item.practiced, wpm: item.s.wpm ?? 0 }));
   const curve = learningCurve(points, target);
   const days = new Set(flow.map((item) => dayOf(item.at))).size;
   const usable = curve && curve.fit >= MIN_CURVE_FIT && days >= 3 ? curve : null;
-  const last = points.at(-1)?.minutes ?? 0;
-  const intercept = usable ? Math.log(usable.now) - usable.exponent * Math.log(last) : 0;
-  const curveAt = (minutes: number) =>
-    Math.exp(intercept + (usable?.exponent ?? 0) * Math.log(minutes));
-  // How fast you are improving right now: the slope of the curve, per hour.
-  const perHour = usable ? usable.exponent * (usable.now / Math.max(1, last)) * 60 : null;
-  const best = [...flow].sort((a, b) => (b.s.wpm ?? 0) - (a.s.wpm ?? 0))[0];
-  const cleanest = [...flow]
-    .filter((item) => (item.s.wpm ?? 0) >= (median(flow.map((each) => each.s.wpm ?? 0)) ?? 0))
-    .sort((a, b) => (b.s.firstAttemptAccuracy ?? 0) - (a.s.firstAttemptAccuracy ?? 0))[0];
-  const byDay = new Map<string, number>();
-  for (const item of typed) {
-    byDay.set(dayOf(item.at), (byDay.get(dayOf(item.at)) ?? 0) + (item.s.elapsedMs ?? 0) / 60_000);
-  }
-  const busiest = [...byDay].sort((a, b) => b[1] - a[1])[0];
-  const date = (time: number) =>
-    new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // Speed against hours of practice: the straight line through every run.
+  const hours = linearFit(
+    points.map((point) => point.minutes / 60),
+    points.map((point) => point.wpm),
+  );
+  const rate = hours && correlationIsClear(hours.r, hours.n) ? hours.slope : null;
 
-  let statement: ReactNode;
-  if (!curve) {
-    statement = (
-      <Needs>
-        The forecast needs {8 - Math.min(points.length, 8)} more Flow runs. It fits a curve to how
-        your speed grows with practice time.
-      </Needs>
-    );
-  } else if (!usable) {
-    statement = (
-      <Needs>
-        No forecast yet: the curve only explains {percent(curve.fit)} of the spread between your
-        Flow runs{days < 3 ? `, over ${days} ${days === 1 ? "day" : "days"}` : ""}. It needs half,
-        across three days or more, before it predicts anything.
-      </Needs>
-    );
-  } else if (usable.minutesTo === 0) {
-    statement = (
-      <p className={page.statement}>
-        You're past your <b>{target} wpm</b> target. Raise it in Settings to keep the drills
-        pushing.
-      </p>
-    );
-  } else if (usable.minutesTo === null) {
-    statement = (
-      <p className={page.statement}>
-        Your speed has <b>levelled off</b>. More of the same won't move it much; drill your slowest
-        keys and pairs instead.
-      </p>
-    );
-  } else {
-    statement = (
-      <p className={page.statement}>
-        At your rate you reach <b>{target} wpm</b> after about{" "}
-        <b>{usable.minutesTo < 10 ? "a few more runs" : duration(usable.minutesTo)}</b> of practice.
-        Right now each hour adds <b>{(perHour ?? 0).toFixed(1)} wpm</b>.
-      </p>
+  let forecast: ReactNode = null;
+  if (usable?.minutesTo === 0) {
+    forecast = <>Past your {target} wpm target.</>;
+  } else if (usable?.minutesTo === null) {
+    forecast = <>Levelled off: drill slow keys and pairs, not more of the same.</>;
+  } else if (usable && usable.minutesTo !== null) {
+    forecast = (
+      <>
+        <b>{target} wpm</b> in about{" "}
+        <b>{usable.minutesTo < 10 ? "a few runs" : duration(usable.minutesTo)}</b> of practice.
+      </>
     );
   }
   return (
@@ -482,62 +283,136 @@ function Progress({ typed, flow, target }: { typed: Typed[]; flow: Typed[]; targ
       title="Progress"
       wide
       lead={
-        <>
-          {statement}
-          <p className={page.lead}>
-            {usable
-              ? `Speed grows as practice time to the power ${usable.exponent.toFixed(2)}, the power law of practice, and the curve explains ${percent(usable.fit)} of the spread between your runs. Gains slowing down is how skill works, not a plateau. The dashed line is where the curve goes next.`
-              : "Each dot is one 30 second Flow run, placed by how much you had practised when you typed it."}
-          </p>
-        </>
+        points.length < 8 ? (
+          <Needs>
+            Trends need {8 - points.length} more {length} s Flow runs.
+          </Needs>
+        ) : (
+          <>
+            <p className={page.statement}>
+              {rate !== null ? (
+                <>
+                  <b>{signed(rate, 1)} wpm</b> per hour of typing.
+                </>
+              ) : (
+                <>No clear change per hour of typing yet.</>
+              )}{" "}
+              {forecast}
+            </p>
+            <p className={page.lead}>
+              {usable
+                ? `Forecast from the power law of practice, fit ${percent(usable.fit)}.`
+                : curve
+                  ? `No forecast: the curve explains ${percent(curve.fit)} of the spread${days < 3 ? ` over ${days} ${days === 1 ? "day" : "days"}` : ""}; it needs 50% over 3 days.`
+                  : null}
+            </p>
+          </>
+        )
       }
       preview={
-        points.length >= 2 ? (
-          <div className={styles.split}>
-            <figure className={styles.surface}>
-              <ProgressChart
-                runs={points}
-                target={target}
-                curve={
-                  usable
-                    ? { exponent: usable.exponent, at: curveAt, minutesTo: usable.minutesTo }
-                    : null
-                }
-              />
-            </figure>
-            <dl className={styles.records}>
-              <div className={styles.record}>
-                <dt>Best run</dt>
-                <dd>
-                  <b>{round(best?.s.wpm ?? 0)} wpm</b> {best && date(best.at)}
-                </dd>
-              </div>
-              <div className={styles.record}>
-                <dt>Cleanest fast run</dt>
-                <dd>
-                  <b>{percent(cleanest?.s.firstAttemptAccuracy ?? 0, 1)}</b> at{" "}
-                  {round(cleanest?.s.wpm ?? 0)} wpm
-                </dd>
-              </div>
-              <div className={styles.record}>
-                <dt>Biggest day</dt>
-                <dd>
-                  <b>{duration(busiest?.[1] ?? 0)}</b>{" "}
-                  {busiest && date(new Date(`${busiest[0]}T12:00`).getTime())}
-                </dd>
-              </div>
-              <div className={styles.record}>
-                <dt>Raw speed</dt>
-                <dd>
-                  <b>{round(median(flow.slice(-10).map((item) => item.s.rawWpm ?? 0)) ?? 0)} wpm</b>{" "}
-                  counting slips
-                </dd>
-              </div>
-            </dl>
-          </div>
+        flow.length >= 2 ? (
+          <figure className={styles.surface}>
+            <RunsChart runs={flow} />
+          </figure>
         ) : (
-          <Empty>Your speed appears here after two Flow runs.</Empty>
+          <Empty>Your runs appear here after two {length} s Flow runs.</Empty>
         )
+      }
+    />
+  );
+}
+
+function Spread({ flow, length }: { flow: Typed[]; length: number }) {
+  const speeds = flow.map((item) => item.s.wpm ?? 0);
+  const low = quantile(speeds, 0.25);
+  const high = quantile(speeds, 0.75);
+  return (
+    <Section
+      index={at("spread")}
+      id="spread"
+      title="Spread"
+      wide
+      lead={
+        speeds.length < 3 || low === null || high === null ? (
+          <Needs>
+            The spread needs {3 - speeds.length} more {length} s Flow runs.
+          </Needs>
+        ) : (
+          <p className={page.statement}>
+            Half your runs land between <b>{round(low)}</b> and <b>{round(high)} wpm</b>.
+          </p>
+        )
+      }
+      preview={
+        speeds.length >= 3 ? (
+          <figure className={styles.surface}>
+            <Histogram runs={flow} />
+          </figure>
+        ) : (
+          <Empty>A histogram of your speeds appears after three runs.</Empty>
+        )
+      }
+    />
+  );
+}
+
+function Activity({
+  all,
+  ranged,
+  flow,
+  days,
+  now,
+}: {
+  all: Typed[];
+  ranged: Typed[];
+  flow: Typed[];
+  days: number;
+  now: number;
+}) {
+  const byDay = new Map<string, number>();
+  for (const item of all) {
+    byDay.set(dayOf(item.at), (byDay.get(dayOf(item.at)) ?? 0) + (item.s.elapsedMs ?? 0) / 60_000);
+  }
+  const since = now - days * 86_400_000;
+  const active = [...byDay].filter(([day]) => new Date(`${day}T12:00`).getTime() >= since);
+  const minutes = active.reduce((sum, [, value]) => sum + value, 0);
+  const busiest = [...byDay].sort((a, b) => b[1] - a[1])[0];
+  return (
+    <Section
+      index={at("activity")}
+      id="activity"
+      title="Activity"
+      wide
+      lead={
+        <p className={page.statement}>
+          <b>{active.length}</b> of the last {days} days, <b>{duration(minutes)}</b> in all.
+          {busiest && (
+            <>
+              {" "}
+              Biggest day <b>{duration(busiest[1])}</b>.
+            </>
+          )}
+        </p>
+      }
+      preview={
+        <div className={styles.stack}>
+          <figure className={styles.surface}>
+            <figcaption className={page.previewLabel}>
+              <span>practice, last 12 months</span>
+              <span className={styles.legend}>
+                less
+                {[0, 1, 2, 3, 4].map((level) => (
+                  <i key={level} className={styles.legendBox} data-level={level} />
+                ))}
+                more
+              </span>
+            </figcaption>
+            <Calendar minutesByDay={byDay} now={now} weeks={53} />
+          </figure>
+          <figure className={styles.surface}>
+            <Daily typed={ranged} speedRuns={flow} days={days} now={now} />
+          </figure>
+        </div>
       }
     />
   );
@@ -588,13 +463,10 @@ function Tradeoff({ flow }: { flow: Typed[] }) {
               )}
             </p>
             <p className={page.lead}>
-              {helps
-                ? "When you're in rhythm, everything works at once. Runs that go badly go badly on both counts, so a calm start matters more than a fast one."
-                : costs
-                  ? "You're trading accuracy for speed. Slow down until slips are rare, then let speed come back; fixing a slip costs more time than typing carefully."
-                  : "You can push the pace. Raise your target speed and let Drill lean on speed rather than errors."}{" "}
-              Your floor is {round(floor ?? 0)} and your ceiling {round(ceiling ?? 0)} wpm; closing
-              that gap is the quickest gain you have.
+              {costs
+                ? "Slow down until slips are rare; a slip costs more than careful typing."
+                : "Room to push the pace."}{" "}
+              Floor {round(floor ?? 0)}, ceiling {round(ceiling ?? 0)} wpm.
             </p>
           </>
         ) : (
@@ -665,11 +537,9 @@ function Rhythm({ typed }: { typed: Typed[] }) {
               <b>{percent(slowTime / allTime)}</b> of your typing time.
             </p>
             <p className={page.lead}>
-              Your typical gap between keys is about {round(medianMs)} ms,{" "}
-              {(1000 / medianMs).toFixed(1)} keys a second. Fast typists aren't fast everywhere;
-              they just never stop. Read a word ahead, and turn on the beat in Settings to smooth
-              out the pauses. Rhythm across your last runs:{" "}
-              {evenness.length ? percent(median(evenness.slice(-10)) ?? 0) : "n/a"} even.
+              {round(medianMs)} ms between keys, {(1000 / medianMs).toFixed(1)} a second,{" "}
+              {evenness.length ? percent(median(evenness.slice(-10)) ?? 0) : "n/a"} even. Read a
+              word ahead to cut the long gaps.
             </p>
           </>
         ) : (
@@ -770,10 +640,8 @@ function Habits() {
           <>
             <p className={page.statement}>{statement}</p>
             <p className={page.lead}>
-              A model of your typing weighs every habit against all the others at once, so each one
-              is its own effect. It learns in this browser after every Flow and Drill run and is
-              tested on each key before it learns from it. When no single key stands out, Drill uses
-              it to pick words full of these habits.
+              Each habit with all the others held equal, learned from your Flow and Drill runs and
+              tested on keys it hadn't seen.
             </p>
           </>
         ) : (
@@ -951,9 +819,8 @@ function Pairs({ profile, now }: { profile: SkillProfile; now: number }) {
               )}
             </p>
             <p className={page.lead}>
-              Speed lives between keys, not on them. The grid shows every pair among your{" "}
-              {letters.length} most used letters: darker is slower against your typical{" "}
-              {round(typical)} ms, crossed slips often. Drill picks from the darkest cells.
+              Your {letters.length} most used letters, pair by pair: darker is slower than your
+              typical {round(typical)} ms, crossed slips often.
             </p>
           </>
         ) : (
@@ -1099,10 +966,10 @@ function Timing({ flow }: { flow: Typed[] }) {
             <p className={page.lead}>
               {peak && (peak.change ?? 0) > 1
                 ? `Warm up with ${peak.place - 1} easy ${peak.place === 2 ? "run" : "runs"} before anything you want to count.`
-                : "A gain only counts when it repeats across at least five days."}{" "}
+                : "A gain counts once it repeats across five days."}{" "}
               {day.verdict?.clear
-                ? `We're 95% sure the difference is between ${round(day.verdict.low)} and ${round(day.verdict.high)} wpm.`
-                : "A time of day is only called faster when the difference is bigger than the noise between your runs."}
+                ? `95% interval ${round(day.verdict.low)} to ${round(day.verdict.high)} wpm.`
+                : ""}
             </p>
           </>
         ) : (
@@ -1196,10 +1063,8 @@ function Stamina({ flow }: { flow: Typed[] }) {
             </p>
             <p className={page.lead}>
               {read.clear && change < 0
-                ? "Tension builds as a run goes on. Relax your shoulders and keep a steady beat instead of sprinting the start."
-                : read.clear
-                  ? "You speed up once you're warmed up. The first seconds are slow for everyone, so they're left out."
-                  : `Over ${read.runs} runs the change is somewhere between ${signed(read.low * 100)}% and ${signed(read.high * 100)}%, which includes none at all.`}
+                ? "Relax and keep a steady beat rather than sprinting the start."
+                : `${read.runs} runs, 90% interval ${signed(read.low * 100)}% to ${signed(read.high * 100)}%.`}
             </p>
           </>
         ) : (
@@ -1257,11 +1122,10 @@ function Keys({ profile, target, now }: { profile: SkillProfile; target: number;
               {slowest && <> Slowest: {named.join(", ")}.</>}
             </p>
             <p className={page.lead}>
-              Each key fills toward your target, so a pale patch is a slow part of a hand.
+              Each key fills toward your target.
               {slowest?.sessions
-                ? ` At your current rate ${slowest.key.toUpperCase()} gets there in about ${slowest.sessions} more ${slowest.sessions === 1 ? "session" : "sessions"}.`
-                : ""}{" "}
-              Drill picks the slow ones once your accuracy holds.
+                ? ` ${slowest.key.toUpperCase()} gets there in about ${slowest.sessions} more ${slowest.sessions === 1 ? "session" : "sessions"}.`
+                : ""}
             </p>
           </>
         )
@@ -1281,19 +1145,93 @@ function Keys({ profile, target, now }: { profile: SkillProfile; target: number;
 
 type Mode = "all" | "flow" | "code" | "drill" | "learn";
 
-function Runs({ typed }: { typed: Typed[] }) {
+type SortKey = "when" | "wpm" | "raw" | "accuracy" | "consistency";
+
+const SORTS: ReadonlyArray<{ key: SortKey; label: string; read: (item: Typed) => number }> = [
+  { key: "when", label: "when", read: (item) => item.at },
+  { key: "wpm", label: "wpm", read: (item) => item.s.wpm ?? -1 },
+  { key: "raw", label: "raw", read: (item) => item.s.rawWpm ?? -1 },
+  { key: "accuracy", label: "first try", read: (item) => item.s.firstAttemptAccuracy ?? -1 },
+  { key: "consistency", label: "consistency", read: (item) => item.s.consistency ?? -1 },
+];
+
+/** Every run as a spreadsheet would keep it, for anyone who wants to dig further. */
+function toCsv(items: ReadonlyArray<Typed>): string {
+  const head = [
+    "finished",
+    "mode",
+    "length_s",
+    "wpm",
+    "raw",
+    "first_try",
+    "consistency",
+    "correct",
+    "wrong",
+    "extra",
+    "skipped",
+    "time_s",
+  ];
+  const rows = items.map((item) =>
+    [
+      item.run.finishedAt,
+      item.run.mode,
+      item.s.durationMs ? item.s.durationMs / 1000 : "",
+      item.s.wpm?.toFixed(2) ?? "",
+      item.s.rawWpm?.toFixed(2) ?? "",
+      typeof item.s.firstAttemptAccuracy === "number" ? item.s.firstAttemptAccuracy.toFixed(4) : "",
+      item.s.consistency ?? "",
+      item.s.chars?.correct ?? "",
+      item.s.chars?.incorrect ?? "",
+      item.s.chars?.extra ?? "",
+      item.s.chars?.missed ?? "",
+      ((item.s.elapsedMs ?? 0) / 1000).toFixed(1),
+    ].join(","),
+  );
+  return [head.join(","), ...rows].join("\n");
+}
+
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
   const [mode, setMode] = useState<Mode>("all");
   const [limit, setLimit] = useState(PAGE);
-  const shown = [
-    ...(mode === "all" ? typed : typed.filter((item) => item.run.mode === mode)),
-  ].reverse();
+  const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: "when", down: true });
+  const [open, setOpen] = useState<string | null>(null);
+  const read = SORTS.find((option) => option.key === sort.key)?.read ?? ((item: Typed) => item.at);
+  const shown = (mode === "all" ? [...typed] : typed.filter((item) => item.run.mode === mode)).sort(
+    (a, b) => (sort.down ? read(b) - read(a) : read(a) - read(b)),
+  );
+  const order = (key: SortKey) =>
+    setSort((now) => ({ key, down: now.key === key ? !now.down : true }));
+  const header = (key: SortKey, label: string) => (
+    <th
+      scope="col"
+      aria-sort={sort.key === key ? (sort.down ? "descending" : "ascending") : "none"}
+    >
+      <button type="button" className={styles.sort} onClick={() => order(key)}>
+        {label}
+        <i className={styles.sortMark} aria-hidden="true">
+          {sort.key === key ? (sort.down ? "▼" : "▲") : ""}
+        </i>
+      </button>
+    </th>
+  );
   return (
     <section id="runs" className={styles.runs} aria-labelledby="runs-title">
-      <div className={page.sectionText}>
-        <span className={page.number}>{String(at("runs") + 1).padStart(2, "0")}</span>
-        <h2 id="runs-title" className={page.sectionTitle}>
-          Every run
-        </h2>
+      <div className={styles.runsHead}>
+        <div className={page.sectionText}>
+          <span className={page.number}>{String(at("runs") + 1).padStart(2, "0")}</span>
+          <h2 id="runs-title" className={page.sectionTitle}>
+            Every run
+          </h2>
+        </div>
         <div className={menu.choice} role="radiogroup" aria-label="Show">
           {(["all", "flow", "code", "drill", "learn"] as const).map((option) => (
             // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
@@ -1312,6 +1250,14 @@ function Runs({ typed }: { typed: Typed[] }) {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={styles.export}
+          disabled={shown.length === 0}
+          onClick={() => download("peckless-runs.csv", toCsv(shown))}
+        >
+          Export CSV
+        </button>
       </div>
       {shown.length === 0 ? (
         <p className={page.lead}>Nothing here yet.</p>
@@ -1320,46 +1266,89 @@ function Runs({ typed }: { typed: Typed[] }) {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th scope="col">When</th>
-                <th scope="col">Mode</th>
-                <th scope="col">wpm</th>
-                <th scope="col">raw</th>
-                <th scope="col">peak</th>
-                <th scope="col">first try</th>
-                <th scope="col">rhythm</th>
-                <th scope="col">time</th>
+                {header("when", "when")}
+                <th scope="col">mode</th>
+                {header("wpm", "wpm")}
+                {header("raw", "raw")}
+                {header("accuracy", "first try")}
+                {header("consistency", "consistency")}
+                <th scope="col" title="right / wrong / extra / skipped">
+                  characters
+                </th>
+                <th scope="col">
+                  <span className={styles.hidden}>Chart</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {shown.slice(0, limit).map((item) => (
-                <tr key={item.run.finishedAt + item.run.mode}>
-                  <td>
-                    <time dateTime={item.run.finishedAt}>
-                      {new Date(item.at).toLocaleString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "numeric",
-                        minute: "2-digit",
-                      })}
-                    </time>
-                  </td>
-                  <td>
-                    <span className={menu.tag}>{item.run.mode}</span>
-                  </td>
-                  <td>
-                    <b>{round(item.s.wpm ?? 0)}</b>
-                  </td>
-                  <td>{item.s.rawWpm === undefined ? "" : round(item.s.rawWpm)}</td>
-                  <td>{typeof item.s.peakWpm === "number" ? round(item.s.peakWpm) : ""}</td>
-                  <td>
-                    {typeof item.s.firstAttemptAccuracy === "number"
-                      ? percent(item.s.firstAttemptAccuracy, 1)
-                      : ""}
-                  </td>
-                  <td>{typeof item.s.evenness === "number" ? percent(item.s.evenness) : ""}</td>
-                  <td>{Math.round((item.s.elapsedMs ?? 0) / 1000)} s</td>
-                </tr>
-              ))}
+              {shown.slice(0, limit).map((item) => {
+                const id = item.run.finishedAt + item.run.mode;
+                const chars = item.s.chars;
+                const series = item.s.perSecond;
+                return (
+                  <Fragment key={id}>
+                    <tr>
+                      <td>
+                        <time dateTime={item.run.finishedAt}>
+                          {new Date(item.at).toLocaleString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </time>
+                      </td>
+                      <td>
+                        <span className={menu.tag}>{item.run.mode}</span>
+                        {item.s.durationMs ? (
+                          <small className={styles.length}>{item.s.durationMs / 1000} s</small>
+                        ) : null}
+                      </td>
+                      <td>
+                        <b>{round(item.s.wpm ?? 0)}</b>
+                      </td>
+                      <td>{item.s.rawWpm === undefined ? "" : round(item.s.rawWpm)}</td>
+                      <td>
+                        {typeof item.s.firstAttemptAccuracy === "number"
+                          ? percent(item.s.firstAttemptAccuracy, 1)
+                          : ""}
+                      </td>
+                      <td>
+                        {typeof item.s.consistency === "number"
+                          ? `${round(item.s.consistency)}%`
+                          : ""}
+                      </td>
+                      <td className={styles.charCell}>
+                        {chars
+                          ? `${chars.correct}/${chars.incorrect}/${chars.extra}/${chars.missed}`
+                          : ""}
+                      </td>
+                      <td>
+                        {series && series.wpm.length >= 2 && (
+                          <button
+                            type="button"
+                            className={styles.expand}
+                            aria-expanded={open === id}
+                            aria-label="Show this run second by second"
+                            onClick={() => setOpen(open === id ? null : id)}
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M3 17l5-6 4 3 4-7 5 5" />
+                            </svg>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {open === id && series && (
+                      <tr className={styles.chartRow}>
+                        <td colSpan={8}>
+                          <RunChart series={series} small />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -1375,7 +1364,7 @@ function Runs({ typed }: { typed: Typed[] }) {
 
 export function StatsPage() {
   const { runs, failed, account } = useRuns();
-  const target = targetWpm();
+  const chosenTarget = usePrefs().targetWpm;
   const now = Date.now();
   const profile = loadProfile();
   const typed = useMemo(() => {
@@ -1392,13 +1381,23 @@ export function StatsPage() {
         })
     );
   }, [runs]);
-  const flow = typed.filter(
-    (item) =>
-      item.run.mode === "flow" &&
-      item.s.comparable !== false &&
-      (item.s.wpm ?? 0) > 0 &&
-      // Runs of other lengths aren't comparable; older runs were all 30 s.
-      (item.s.durationMs ?? 30_000) === 30_000,
+  const [range, setRange] = useState<RangeId>("all");
+  const [chosen, setChosen] = useState<number | null>(null);
+  const length = chosen ?? usualLength(typed);
+  // The same rule as Drill's target, but from every run on the account.
+  const target =
+    chosenTarget ??
+    autoTargetWpm(
+      typed.filter((item) => isFlow(item) && lengthOf(item) === 30).map((item) => item.s.wpm ?? 0),
+    );
+  const ranged = inRange(typed, range, now);
+  const flow = ranged.filter((item) => isFlow(item) && lengthOf(item) === length);
+  const rangeLabel = RANGES.find((option) => option.id === range)?.label ?? "all time";
+  const firstDay = typed[0]?.at ?? now;
+  const days = Math.min(
+    365,
+    RANGES.find((option) => option.id === range)?.days ??
+      Math.max(14, Math.ceil((now - firstDay) / 86_400_000) + 1),
   );
   const subtitle = failed
     ? "Your runs could not be loaded. Check your connection and open this again."
@@ -1409,17 +1408,57 @@ export function StatsPage() {
         : "How you type, why, and what to practise next.";
   return (
     <Page title="Stats" subtitle={subtitle} sections={SECTIONS}>
-      <Overview typed={typed} flow={flow} profile={profile} now={now} />
-      <Progress typed={typed} flow={flow} target={target} />
+      <div className={styles.filters} role="radiogroup" aria-label="Range">
+        {RANGES.map((option) => (
+          // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
+          <button
+            key={option.id}
+            type="button"
+            role="radio"
+            aria-checked={range === option.id}
+            className={range === option.id ? menu.choiceOn : menu.choiceOff}
+            onClick={() => setRange(option.id)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <p className={styles.filterNote}>
+        Speed from {length} s Flow runs. Keys, pairs and habits are all time.
+      </p>
+      <Numbers
+        all={typed}
+        ranged={ranged}
+        flow={flow}
+        length={length}
+        rangeLabel={rangeLabel === "all time" ? "all time" : `in the last ${rangeLabel}`}
+        now={now}
+        onLength={setChosen}
+      >
+        {flow.length >= 5 && (
+          <NextGains
+            gains={nextGains(
+              ranged,
+              profile,
+              now,
+              median(flow.slice(-10).map((item) => item.s.wpm ?? 0)) ?? 0,
+            )}
+            wpm={median(flow.slice(-10).map((item) => item.s.wpm ?? 0)) ?? 0}
+          />
+        )}
+      </Numbers>
+      <Progress flow={flow} target={target} length={length} />
+      <Spread flow={flow} length={length} />
+      <Activity all={typed} ranged={ranged} flow={flow} days={days} now={now} />
       <Tradeoff flow={flow} />
-      <Rhythm typed={typed} />
+      <Rhythm typed={ranged} />
       <Habits />
       <Pairs profile={profile} now={now} />
-      <Slips typed={typed} />
+      <Slips typed={ranged} />
       <Timing flow={flow} />
       <Stamina flow={flow} />
       <Keys profile={profile} target={target} now={now} />
-      <Runs typed={typed} />
+      <Runs typed={ranged} />
     </Page>
   );
 }

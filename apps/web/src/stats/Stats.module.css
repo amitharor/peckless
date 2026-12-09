@@ -145,27 +145,28 @@
   letter-spacing: 0;
 }
 
-.heroText {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 34rem;
-}
-
-.calendarFigure {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 1.25rem 1.4rem;
-  border-radius: 1.5rem;
-  background: var(--paper-raised);
-}
-
 .calendar {
   display: grid;
-  grid-template-rows: repeat(7, 1fr);
-  grid-template-columns: repeat(var(--weeks), minmax(0, 1.35rem));
-  grid-auto-flow: column;
-  gap: 4px;
+  grid-template-rows: auto repeat(7, auto);
+  grid-template-columns: auto repeat(var(--weeks), minmax(0, 1.35rem));
+  gap: 3px;
+}
+
+.calendarMonth,
+.calendarDay {
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.calendarMonth {
+  padding-bottom: 0.3rem;
+}
+
+.calendarDay {
+  align-self: center;
+  padding-right: 0.4rem;
 }
 
 .calendar i,
@@ -223,41 +224,6 @@
   display: grid;
   gap: 1.25rem;
   min-width: 0;
-}
-
-.records {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  border-radius: 1.5rem;
-  background: var(--paper-raised);
-  overflow: hidden;
-}
-
-.record {
-  display: grid;
-  gap: 0.15rem;
-  padding: 1rem 1.4rem;
-}
-
-.record + .record {
-  border-top: 1px solid var(--rule);
-}
-
-.records dt {
-  color: var(--ink-soft);
-  font-size: 1rem;
-}
-
-.records dd {
-  margin: 0;
-  font-size: 1.15rem;
-}
-
-.records b {
-  font-size: 1.5rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Plots: one frame for every chart with axes. */
@@ -496,6 +462,7 @@
 
 /* Every run: a table that scrolls sideways on small screens. */
 .tableWrap {
+  position: relative;
   overflow-x: auto;
   border-radius: 1.5rem;
   background: var(--paper-raised);
@@ -509,7 +476,7 @@
 
 .table th,
 .table td {
-  padding: 0.75rem 1rem;
+  padding: 0.75rem 0.75rem;
   text-align: right;
   white-space: nowrap;
 }
@@ -842,4 +809,142 @@
   grid-area: how;
   color: color-mix(in oklab, var(--paper) 70%, transparent);
   font-size: 0.95rem;
+}
+
+.runsHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+}
+
+.runsHead > :first-child {
+  margin-right: auto;
+}
+
+.export {
+  min-height: 2.75rem;
+  padding: 0 1.2rem;
+  border: 2px solid var(--rule);
+  border-radius: 99rem;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.export:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sortMark {
+  width: 0.7rem;
+  font-size: 0.65rem;
+  font-style: normal;
+}
+
+.length {
+  margin-left: 0.5rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.charCell {
+  color: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 0.95rem;
+}
+
+.expand {
+  display: inline-grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 0.6rem;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.expand svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.expand[aria-expanded="true"] {
+  border-color: var(--yolk-deep);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.table .chartRow {
+  border-top: 0;
+}
+
+.table .chartRow td {
+  padding: 0.25rem 1rem 1.25rem;
+  text-align: left;
+  white-space: normal;
+}
+
+/* Range for everything below: the pill floats in reach while scrolling. */
+.filters {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 3;
+  display: flex;
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 2px solid var(--edge);
+  border-radius: 99em;
+  background: var(--paper-raised);
+  box-shadow: 0.2rem 0.2rem 0 var(--shadow);
+}
+
+.filterNote {
+  margin: 0.6rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+/* Section titles land below the range pill, not under it. */
+.filters ~ section {
+  scroll-margin-top: 5.5rem;
+}
+
+@media (max-width: 760px) {
+  /* On a phone the range pill scrolls with the page and its choices scroll sideways. */
+  .filters {
+    position: static;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .filters button {
+    flex: none;
+  }
 }

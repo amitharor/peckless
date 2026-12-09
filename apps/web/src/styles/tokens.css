@@ -13,6 +13,7 @@
   --yolk-deep: #e89a00;
   --beak: #ff6b4a;
   --error: #c81e3a;
+  --good: #1f7a4d;
   --fixed: #1b7a58;
   --rule: #e6dac4;
   /* Outlines, hard shadows and the big background shape. */
@@ -60,6 +61,7 @@
     --yolk: #e9b541;
     --yolk-deep: #e9b541;
     --error: #d7707f;
+    --good: #7cc79e;
     --fixed: #7fc4a6;
     --rule: #4c4a55;
     --edge: #5d5a67;
@@ -77,6 +79,7 @@
   --yolk: #e9b541;
   --yolk-deep: #e9b541;
   --error: #d7707f;
+  --good: #7cc79e;
   --fixed: #7fc4a6;
   --rule: #4c4a55;
   --edge: #5d5a67;
@@ -92,6 +95,8 @@
 
 html {
   color-scheme: light dark;
+  /* The sun hangs off the right edge; it must never make the page scroll sideways. */
+  overflow-x: clip;
 }
 
 html[data-theme="light"] {

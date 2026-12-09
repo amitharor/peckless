@@ -1,0 +1,116 @@
+/* Histogram and daily practice: bars in ink, speed as a line below. */
+.figure {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.box {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.box svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid,
+.base {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 12px;
+}
+
+.panel {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.bar {
+  fill: var(--ink);
+  opacity: 0.75;
+}
+
+.barOn {
+  fill: var(--yolk-deep);
+}
+
+.median {
+  stroke: var(--yolk-deep);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+
+.markLabel {
+  fill: var(--yolk-deep);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.last {
+  fill: var(--error);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.speed {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.speedDot {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 1.5;
+}
+
+.tip {
+  position: absolute;
+  top: -0.5rem;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+
+.tip b {
+  font-weight: 800;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.keyLast {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--error);
+}

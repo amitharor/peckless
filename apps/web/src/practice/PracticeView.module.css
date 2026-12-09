@@ -4,6 +4,8 @@
   margin: 0 auto;
   padding: var(--space-3) var(--space-3) var(--space-4);
   display: grid;
+  /* One column that never grows past the screen for a wide child. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: var(--space-4);
 }

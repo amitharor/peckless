@@ -34,9 +34,10 @@ explanation. Peckless is built around four ideas:
 - **Practice picks itself.** Drill builds from your weakest keys, the
   words you missed, or the habits the model found, and always says why it
   chose them. [Learning rules](docs/learning.md)
-- **Stats that go deeper.** A margin of error on your speed, a forecast to
-  your target, where your time really goes, every letter pair, warm up and
-  time of day tested against noise, and each fix priced in wpm.
+- **Stats that go deeper.** Bests at every length, best against average
+  against the last 10, every run with rolling averages, wpm gained per hour
+  of practice, a year of activity, every letter pair, warm up and time of
+  day tested against noise, and each fix priced in wpm.
   [What it measures](docs/ml.md#the-statistics-and-why-each-one-matters)
 - **Progress you can trust.** Scoring is a written contract and every run
   replays to the same result. Pasted or autocorrected runs don't count.
@@ -47,11 +48,11 @@ explanation. Peckless is built around four ideas:
 <table>
   <tr>
     <td width="50%"><img src="docs/media/demo-drill.gif" alt="Drill explaining which keys it picked and why, with the finger guide on" /></td>
-    <td width="50%"><img src="docs/media/demo-stats.gif" alt="Scrolling Stats: the learning curve forecast, speed against accuracy, rhythm, the typing model, letter pairs and warm up" /></td>
+    <td width="50%"><img src="docs/media/demo-stats.gif" alt="Scrolling Stats: every run with rolling averages, the speed histogram, a year of practice, the typing model, letter pairs and the run table" /></td>
   </tr>
   <tr>
     <td><b>Drill</b> picks the practice and shows its reasons.</td>
-    <td><b>Stats</b> goes deep: forecasts, margins of error, rhythm, letter pairs, and each fix priced in wpm.</td>
+    <td><b>Stats</b> leads with numbers: bests, averages, every run, a year of practice, then the causes.</td>
   </tr>
   <tr>
     <td><img src="docs/media/demo-code.gif" alt="Typing real looking TypeScript with symbols and indentation" /></td>
@@ -63,19 +64,21 @@ explanation. Peckless is built around four ideas:
   </tr>
 </table>
 
-<sub>Every clip is the real app. Stats shows a simulated month of practice from <a href="scripts/seed_typist.ts"><code>scripts/seed_typist.ts</code></a>: keystrokes from a typist with planted habits, run through the same scoring and model code. The rest is typed live by a script.</sub>
+<sub>Every clip is the real app. Stats shows four simulated months of practice from <a href="scripts/seed_typist.ts"><code>scripts/seed_typist.ts</code></a>: keystrokes from a typist with planted habits, run through the same scoring and model code. The rest is typed live by a script.</sub>
 
 <details>
 <summary><b>More screens</b></summary>
 <br/>
 
-| Stats                                                                                                                       | What slows you down                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![Typical speed with its margin, the vital numbers, and where the next wpm are](docs/media/stats.png)                       | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png) |
-| **Letter pairs**                                                                                                            | **Rhythm**                                                                                          |
-| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                                     | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)             |
-| **Result**                                                                                                                  | **Settings**                                                                                        |
-| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                        |
+| Stats                                                                                                                       | Progress                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| ![Usual speed with its margin, bests at every length, and best against average against the last 10](docs/media/stats.png)   | ![Every run with averages of 10 and 100, best so far, and first try accuracy below](docs/media/stats-progress.png) |
+| **Activity**                                                                                                                | **What slows you down**                                                                                            |
+| ![A year of practice as a heatmap, and minutes and average speed by day](docs/media/stats-activity.png)                     | ![Each pattern's effect on slips and time, and the model's calibration](docs/media/stats-model.png)                |
+| **Letter pairs**                                                                                                            | **Rhythm**                                                                                                         |
+| ![Every letter pair shaded by speed, and the slowest pairs](docs/media/stats-pairs.png)                                     | ![The gap before every key, and how much time pauses cost](docs/media/stats-rhythm.png)                            |
+| **Result**                                                                                                                  | **Settings**                                                                                                       |
+| ![Speed and accuracy beside the run second by second, one strip of numbers, and the words as typed](docs/media/results.png) | ![Each setting beside a preview of what it changes](docs/media/settings.png)                                       |
 
 </details>
 
@@ -89,10 +92,8 @@ After every Flow and Drill run, two small models learn how much each habit chang
 chance of a slip and the time a key takes, **with every other habit held
 equal**. That's what a per key count can't do.
 
-> Keys take **1.51 times** as long on pairs like ed, un, ki and ft.
-
-The slip model on that account didn't beat the typist's own slip rate, so
-it says nothing about slips. Each side has to earn its findings.
+> On pairs like ed, un, ki and ft, a slip is **2.1 times** as likely and
+> keys take **1.50 times** as long.
 
 - **Readable by design.** Logistic and linear regression over 16 named
   habits. Every weight becomes a sentence like the one above.

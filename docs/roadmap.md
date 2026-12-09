@@ -41,6 +41,10 @@ more than the code does.
 | The typing model on the MCP connector (`get_habits`)                    | Implemented |
 | Demo clips recorded from the real app by `pnpm capture`                 | Implemented |
 | Reproducible experiment on simulated typists, checked in CI             | Implemented |
+| Run lengths of 15, 30, 60 and 120 seconds, each with its own best       | Implemented |
+| Results second by second: wpm, raw, slips, best, words as typed         | Implemented |
+| Stats numbers first: bests, matrix, every run, histogram, a year        | Implemented |
+| Run table: sortable, a chart per run, CSV export                        | Implemented |
 
 ## Coming next
 

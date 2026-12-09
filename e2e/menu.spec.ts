@@ -25,7 +25,7 @@ test.describe("menus", () => {
     await page.goto("/stats");
     await expect(page.getByRole("heading", { name: "Stats", level: 1 })).toBeVisible();
     // Each section says how much more data it needs rather than guessing.
-    await expect(page.getByText(/Five Flow runs give a typical speed/)).toBeVisible();
+    await expect(page.getByText(/Five 30 s Flow runs give a usual speed/)).toBeVisible();
     await expect(page.getByText(/Your typing model has learned from 0 of the/)).toBeVisible();
     // The old address still works.
     await page.goto("/history");

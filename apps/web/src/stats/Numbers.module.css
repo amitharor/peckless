@@ -1,0 +1,249 @@
+/*
+ * The numbers first. One big figure, then bands of numbers that share a
+ * surface and line up on the same columns: nothing floats alone.
+ */
+.overview {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0.5rem 0 2.75rem;
+  scroll-margin-top: var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0.75rem clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.heroFigure {
+  display: flex;
+  align-items: baseline;
+}
+
+.heroNumber {
+  font-size: clamp(5.5rem, 3rem + 8vw, 9.5rem);
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+
+.heroUnit {
+  margin-left: 0.4rem;
+  color: var(--yolk-deep);
+  font-size: clamp(1.5rem, 1rem + 1.5vw, 2.4rem);
+  font-weight: 800;
+}
+
+.heroFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem clamp(1.5rem, 3vw, 2.75rem);
+  margin: 0;
+  padding-bottom: 0.4rem;
+}
+
+.heroFacts dt,
+.totals dt {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.heroFacts dd {
+  margin: 0;
+  font-size: clamp(1.9rem, 1.3rem + 1.4vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.heroNote {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+}
+
+.up {
+  color: var(--good);
+}
+
+.down {
+  color: var(--error);
+}
+
+/* Best at every length: one band, the chosen length lit. */
+.bests {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  border-radius: 1.5rem;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.best,
+.bestOn {
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+  padding: 1rem 1.3rem 1.1rem;
+  border: none;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.bestOn {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.bestLength {
+  font-family: var(--font-type);
+  font-size: 0.95rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.bestWpm {
+  font-size: clamp(2.2rem, 1.5rem + 2vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.bestMeta {
+  font-size: 0.9rem;
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+.best:disabled {
+  cursor: default;
+}
+
+.best:hover:not(:disabled) {
+  background: var(--paper);
+}
+
+.best:disabled .bestWpm {
+  color: var(--rule);
+}
+
+/* Best against average against the last ten. */
+.matrix {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 1.5rem;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.matrix th,
+.matrix td {
+  padding: 0.75rem 1.3rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.matrix thead th {
+  padding-top: 1rem;
+  padding-bottom: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.matrix tbody th {
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.matrix tbody td {
+  font-size: clamp(1.4rem, 1.1rem + 0.8vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.matrix tbody tr + tr > * {
+  border-top: 1px solid var(--rule);
+}
+
+/* How much, in one line of numbers. */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0 0.25rem;
+}
+
+.totals dd {
+  margin: 0;
+  font-size: clamp(1.5rem, 1.1rem + 1vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.totals small {
+  color: var(--ink-soft);
+  font-size: 0.55em;
+  font-weight: 700;
+}
+
+.matrix td small {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .bests,
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .matrix th,
+  .matrix td {
+    padding: 0.55rem 0.5rem;
+  }
+
+  .matrix tbody td {
+    font-size: 1.15rem;
+  }
+
+  .matrix tbody th,
+  .matrix thead th {
+    font-size: 0.85rem;
+  }
+
+  .matrix td small {
+    display: none;
+  }
+}
