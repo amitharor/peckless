@@ -100,3 +100,24 @@ export function clock(ms: number): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
 }
+
+/**
+ * The first run where your average of 10 reached each new ten: 40, 50, 60.
+ * The average, not a single run, so one lucky run doesn't plant a flag.
+ */
+export function milestones(ten: ReadonlyArray<number | null>) {
+  const flags: { index: number; wpm: number }[] = [];
+  let next: number | null = null;
+  ten.forEach((value, index) => {
+    if (value === null) return;
+    if (next === null) {
+      next = (Math.floor(value / 10) + 1) * 10;
+      return;
+    }
+    while (value >= next) {
+      flags.push({ index, wpm: next });
+      next += 10;
+    }
+  });
+  return flags;
+}

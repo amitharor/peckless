@@ -33,10 +33,14 @@ import { RunChart } from "../practice/RunChart.js";
 import { usePrefs } from "../settings/prefs.js";
 import page from "../settings/Settings.module.css";
 import { Daily, Histogram } from "./Activity.js";
+import { Clock } from "./Clock.js";
 import { type Bar, Bars, Calendar, CalibrationPlot, Columns, PairGrid, Scatter } from "./charts.js";
 import { inRange, isFlow, lengthOf, RANGES, type RangeId, usualLength } from "./filters.js";
+import { Hands, handSpeed, zones } from "./Hands.js";
 import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
+import { motion, nth, Stage } from "./motion.js";
 import { Numbers } from "./Numbers.js";
+import { Race } from "./Race.js";
 import { RunsChart } from "./RunsChart.js";
 import styles from "./Stats.module.css";
 import type { Summary, Typed } from "./types.js";
@@ -52,6 +56,7 @@ import type { Summary, Typed } from "./types.js";
 const SECTIONS = [
   { id: "overview", title: "Overview" },
   { id: "progress", title: "Progress" },
+  { id: "race", title: "Then and now" },
   { id: "spread", title: "Spread" },
   { id: "activity", title: "Activity" },
   { id: "tradeoff", title: "Speed and accuracy" },
@@ -237,16 +242,19 @@ function NextGains({ gains, wpm }: { gains: ReturnType<typeof nextGains>; wpm: n
         <span>rough estimates: where your next wpm are, one change at a time</span>
         <span>from {round(wpm)} wpm</span>
       </figcaption>
-      <ol className={styles.gainList}>
-        {gains.map((item) => (
+      <Stage as="ol" className={styles.gainList}>
+        {gains.map((item, index) => (
           <li key={item.what} className={styles.gain}>
             <b className={styles.gainValue}>+{item.gain.toFixed(1)}</b>
             <span className={styles.gainWhat}>{item.what}</span>
-            <i className={styles.gainBar} style={css({ "--share": item.gain / top })} />
+            <i
+              className={`${styles.gainBar} ${motion.grow}`}
+              style={nth(index, { "--share": item.gain / top, "--step": "160ms" })}
+            />
             <small className={styles.gainHow}>{item.how}</small>
           </li>
         ))}
-      </ol>
+      </Stage>
     </figure>
   );
 }
@@ -318,6 +326,32 @@ function Progress({ flow, target, length }: { flow: Typed[]; target: number; len
           <Empty>Your runs appear here after two {length} s Flow runs.</Empty>
         )
       }
+    />
+  );
+}
+
+function ThenAndNow({ flow, length }: { flow: Typed[]; length: number }) {
+  const enough = flow.length >= 20;
+  return (
+    <Section
+      index={at("race")}
+      id="race"
+      title="Then and now"
+      wide
+      lead={
+        enough ? (
+          <p className={page.lead}>
+            Your first ten {length} s Flow runs against your last ten, typing the same words for ten
+            seconds in real time. Each lane moves at that median speed.
+          </p>
+        ) : (
+          <Needs>
+            The race needs {20 - flow.length} more {length} s Flow runs: ten to start from and ten
+            to race them.
+          </Needs>
+        )
+      }
+      preview={enough ? <Race flow={flow} /> : <Empty>Your race appears after 20 runs.</Empty>}
     />
   );
 }
@@ -702,8 +736,8 @@ function Habits() {
                     No habit changes your slips or speed by more than 10%.
                   </p>
                 ) : (
-                  <ul className={styles.factors}>
-                    {rows.slice(0, 7).map((factor) => (
+                  <Stage as="ul" className={styles.factors}>
+                    {rows.slice(0, 7).map((factor, row) => (
                       <li key={factor.id}>
                         <span className={styles.factorName}>{cap(factor.label)}</span>
                         {(
@@ -723,13 +757,17 @@ function Habits() {
                               data-side={value >= 1 ? "worse" : "better"}
                               style={css({ "--size": scale(value) })}
                             >
-                              <i className={styles.factorFill} aria-hidden="true" />
+                              <i
+                                className={`${styles.factorFill} ${motion.grow}`}
+                                style={nth(row, { "--step": "110ms" })}
+                                aria-hidden="true"
+                              />
                               <b className={styles.factorValue}>{text}</b>
                             </span>
                           ))}
                       </li>
                     ))}
-                  </ul>
+                  </Stage>
                 )}
                 <p className={styles.caption}>
                   Right of the line costs you, left helps. 1× means no effect.
@@ -819,8 +857,8 @@ function Pairs({ profile, now }: { profile: SkillProfile; now: number }) {
               )}
             </p>
             <p className={page.lead}>
-              Your {letters.length} most used letters, pair by pair: darker is slower than your
-              typical {round(typical)} ms, crossed slips often.
+              Your {letters.length} most used letters, pair by pair: the stronger the color, the
+              slower against your typical {round(typical)} ms, crossed slips often.
             </p>
           </>
         ) : (
@@ -836,7 +874,7 @@ function Pairs({ profile, now }: { profile: SkillProfile; now: number }) {
             <figure className={styles.surface}>
               <figcaption className={page.previewLabel}>
                 <span>first letter down, second across</span>
-                <span>darker is slower</span>
+                <span>stronger is slower</span>
               </figcaption>
               <PairGrid
                 letters={letters}
@@ -935,7 +973,6 @@ function Timing({ flow }: { flow: Typed[] }) {
   const day = timeOfDay(runs);
   const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
   const maxChange = Math.max(1, ...usable.map((place) => place.change ?? 0));
-  const dayTop = Math.max(1, ...day.parts.map((part) => part.wpm ?? 0));
   return (
     <Section
       index={at("timing")}
@@ -1007,23 +1044,9 @@ function Timing({ flow }: { flow: Typed[] }) {
           </figure>
           <figure className={styles.surface}>
             <figcaption className={page.previewLabel}>
-              <span>average wpm by time of day</span>
+              <span>your day, hour by hour</span>
             </figcaption>
-            <Columns
-              label="Speed by time of day"
-              columns={day.parts.map((part) => ({
-                key: part.id,
-                name: (
-                  <>
-                    {part.label}
-                    <small>{part.runs} runs</small>
-                  </>
-                ),
-                share: part.wpm === null ? 0 : part.wpm / dayTop,
-                value: part.wpm === null ? "" : String(round(part.wpm)),
-                marked: day.verdict?.clear === true && day.best?.id === part.id,
-              }))}
-            />
+            <Clock runs={flow} />
           </figure>
         </div>
       }
@@ -1099,7 +1122,11 @@ function Stamina({ flow }: { flow: Typed[] }) {
 }
 
 function Keys({ profile, target, now }: { profile: SkillProfile; target: number; now: number }) {
-  const known = [...keySpeeds(profile, target, now).values()];
+  const speeds = keySpeeds(profile, target, now);
+  const known = [...speeds.values()];
+  const fingers = zones(speeds);
+  const left = handSpeed(fingers, "left");
+  const right = handSpeed(fingers, "right");
   const behind = known.filter((item) => item.wpm < target).sort((a, b) => a.wpm - b.wpm);
   const slowest = behind[0];
   const named = behind.slice(0, 3).map((item) => `${item.key.toUpperCase()} ${round(item.wpm)}`);
@@ -1120,6 +1147,13 @@ function Keys({ profile, target, now }: { profile: SkillProfile; target: number;
               </b>{" "}
               keys are at your {target} wpm target.
               {slowest && <> Slowest: {named.join(", ")}.</>}
+              {left !== null && right !== null && Math.abs(left - right) >= 2 && (
+                <>
+                  {" "}
+                  Your {left < right ? "left" : "right"} hand's keys are{" "}
+                  <b>{round(Math.abs(left - right))} wpm</b> slower.
+                </>
+              )}
             </p>
             <p className={page.lead}>
               Each key fills toward your target.
@@ -1132,8 +1166,11 @@ function Keys({ profile, target, now }: { profile: SkillProfile; target: number;
       }
       preview={
         known.length > 0 ? (
-          <div className={styles.surface}>
-            <KeySpeeds profile={profile} targetWpm={target} />
+          <div className={styles.stack}>
+            <div className={styles.surface}>
+              <KeySpeeds profile={profile} targetWpm={target} />
+            </div>
+            {fingers.some((zone) => zone.wpm !== null) && <Hands zones={fingers} target={target} />}
           </div>
         ) : (
           <Empty>Your keyboard fills in as you type.</Empty>
@@ -1448,6 +1485,7 @@ export function StatsPage() {
         )}
       </Numbers>
       <Progress flow={flow} target={target} length={length} />
+      <ThenAndNow flow={flow} length={length} />
       <Spread flow={flow} length={length} />
       <Activity all={typed} ranged={ranged} flow={flow} days={days} now={now} />
       <Tradeoff flow={flow} />

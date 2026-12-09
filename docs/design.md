@@ -107,6 +107,7 @@ Each of these exists once in the code. Use it instead of restyling a copy.
 | Plot           | Axes in ink, dots in yolk, the fitted line in ink    | `stats/charts.tsx` `Frame` and its users    |
 | Number strip   | Numbers in a row on one surface, each with context   | `stats/StatsPage.tsx` `Strip`               |
 | Not yet        | Dashed area saying how much more data a chart needs  | `stats/Stats.module.css` `.empty`           |
+| Motion         | Once, on scroll, landing on the real value           | `stats/motion.tsx`                          |
 
 ## Starting a new screen
 
@@ -126,6 +127,23 @@ instead of drawing a chart from three points. Charts write their own values;
 don't make anyone hover to read a number. A finding that could be noise says how
 sure it is (a margin, an interval, a correlation) and stays quiet when the
 noise wins. One dark panel per page at most, for the thing to do next.
+
+Stats moves, once, as you reach it, so the page feels like your typing
+being played back rather than a printout. Progress replays every run from
+the first with a pen that carries its speed and date, and flags the run
+where your average of 10 first reached each new ten. Bars grow, dots pop,
+lines draw, calendar squares ripple in week by week, keys drop and fill,
+numbers count up. Every animation ends on the real value and the real
+value is in the page from the start for anyone reading it without sight.
+With reduced motion on, it's all simply there. The tools are in
+`stats/motion.tsx`: a mark opts in with a class and its place in line.
+
+Some charts exist to make you want to look: Then and now races your first
+ten runs against your last ten over the same words in real time; the day
+is a 24 hour clock, one slice an hour; the hands chart puts each finger's
+keys side by side, pinkies outside. They follow the same rules as the
+rest: real numbers only, the scale said out loud when it doesn't start at
+zero, and nothing claimed from too few runs.
 
 **A list of things you own** (devices, assistants): tiles, each with an
 icon, a name, one line of detail and one link. Adding a new one is the last

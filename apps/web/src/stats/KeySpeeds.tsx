@@ -7,6 +7,7 @@ import {
   wpmFromMs,
 } from "@peckless/core";
 import type { CSSProperties } from "react";
+import { motion, nth, Stage } from "./motion.js";
 import styles from "./Stats.module.css";
 
 const LETTER_ROWS = KEYBOARD_ROWS.map((row) => [...row].filter((key) => /[a-z]/.test(key)));
@@ -43,7 +44,7 @@ export function keySpeeds(
 export function KeySpeeds({ profile, targetWpm }: { profile: SkillProfile; targetWpm: number }) {
   const known = keySpeeds(profile, targetWpm, Date.now());
   return (
-    <div
+    <Stage
       className={styles.keyRows}
       role="img"
       aria-label="Speed of each letter key, on the keyboard"
@@ -54,14 +55,14 @@ export function KeySpeeds({ profile, targetWpm }: { profile: SkillProfile; targe
           className={styles.keyRow}
           style={{ "--indent": index } as CSSProperties}
         >
-          {row.map((key) => {
+          {row.map((key, column) => {
             const item = known.get(key);
             const share = item ? Math.min(1, item.wpm / targetWpm) : 0;
             return (
               <span
                 key={key}
-                className={!item ? styles.keyUnknown : share >= 1 ? styles.keyFull : styles.keyCap}
-                style={{ "--fill": share } as CSSProperties}
+                className={`${!item ? styles.keyUnknown : share >= 1 ? styles.keyFull : styles.keyCap} ${motion.key}`}
+                style={nth(column + index * 2, { "--fill": share, "--step": "45ms" })}
                 title={
                   item
                     ? `${key.toUpperCase()}: ${Math.round(item.wpm)} wpm`
@@ -75,6 +76,6 @@ export function KeySpeeds({ profile, targetWpm }: { profile: SkillProfile; targe
           })}
         </div>
       ))}
-    </div>
+    </Stage>
   );
 }

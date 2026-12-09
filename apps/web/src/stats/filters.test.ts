@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Run } from "../account/vault.js";
-import { clock, inRange, lengthOf, metricRows, rolling, usualLength } from "./filters.js";
+import {
+  clock,
+  inRange,
+  lengthOf,
+  metricRows,
+  milestones,
+  rolling,
+  usualLength,
+} from "./filters.js";
 import type { Summary, Typed } from "./types.js";
 
 const DAY = 86_400_000;
@@ -48,5 +56,17 @@ describe("stats filters", () => {
 
   it("writes time as hours, minutes and seconds", () => {
     expect(clock(3_725_000)).toBe("01:02:05");
+  });
+
+  it("plants a flag the first time the average reaches each new ten", () => {
+    const flags = milestones([null, 34, 38, 41, 39, 52, 61, 58, 60]);
+    // Starts in the 30s, so the first flag is 40; 52 passes 50 only; 61 passes 60.
+    expect(flags).toEqual([
+      { index: 3, wpm: 40 },
+      { index: 5, wpm: 50 },
+      { index: 6, wpm: 60 },
+    ]);
+    // Dropping back and climbing again plants nothing new.
+    expect(milestones([45, 44, 46, 49])).toEqual([]);
   });
 });

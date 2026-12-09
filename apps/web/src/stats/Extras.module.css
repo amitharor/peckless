@@ -1,0 +1,383 @@
+/* The race, the clock and the hands on the Stats page. */
+
+/* Then and now: two lanes typing the same words at two speeds. */
+.race {
+  display: grid;
+  gap: 0.9rem;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  background: var(--paper-raised);
+}
+
+.raceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.raceClock {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.raceClock b {
+  display: inline-block;
+  min-width: 3ch;
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.raceAgain {
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 99rem;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.raceAgain:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.raceAgain:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.laneName {
+  display: grid;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.laneName b {
+  color: var(--ink);
+  font-size: 1.35rem;
+}
+
+.lane[data-now] .laneName b {
+  color: var(--yolk-deep);
+}
+
+.laneTrack {
+  container-type: inline-size;
+  overflow: hidden;
+  padding: 0.7rem 0;
+  border-radius: 1rem;
+  background: var(--paper);
+  /* Fade the text in and out at the edges of the track. */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 1.5rem,
+    #000 calc(100% - 3rem),
+    transparent
+  );
+}
+
+/* The line slides left once the caret passes 60% of the track, so it stays in view. */
+.laneText {
+  margin: 0;
+  padding-left: 1.5rem;
+  font-family: var(--font-type);
+  font-size: clamp(1.05rem, 0.9rem + 0.6vw, 1.4rem);
+  white-space: pre;
+  color: var(--pending);
+  transform: translateX(min(0px, calc(60cqw - 1.5rem - var(--at) * 1ch)));
+}
+
+.laneDone {
+  color: var(--ink);
+}
+
+.lane[data-now] .laneDone {
+  color: var(--yolk);
+}
+
+.laneCaret {
+  display: inline-block;
+  width: 3px;
+  height: 1.1em;
+  margin: 0 -1.5px;
+  border-radius: 2px;
+  vertical-align: -0.2em;
+  background: var(--ink-soft);
+}
+
+.lane[data-now] .laneCaret {
+  background: var(--yolk);
+}
+
+.raceResult {
+  min-height: 1.6em;
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 400ms ease,
+    transform 400ms ease;
+}
+
+.raceResult[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+/* The day as a clock. */
+.clockWrap {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.clock {
+  width: min(100%, 24rem);
+  height: auto;
+  overflow: visible;
+}
+
+.clockFace {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.5;
+}
+
+.clockHour {
+  fill: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 13px;
+}
+
+.slice {
+  fill: var(--rule);
+  stroke: var(--paper-raised);
+  stroke-width: 1;
+  cursor: default;
+  transition: opacity 160ms ease;
+}
+
+.slice[data-quiet] {
+  fill: var(--rule);
+}
+
+.clock:has(.slice[data-on]) .slice:not([data-on]) {
+  opacity: 0.45;
+}
+
+.clockBig {
+  fill: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.clockSmall {
+  fill: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.clockNote {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* Both hands, finger by finger. */
+.hands {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  background: var(--paper-raised);
+}
+
+.handHead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.handHead span:nth-child(2) {
+  text-align: center;
+}
+
+.handHead span:last-child {
+  text-align: right;
+}
+
+.handRows {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.handRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.handName {
+  text-align: center;
+  font-weight: 700;
+}
+
+.handBar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "keys value"
+    "track track";
+  align-items: end;
+  gap: 0.3rem 0.75rem;
+}
+
+.handBar[data-side="left"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "value keys"
+    "track track";
+}
+
+.handKeys {
+  grid-area: keys;
+  color: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
+
+.handValue {
+  grid-area: value;
+  font-size: 1.3rem;
+}
+
+.handBar[data-side="right"] .handValue {
+  text-align: right;
+}
+
+.handTrack {
+  grid-area: track;
+  position: relative;
+  height: 1.1rem;
+  border-radius: 99rem;
+  background: linear-gradient(var(--rule), var(--rule)) center / 100% 2px no-repeat;
+}
+
+.handFill {
+  position: absolute;
+  top: calc(50% - 2px);
+  height: 4px;
+  width: calc(var(--share) * var(--grow, 1) * 100%);
+  border-radius: 99rem;
+  background: var(--yolk);
+}
+
+/* A dot where the bar ends: the speed itself. */
+.handFill::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.55rem);
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 3px solid var(--paper-raised);
+  border-radius: 50%;
+  background: inherit;
+}
+
+.handBar[data-side="left"] .handFill::after {
+  left: -0.55rem;
+}
+
+.handBar[data-side="right"] .handFill::after {
+  right: -0.55rem;
+}
+
+.handFill[data-under] {
+  background: color-mix(in oklab, var(--yolk) 55%, var(--paper-raised));
+}
+
+/* Each hand grows outward from the middle. */
+.handBar[data-side="left"] .handFill {
+  right: 0;
+}
+
+.handBar[data-side="right"] .handFill {
+  left: 0;
+}
+
+.handTarget {
+  position: absolute;
+  top: -0.25rem;
+  width: 2px;
+  height: calc(100% + 0.5rem);
+  background: var(--ink);
+}
+
+.handBar[data-side="left"] .handTarget {
+  right: calc(var(--share) * 100%);
+}
+
+.handBar[data-side="right"] .handTarget {
+  left: calc(var(--share) * 100%);
+}
+
+@media (max-width: 40rem) {
+  .lane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .laneName {
+    display: flex;
+    gap: 0.6rem;
+    align-items: baseline;
+  }
+
+  .handRow {
+    grid-template-columns: minmax(0, 1fr) 3.4rem minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .handHead span:nth-child(2),
+  .handKeys {
+    display: none;
+  }
+
+  .handHead {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raceResult,
+  .slice {
+    transition: none;
+  }
+}

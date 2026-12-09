@@ -2,6 +2,7 @@ import { dayOf } from "@peckless/core";
 import { useState } from "react";
 import { useWidth } from "../page/useWidth.js";
 import styles from "./Activity.module.css";
+import { motion, nth, Stage } from "./motion.js";
 import type { Typed } from "./types.js";
 
 const LEFT = 40;
@@ -35,7 +36,7 @@ export function Histogram({ runs }: { runs: ReadonlyArray<Typed> }) {
   const label = `${speeds.length} runs from ${Math.round(sorted[0] ?? 0)} to ${Math.round(sorted.at(-1) ?? 0)} wpm. Most fall between ${bands.find((band) => band.count === most)?.from} and ${(bands.find((band) => band.count === most)?.from ?? 0) + 9}. Median ${Math.round(mid)}.`;
 
   return (
-    <figure className={styles.figure}>
+    <Stage as="figure" className={styles.figure}>
       <div
         ref={boxRef}
         className={styles.box}
@@ -56,7 +57,8 @@ export function Histogram({ runs }: { runs: ReadonlyArray<Typed> }) {
             {bands.map((band, index) => (
               <g key={band.from}>
                 <rect
-                  className={hover === index ? styles.barOn : styles.bar}
+                  className={`${hover === index ? styles.barOn : styles.bar} ${motion.lift}`}
+                  style={nth(index, { "--step": "90ms" })}
                   x={LEFT + index * slot + 1}
                   y={y(band.count)}
                   width={Math.max(1, slot - 2)}
@@ -66,20 +68,41 @@ export function Histogram({ runs }: { runs: ReadonlyArray<Typed> }) {
                 {(bands.length <= 12 || index % 2 === 0) && (
                   <text
                     className={styles.axis}
-                    x={LEFT + index * slot + slot / 2}
+                    x={LEFT + index * slot}
                     y={height - 6}
                     textAnchor="middle"
                   >
                     {band.from}
                   </text>
                 )}
+                {index === bands.length - 1 && (
+                  <text
+                    className={styles.axis}
+                    x={LEFT + bands.length * slot}
+                    y={height - 6}
+                    textAnchor="middle"
+                  >
+                    {band.from + 10}
+                  </text>
+                )}
               </g>
             ))}
-            <line className={styles.median} x1={xOf(mid)} x2={xOf(mid)} y1={top - 6} y2={y(0)} />
-            <text className={styles.markLabel} x={xOf(mid)} y={top - 8} textAnchor="middle">
-              median {Math.round(mid)}
-            </text>
-            <circle className={styles.last} cx={xOf(last)} cy={y(0)} r={5} />
+            <g
+              className={motion.rise}
+              style={nth(0, { "--after": `${bands.length * 90 + 300}ms` })}
+            >
+              <line className={styles.median} x1={xOf(mid)} x2={xOf(mid)} y1={top - 6} y2={y(0)} />
+              <text className={styles.markLabel} x={xOf(mid)} y={top - 8} textAnchor="middle">
+                median {Math.round(mid)}
+              </text>
+            </g>
+            <circle
+              className={`${styles.last} ${motion.pop}`}
+              style={nth(0, { "--after": `${bands.length * 90 + 600}ms` })}
+              cx={xOf(last)}
+              cy={y(0)}
+              r={5}
+            />
           </svg>
         )}
         {hover !== null && bands[hover] && width > 0 && (
@@ -102,7 +125,7 @@ export function Histogram({ runs }: { runs: ReadonlyArray<Typed> }) {
           <i className={styles.keyLast} aria-hidden="true" /> your last run
         </span>
       </figcaption>
-    </figure>
+    </Stage>
   );
 }
 
@@ -171,7 +194,7 @@ export function Daily({
   const entry = hover === null ? null : list[hover];
 
   return (
-    <figure className={styles.figure}>
+    <Stage as="figure" className={styles.figure}>
       <div
         ref={boxRef}
         className={styles.box}
@@ -208,7 +231,8 @@ export function Daily({
               each.minutes > 0 ? (
                 <rect
                   key={each.day}
-                  className={hover === at ? styles.barOn : styles.bar}
+                  className={`${hover === at ? styles.barOn : styles.bar} ${motion.lift}`}
+                  style={nth(at, { "--step": `${Math.min(30, 900 / list.length)}ms` })}
                   x={LEFT + at * slot + Math.min(1, slot * 0.15)}
                   y={yBar(each.minutes)}
                   width={Math.max(1, slot - Math.min(2, slot * 0.3))}
@@ -240,12 +264,21 @@ export function Daily({
                 </text>
               </g>
             ))}
-            <path className={styles.speed} d={d} />
+            <path
+              className={`${styles.speed} ${motion.draw}`}
+              pathLength={1}
+              style={nth(0, { "--after": "500ms" })}
+              d={d}
+            />
             {speeds.map((value, at) =>
               value === null ? null : (
                 <circle
                   key={list[at]?.day ?? at}
-                  className={styles.speedDot}
+                  className={`${styles.speedDot} ${motion.pop}`}
+                  style={nth(at, {
+                    "--step": `${Math.min(30, 1400 / list.length)}ms`,
+                    "--after": "500ms",
+                  })}
                   cx={cx(at)}
                   cy={ySpeed(value)}
                   r={hover === at ? 5 : 3}
@@ -285,6 +318,6 @@ export function Daily({
           </div>
         )}
       </div>
-    </figure>
+    </Stage>
   );
 }
