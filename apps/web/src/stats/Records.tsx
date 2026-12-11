@@ -10,7 +10,7 @@ const date = (time: number) =>
 
 const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
-function words(record: PersonalRecord, length: number) {
+export function recordWords(record: PersonalRecord, length: number) {
   switch (record.id) {
     case "fastest":
       return {
@@ -66,7 +66,7 @@ export function Records({
     <figure className={styles.records}>
       <Stage as="ol" className={styles.list}>
         {list.map((record, index) => {
-          const said = words(record, length);
+          const said = recordWords(record, length);
           const at = place(record.at);
           const until = record.until === undefined ? at : place(record.until);
           const fresh = now - (record.until ?? record.at) < WEEK;

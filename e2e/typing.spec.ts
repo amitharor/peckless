@@ -135,4 +135,25 @@ test.describe("typing", () => {
     await press("keyup", false);
     await expect(page.getByText("Caps Lock is on")).toBeHidden();
   });
+
+  test("a run that beats a record says so", async ({ page }) => {
+    await openApp(page);
+    await page.getByRole("radio", { name: "15s" }).click();
+    let target = await targetOf(page);
+    await page.keyboard.type(target.slice(0, 20), { delay: 30 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 20_000,
+    });
+    // The first run sets records without a fanfare.
+    await expect(page.getByRole("complementary", { name: "New records" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Flow", exact: true }).click();
+    target = await targetOf(page);
+    await page.keyboard.type(target.slice(0, 40), { delay: 30 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 20_000,
+    });
+    const news = page.getByRole("complementary", { name: "New records" });
+    await expect(news).toContainText("Fastest 15 s run");
+    await expect(news).toContainText("up from 16 wpm");
+  });
 });

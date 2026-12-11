@@ -27,7 +27,11 @@ Keep these in mind on every screen. They're the reason the app exists.
   steady line: it moves as that run moved, second by second, so you race
   the real thing, fast start and slow patch included. Each run keeps the
   correct characters at the end of every second for this. With no such
-  record yet, Best is a steady caret at your best speed. The
+  record yet, Best is a steady caret at your best speed.
+- A run that beats one of your records says so on the result, in yolk,
+  with the old value beside the new one. A first run sets records without
+  a fanfare and a tie keeps the old record, so the moment only comes when
+  it's earned. The
   target sits against your own runs, the guide walks a word on a keyboard,
   and you can hear the metronome and the key sounds. A search narrows the
   page to one setting.

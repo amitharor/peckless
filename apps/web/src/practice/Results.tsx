@@ -1,6 +1,8 @@
 import type { Rhythm, RunDetail, SessionSummary, TypedLetter } from "@peckless/core";
 import { keyName } from "@peckless/core";
 import { useState } from "react";
+import type { Run } from "../account/vault.js";
+import { RecordNews } from "./RecordNews.js";
 import styles from "./Results.module.css";
 import { RunChart } from "./RunChart.js";
 
@@ -20,6 +22,8 @@ export interface ResultsProps {
   readonly against: string | null;
   readonly next: { readonly id: string; readonly why: string } | null;
   readonly missed: ReadonlyArray<string>;
+  /** The saved run, checked against your records. */
+  readonly run?: Run;
   readonly saved: boolean;
   readonly onDrill: () => void;
   readonly onMissed: () => void;
@@ -61,6 +65,7 @@ export function Results(props: ResultsProps) {
         </div>
         {detail && <RunChart series={detail} best={props.best} />}
       </div>
+      {props.run && <RecordNews run={props.run} />}
 
       <dl className={styles.strip}>
         <div>
