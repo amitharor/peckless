@@ -74,7 +74,7 @@ async function drawCard(recap: Recap, length: number): Promise<Blob | null> {
   g.fillText(`Your week · ${said.range}`, 72, 100);
   g.fillStyle = YOLK;
   // Text shrinks to fit the card rather than run off it.
-  const fit = (text: string, weight: number, size: number, max: number) => {
+  const shrinkToFit = (text: string, weight: number, size: number, max: number) => {
     let px = size;
     g.font = `${weight} ${px}px ${ui}`;
     while (px > 16 && g.measureText(text).width > max) {
@@ -82,13 +82,13 @@ async function drawCard(recap: Recap, length: number): Promise<Blob | null> {
       g.font = `${weight} ${px}px ${ui}`;
     }
   };
-  fit(said.headline.big, 800, 150, 900);
+  shrinkToFit(said.headline.big, 800, 150, 900);
   g.fillText(said.headline.big, 66, 255);
   g.fillStyle = PAPER;
-  fit(said.headline.small, 600, 32, 1056);
+  shrinkToFit(said.headline.small, 600, 32, 1056);
   g.fillText(said.headline.small, 72, 310);
   const facts = said.facts.join("   ·   ");
-  fit(facts, 700, 34, 1056);
+  shrinkToFit(facts, 700, 34, 1056);
   g.fillText(facts, 72, 385);
   // Minutes each day.
   const top = Math.max(1, ...recap.days.map((day) => day.minutes));
