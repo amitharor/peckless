@@ -140,3 +140,52 @@ export function missedWords(session: SessionState): string[] {
   }
   return words;
 }
+
+/**
+ * One word's part in one run: times typed in full, times with a first try
+ * slip (the space after it included), and clean typing time over the times
+ * that had one. Small enough to keep with every saved run.
+ */
+export type WordOutcome = readonly [seen: number, missed: number, ms: number, timed: number];
+
+/** A pause this long per letter means the typist stopped, not that the word is slow. */
+const WORD_PAUSE_MS = 1500;
+
+/**
+ * What happened to each word typed in full. The time of a word runs from
+ * the key before it to its last letter, so the first word has none.
+ */
+export function wordOutcomes(session: SessionState): Record<string, WordOutcome> {
+  const first = new Map<number, (typeof session.attempts)[number]>();
+  for (const attempt of session.attempts) {
+    if (!first.has(attempt.position)) first.set(attempt.position, attempt);
+  }
+  const out: Record<string, [number, number, number, number]> = {};
+  let start = 0;
+  for (const raw of session.target.split(" ")) {
+    const end = start + raw.length;
+    const word = raw.toLowerCase();
+    const letters = Array.from({ length: raw.length }, (_, index) => first.get(start + index));
+    if (/^[a-z']{2,}$/.test(word) && letters.every(Boolean)) {
+      const entry = out[word] ?? [0, 0, 0, 0];
+      entry[0]++;
+      const space = first.get(end);
+      const slipped =
+        letters.some((attempt) => attempt && attempt.actual !== attempt.expected) ||
+        (space !== undefined && space.actual !== space.expected);
+      if (slipped) entry[1]++;
+      const before = first.get(start - 1);
+      const last = letters.at(-1);
+      if (!slipped && before && last) {
+        const ms = last.atMs - before.atMs;
+        if (ms > 0 && ms < WORD_PAUSE_MS * raw.length) {
+          entry[2] += ms;
+          entry[3]++;
+        }
+      }
+      out[word] = entry;
+    }
+    start = end + 1;
+  }
+  return out;
+}

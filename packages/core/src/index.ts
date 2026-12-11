@@ -137,6 +137,8 @@ export {
   MIN_TARGET_WPM,
   missedWords,
   msFromWpm,
+  type WordOutcome,
+  wordOutcomes,
   wpmFromMs,
 } from "./speed.js";
 export {

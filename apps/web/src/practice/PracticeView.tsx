@@ -771,7 +771,7 @@ export function PracticeView() {
         </p>
       </section>
 
-      {screen === "stats" && <StatsPage />}
+      {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
       {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
       {screen === "account" && vault.account && <AccountPage />}
 

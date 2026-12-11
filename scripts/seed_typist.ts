@@ -41,6 +41,7 @@ import {
   thirdsOf,
   trainModel,
   WORDS,
+  wordOutcomes,
 } from "../packages/core/src/index.js";
 import { fingerFor, keyPosition } from "../packages/core/src/layout.js";
 import { COMMON, FAMILIAR } from "../packages/core/src/words/common.js";
@@ -156,6 +157,7 @@ function saved(state: SessionState) {
     chars: detail?.chars ?? null,
     timerResolutionMs: 0.1,
     keys: keyOutcomes(state),
+    words: wordOutcomes(state),
     errorKinds: Object.fromEntries(summarizeErrors(state).map((item) => [item.kind, item.count])),
     thirds: thirdsOf(timeline),
     peakWpm: timeline.points.length ? Math.max(...timeline.points.map((point) => point.wpm)) : null,

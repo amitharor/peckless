@@ -55,6 +55,7 @@ more than the code does.
 | Touch typing on Stats: keys learned, lesson speed, the key in focus     | Implemented |
 | Pace caret Best replays your best run second by second                  | Implemented |
 | A run that beats a record says which, and by how much                   | Implemented |
+| Problem words: slipped on or slow against the same run, one click drill | Implemented |
 
 ## Coming next
 

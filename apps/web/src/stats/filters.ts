@@ -265,3 +265,66 @@ export function brokenRecords(history: ReadonlyArray<Typed>, latest: Typed) {
     return was && record.value > was.value ? [{ record, was: was.value }] : [];
   });
 }
+
+/** A word needs this many times typed before it can be called a problem. */
+export const WORD_MIN_SEEN = 3;
+
+export interface ProblemWord {
+  readonly word: string;
+  readonly seen: number;
+  readonly missed: number;
+  /**
+   * How much slower than the rest of the same runs, on its clean timed
+   * tries: 0.3 is 30% slower. Null without two of them.
+   */
+  readonly slower: number | null;
+  /** How far it costs you: share missed plus how much slower. */
+  readonly cost: number;
+}
+
+/**
+ * Words you slip on or slow down on, from Flow, Drill and Code runs that
+ * kept their words (Learn's words are chosen for the keys being taught).
+ * Each word's time is compared with the rest of the run it was typed in,
+ * so a slow day doesn't make every word slow. A word counts as a problem
+ * once seen three times and either missed on a fifth of them (at least
+ * twice) or a quarter slower. Ordered by share missed plus how much slower.
+ */
+export function problemWords(typed: ReadonlyArray<Typed>, limit = 12) {
+  // seen, missed, sum of (time / the run's usual time for that length), timed
+  const totals = new Map<string, [number, number, number, number]>();
+  let runs = 0;
+  for (const item of typed) {
+    const words = item.s.words;
+    if (!words || item.run.mode === "learn") continue;
+    runs++;
+    let ms = 0;
+    let letters = 0;
+    for (const [word, [, , time, timed]] of Object.entries(words)) {
+      ms += time;
+      letters += timed * word.length;
+    }
+    const usual = letters > 0 ? ms / letters : null;
+    for (const [word, [seen, missed, time, timed]] of Object.entries(words)) {
+      const entry = totals.get(word) ?? [0, 0, 0, 0];
+      entry[0] += seen;
+      entry[1] += missed;
+      if (usual && timed > 0) {
+        entry[2] += time / (usual * word.length);
+        entry[3] += timed;
+      }
+      totals.set(word, entry);
+    }
+  }
+  const list: ProblemWord[] = [];
+  for (const [word, [seen, missed, ratio, timed]] of totals) {
+    if (seen < WORD_MIN_SEEN) continue;
+    const share = missed / seen;
+    const slower = timed >= 2 ? ratio / timed - 1 : null;
+    const slips = share >= 0.2 && missed >= 2;
+    if (!slips && (slower ?? 0) < 0.25) continue;
+    list.push({ word, seen, missed, slower, cost: share + Math.max(0, slower ?? 0) });
+  }
+  list.sort((a, b) => b.cost - a.cost || b.seen - a.seen);
+  return { words: list.slice(0, limit), runs, counted: totals.size };
+}

@@ -31,7 +31,11 @@ Keep these in mind on every screen. They're the reason the app exists.
 - A run that beats one of your records says so on the result, in yolk,
   with the old value beside the new one. A first run sets records without
   a fanfare and a tie keeps the old record, so the moment only comes when
-  it's earned. The
+  it's earned.
+- Problem words compare each word with the other words of the run it was
+  typed in, so a tired evening doesn't make everything look slow, and say
+  "30% slower" rather than a speed that would mean different things in
+  Flow and Drill. One button turns the list into a drill. The
   target sits against your own runs, the guide walks a word on a keyboard,
   and you can hear the metronome and the key sounds. A search narrows the
   page to one setting.

@@ -10,6 +10,7 @@ import {
   speedTimeline,
   summarizeErrors,
   thirdsOf,
+  wordOutcomes,
 } from "@peckless/core";
 
 let measured = false;
@@ -46,6 +47,8 @@ export function savedSummary(summary: SessionSummary, state: SessionState) {
     chars: detail?.chars ?? null,
     timerResolutionMs: timerResolutionMs(),
     keys: keyOutcomes(state),
+    /** Per word typed in full: times, first try slips, clean ms, timed times. */
+    words: wordOutcomes(state),
     errorKinds: Object.fromEntries(summarizeErrors(state).map((item) => [item.kind, item.count])),
     thirds: thirdsOf(timeline),
     /** Fastest five seconds of the run. */

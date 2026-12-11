@@ -13,6 +13,7 @@ import {
   replaySession,
   type SessionEvent,
   type SkillProfile,
+  wordOutcomes,
   wpmFromMs,
 } from "../src/index.js";
 
@@ -144,5 +145,26 @@ describe("missed words", () => {
       expect(word).not.toBe(words[index - 1]);
     });
     expect(buildWordDrill([], 12, 5)).toBe("");
+  });
+});
+
+describe("word outcomes", () => {
+  it("counts each word typed in full, its slips and its clean time", () => {
+    // "the cat the dog", typed with a slip in the second "the" (x for h).
+    const state = run("the cat the dog", "the cat txe dog", 100);
+    const words = wordOutcomes(state);
+    // Seen twice, slipped once; the clean one is the first word, which has no time.
+    expect(words.the).toEqual([2, 1, 0, 0]);
+    // "cat": three letters timed from the space before it: 300 ms.
+    expect(words.cat).toEqual([1, 0, 300, 1]);
+    expect(words.dog).toEqual([1, 0, 300, 1]);
+  });
+
+  it("leaves out words not finished, single letters and pauses", () => {
+    const words = wordOutcomes(run("a cat sat", "a cat s", 100));
+    expect(words.a).toBeUndefined();
+    expect(words.sat).toBeUndefined();
+    const slow = wordOutcomes(run("go now", "go now", 5000));
+    expect(slow.now).toEqual([1, 0, 0, 0]);
   });
 });
