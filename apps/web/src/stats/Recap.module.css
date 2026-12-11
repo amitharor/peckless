@@ -1,0 +1,151 @@
+/* The week on one card: always the ink card, in both themes, like the image. */
+.card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: 2rem;
+  background: #1b1530;
+  color: #fbf3e4;
+  min-width: 0;
+}
+
+.sun {
+  position: absolute;
+  top: -9rem;
+  right: -6rem;
+  width: 17rem;
+  height: 17rem;
+  border-radius: 50%;
+  background: #ffb81c;
+}
+
+.range {
+  position: relative;
+  color: #b9b1c9;
+  font-weight: 600;
+}
+
+.big {
+  position: relative;
+  color: #ffb81c;
+  font-size: clamp(3.5rem, 2rem + 6vw, 7rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.small {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.4rem;
+  margin: 0.8rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+}
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 2.6rem);
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.days li {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+.days i {
+  align-self: end;
+  width: 100%;
+  height: calc(max(0.35rem, var(--share) * 7.5rem) * var(--grow, 1));
+  border-radius: 0.5rem;
+  background: #ffb81c;
+}
+
+.days li {
+  grid-template-rows: 7.5rem auto;
+}
+
+.days i[data-empty] {
+  background: #3a3350;
+}
+
+.days span {
+  color: #b9b1c9;
+  font-family: var(--font-type);
+  font-size: 0.85rem;
+}
+
+.records {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.records li {
+  padding: 0.4rem 1rem;
+  border-radius: 99rem;
+  background: #ffb81c;
+  color: #1b1530;
+  font-weight: 700;
+}
+
+.save {
+  justify-self: start;
+  margin-top: 1.25rem;
+  padding: 0.7rem 1.3rem;
+  border: 2px solid #fbf3e4;
+  border-radius: 99rem;
+  background: none;
+  color: #fbf3e4;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.save:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 40rem) {
+  .days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .records {
+    justify-items: start;
+  }
+
+  .sun {
+    top: -5.5rem;
+    right: -5.5rem;
+    width: 9rem;
+    height: 9rem;
+  }
+}

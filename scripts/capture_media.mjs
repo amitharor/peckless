@@ -273,6 +273,8 @@ for (const [id, name] of [
   ["race", "stats-race"],
   ["records", "stats-records"],
   ["touch", "stats-touch"],
+  ["week", "stats-week"],
+  ["words", "stats-words"],
   ["activity", "stats-activity"],
   ["habits", "stats-model"],
   ["pairs", "stats-pairs"],

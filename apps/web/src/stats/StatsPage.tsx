@@ -56,6 +56,7 @@ import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
 import { motion, nth, Stage } from "./motion.js";
 import { Numbers } from "./Numbers.js";
 import { Race } from "./Race.js";
+import { Recap } from "./Recap.js";
 import { Records } from "./Records.js";
 import { RunsChart } from "./RunsChart.js";
 import styles from "./Stats.module.css";
@@ -74,6 +75,7 @@ import { Words } from "./Words.js";
 
 const SECTIONS = [
   { id: "overview", title: "Overview" },
+  { id: "week", title: "This week" },
   { id: "touch", title: "Touch typing" },
   { id: "progress", title: "Progress" },
   { id: "race", title: "Then and now" },
@@ -457,6 +459,36 @@ function Touch({ typed, flow, length }: { typed: Typed[]; flow: Typed[]; length:
             </figure>
             {lessons.length >= 2 && <Journey lessons={lessons} target={learnTarget} />}
           </div>
+        )
+      }
+    />
+  );
+}
+
+/** The last seven days, whatever the range: one card to keep or share. */
+function Week({ typed, now, length }: { typed: Typed[]; now: number; length: number }) {
+  const any = typed.some((item) => item.at > now - 7 * 86_400_000);
+  return (
+    <Section
+      index={at("week")}
+      id="week"
+      title="This week"
+      wide
+      lead={
+        any ? (
+          <p className={page.lead}>
+            The last seven days against the seven before, on one card. Save it as an image to keep
+            or share.
+          </p>
+        ) : (
+          <Needs>Type this week and your week shows here.</Needs>
+        )
+      }
+      preview={
+        any ? (
+          <Recap typed={typed} now={now} length={length} />
+        ) : (
+          <Empty>Nothing typed in the last seven days yet.</Empty>
         )
       }
     />
@@ -1726,6 +1758,7 @@ export function StatsPage({
           />
         )}
       </Numbers>
+      <Week typed={typed} now={now} length={length} />
       <Touch typed={typed} flow={flow} length={length} />
       <Progress flow={flow} target={target} length={length} />
       <ThenAndNow flow={flow} length={length} />

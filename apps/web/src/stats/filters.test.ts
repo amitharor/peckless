@@ -12,6 +12,7 @@ import {
   records,
   rolling,
   usualLength,
+  weekRecap,
 } from "./filters.js";
 import type { Summary, Typed } from "./types.js";
 
@@ -151,5 +152,31 @@ describe("stats filters", () => {
     expect(problemWords([run(1, { wpm: 20, words: { feel: [9, 5, 0, 0] } }, "learn")]).runs).toBe(
       0,
     );
+  });
+
+  it("sums up the last seven days against the seven before", () => {
+    const flow = (daysAgo: number, wpm: number) =>
+      run(daysAgo, { wpm, elapsedMs: 30_000, durationMs: 30_000 });
+    const typed = [
+      flow(12, 40),
+      flow(11, 42),
+      flow(10, 44),
+      flow(3, 50),
+      flow(2, 52),
+      flow(1, 54),
+      flow(1, 56),
+      run(1, { wpm: 20, elapsedMs: 60_000 }, "learn"),
+    ];
+    const recap = weekRecap(typed, NOW, 30);
+    expect(recap.runs).toBe(5);
+    expect(recap.lastRuns).toBe(3);
+    expect(recap.minutes).toBeCloseTo(3, 5);
+    expect(recap.lastMinutes).toBeCloseTo(1.5, 5);
+    expect(recap.wpm).toBe(53);
+    expect(recap.lastWpm).toBe(42);
+    expect(recap.practised).toBe(3);
+    expect(recap.lessons).toBe(1);
+    expect(recap.days).toHaveLength(7);
+    expect(recap.records.map((record) => record.id)).toContain("fastest");
   });
 });
