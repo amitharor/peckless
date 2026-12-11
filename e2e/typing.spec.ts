@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { cls, flowText, openApp, targetOf } from "./helpers.js";
 
@@ -171,6 +172,9 @@ test.describe("typing", () => {
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Save as image" }).click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^peckless week \d{4}-\d{2}-\d{2}\.png$/);
+    // WebKit names blob downloads itself, so check the file is a PNG instead.
+    const file = await download.path();
+    const bytes = file ? await readFile(file) : Buffer.alloc(0);
+    expect(bytes.subarray(1, 4).toString()).toBe("PNG");
   });
 });
