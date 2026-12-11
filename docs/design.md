@@ -35,7 +35,10 @@ Keep these in mind on every screen. They're the reason the app exists.
 - Problem words compare each word with the other words of the run it was
   typed in, so a tired evening doesn't make everything look slow, and say
   "30% slower" rather than a speed that would mean different things in
-  Flow and Drill. One button turns the list into a drill. The
+  Flow and Drill. One button turns the list into a drill.
+- This week is the one card that stays ink in both themes, because it is
+  also an image: Save as image draws the same card at 1200 by 675 in the
+  app's own fonts, and shares it where the device can. The
   target sits against your own runs, the guide walks a word on a keyboard,
   and you can hear the metronome and the key sounds. A search narrows the
   page to one setting.

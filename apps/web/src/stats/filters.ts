@@ -328,3 +328,56 @@ export function problemWords(typed: ReadonlyArray<Typed>, limit = 12) {
   list.sort((a, b) => b.cost - a.cost || b.seen - a.seen);
   return { words: list.slice(0, limit), runs, counted: totals.size };
 }
+
+const WEEK_MS = 7 * 86_400_000;
+
+/**
+ * The last seven days against the seven before: practice time, runs, days
+ * practised, median Flow speed at one length (once a week has three runs),
+ * Learn lessons, and the records set this week.
+ */
+export function weekRecap(typed: ReadonlyArray<Typed>, now: number, length: number) {
+  const since = now - WEEK_MS;
+  const before = since - WEEK_MS;
+  const week = typed.filter((item) => item.at > since && item.at <= now);
+  const last = typed.filter((item) => item.at > before && item.at <= since);
+  const minutes = (list: ReadonlyArray<Typed>) =>
+    list.reduce((sum, item) => sum + (item.s.elapsedMs ?? 0), 0) / 60_000;
+  const speed = (list: ReadonlyArray<Typed>) => {
+    const speeds = list
+      .filter((item) => isFlow(item) && lengthOf(item) === length)
+      .map((item) => item.s.wpm ?? 0)
+      .sort((a, b) => a - b);
+    if (speeds.length < 3) return null;
+    const half = Math.floor(speeds.length / 2);
+    return speeds.length % 2
+      ? (speeds[half] ?? 0)
+      : ((speeds[half - 1] ?? 0) + (speeds[half] ?? 0)) / 2;
+  };
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const day = localDay(now - (6 - index) * 86_400_000);
+    return {
+      day,
+      minutes: minutes(week.filter((item) => localDay(item.at) === day)),
+    };
+  });
+  const upTo = typed.filter((item) => item.at <= now);
+  const set = records(
+    upTo.filter((item) => isFlow(item) && lengthOf(item) === length),
+    upTo,
+  ).filter((record) => (record.until ?? record.at) > since);
+  return {
+    from: noon(days[0]?.day ?? localDay(since)),
+    to: noon(days[6]?.day ?? localDay(now)),
+    minutes: minutes(week),
+    lastMinutes: minutes(last),
+    runs: week.length,
+    lastRuns: last.length,
+    days,
+    practised: days.filter((day) => day.minutes > 0).length,
+    wpm: speed(week),
+    lastWpm: speed(last),
+    lessons: week.filter((item) => item.run.mode === "learn").length,
+    records: set,
+  };
+}

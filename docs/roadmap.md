@@ -56,6 +56,7 @@ more than the code does.
 | Pace caret Best replays your best run second by second                  | Implemented |
 | A run that beats a record says which, and by how much                   | Implemented |
 | Problem words: slipped on or slow against the same run, one click drill | Implemented |
+| This week: the last seven days on one card, saved or shared as an image | Implemented |
 
 ## Coming next
 

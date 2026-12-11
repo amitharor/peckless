@@ -156,4 +156,21 @@ test.describe("typing", () => {
     await expect(news).toContainText("Fastest 15 s run");
     await expect(news).toContainText("up from 16 wpm");
   });
+
+  test("the week saves as an image", async ({ page }) => {
+    await openApp(page);
+    await page.getByRole("radio", { name: "15s" }).click();
+    const target = await targetOf(page);
+    await page.keyboard.type(target.slice(0, 30), { delay: 30 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: "Stats" }).click();
+    await expect(page.getByText(/Your week/)).toBeVisible();
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Save as image" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^peckless week \d{4}-\d{2}-\d{2}\.png$/);
+  });
 });
