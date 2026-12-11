@@ -1,3 +1,4 @@
+import { TOUCH_ORDER } from "@peckless/core";
 import type { Typed } from "./types.js";
 
 export const RANGES = [
@@ -226,4 +227,24 @@ export function records(flow: ReadonlyArray<Typed>, all: ReadonlyArray<Typed>): 
     });
 
   return found;
+}
+
+/** Smoothed time into a key, as the speed it means. */
+export const wpmOfMs = (ms: number) => 12_000 / ms;
+
+/**
+ * The lesson where each letter first appeared in Learn: the first saved
+ * lesson that asked for it. Every lesson uses only the keys in play, so
+ * this is when the key came into your lessons.
+ */
+export function arrivals(lessons: ReadonlyArray<Typed>) {
+  const first = new Map<string, number>();
+  lessons.forEach((lesson, index) => {
+    for (const [key, outcome] of Object.entries(lesson.s.keys ?? {})) {
+      if (!first.has(key) && outcome[0] > 0 && TOUCH_ORDER.includes(key)) {
+        first.set(key, index);
+      }
+    }
+  });
+  return first;
 }

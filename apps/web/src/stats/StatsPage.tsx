@@ -9,6 +9,7 @@ import {
   estimate,
   factors,
   isMeasurable,
+  LEARNED_ACCURACY,
   learningCurve,
   linearFit,
   MIN_STAMINA_RUNS,
@@ -19,7 +20,9 @@ import {
   quantile,
   type SkillProfile,
   stamina,
+  standing,
   streaks,
+  TOUCH_ORDER,
   timeOfDay,
   warmUp,
 } from "@peckless/core";
@@ -28,6 +31,7 @@ import { fetchRuns, getState, type Run, runsThisVisit, settings } from "../accou
 import menu from "../menu/Menu.module.css";
 import { Page, Section } from "../page/Page.js";
 import { GAP_BIN_MS, GAP_BINS } from "../practice/clock.js";
+import { loadLearn } from "../practice/learn.js";
 import { loadModel } from "../practice/model.js";
 import { loadProfile } from "../practice/profile.js";
 import { RunChart } from "../practice/RunChart.js";
@@ -44,6 +48,7 @@ import {
   type RangeId,
   records,
   usualLength,
+  wpmOfMs,
 } from "./filters.js";
 import { Hands, handSpeed, zones } from "./Hands.js";
 import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
@@ -53,6 +58,8 @@ import { Race } from "./Race.js";
 import { Records } from "./Records.js";
 import { RunsChart } from "./RunsChart.js";
 import styles from "./Stats.module.css";
+import { Course, Journey } from "./Touch.js";
+import touchStyles from "./Touch.module.css";
 import type { Summary, Typed } from "./types.js";
 
 /**
@@ -65,6 +72,7 @@ import type { Summary, Typed } from "./types.js";
 
 const SECTIONS = [
   { id: "overview", title: "Overview" },
+  { id: "touch", title: "Touch typing" },
   { id: "progress", title: "Progress" },
   { id: "race", title: "Then and now" },
   { id: "records", title: "Records" },
@@ -335,6 +343,117 @@ function Progress({ flow, target, length }: { flow: Typed[]; target: number; len
           </figure>
         ) : (
           <Empty>Your runs appear here after two {length} s Flow runs.</Empty>
+        )
+      }
+    />
+  );
+}
+
+/**
+ * Learn's own record: which keys you can touch type, how fast on them, and
+ * which key the course is working on. All time, whatever the range.
+ */
+function Touch({ typed, flow, length }: { typed: Typed[]; flow: Typed[]; length: number }) {
+  const learnTarget = usePrefs().learnWpm;
+  const course = loadLearn().touch;
+  const standings = new Map(
+    [...TOUCH_ORDER].map((key) => [key, standing(key, course.stats[key], learnTarget)] as const),
+  );
+  const learned = [...standings.values()].filter((item) => item.learned).length;
+  const lessons = typed.filter((item) => item.run.mode === "learn");
+  const touchWpm = median(lessons.slice(-10).map((item) => item.s.wpm ?? 0));
+  const flowWpm = median(flow.slice(-10).map((item) => item.s.wpm ?? 0));
+  const focus = course.focus && !standings.get(course.focus.key)?.learned ? course.focus.key : null;
+  const working = focus ? standings.get(focus) : undefined;
+  const behind = course.behind.filter((key) => !standings.get(key)?.learned);
+  return (
+    <Section
+      index={at("touch")}
+      id="touch"
+      title="Touch typing"
+      wide
+      lead={
+        course.keys.length === 0 ? (
+          <Needs>Start Learn and your touch typing shows here, key by key.</Needs>
+        ) : (
+          <p className={page.statement}>
+            <b>
+              {learned} of {TOUCH_ORDER.length}
+            </b>{" "}
+            keys learned at {learnTarget} wpm.
+            {touchWpm !== null && lessons.length >= 3 && (
+              <>
+                {" "}
+                Your last {Math.min(10, lessons.length)} lessons: <b>{round(touchWpm)} wpm</b> on
+                the keys you have so far
+                {flowWpm !== null && (
+                  <>
+                    , against <b>{round(flowWpm)} wpm</b> in {length} s Flow, typed any way
+                  </>
+                )}
+                .
+              </>
+            )}
+            {working && working.ms !== null && (
+              <>
+                {" "}
+                Working on <b>{working.key.toUpperCase()}</b>:{" "}
+                {wpmOfMs(working.ms) >= learnTarget ? (
+                  <>
+                    fast enough at {round(wpmOfMs(working.ms))} wpm;{" "}
+                    {Math.round((working.accuracy ?? 0) * 100)}% first try,{" "}
+                    {(working.accuracy ?? 0) >= LEARNED_ACCURACY
+                      ? `with more tries needed to be sure it holds at ${Math.round(LEARNED_ACCURACY * 100)}%.`
+                      : `and it needs ${Math.round(LEARNED_ACCURACY * 100)}%.`}
+                  </>
+                ) : (
+                  <>
+                    {round(wpmOfMs(working.ms))} of {learnTarget} wpm,{" "}
+                    {Math.round((working.accuracy ?? 0) * 100)}% first try.
+                  </>
+                )}
+              </>
+            )}
+            {behind.length > 0 && (
+              <> Still catching up: {behind.map((key) => key.toUpperCase()).join(", ")}.</>
+            )}
+          </p>
+        )
+      }
+      preview={
+        course.keys.length === 0 ? (
+          <Empty>Your keys appear after your first Learn lesson.</Empty>
+        ) : (
+          <div className={touchStyles.stack}>
+            <figure className={touchStyles.panel}>
+              <Course course={course} standings={standings} target={learnTarget} />
+              <figcaption className={touchStyles.legend}>
+                <span>
+                  <i className={touchStyles.legendLearned} aria-hidden="true" />
+                  learned
+                </span>
+                <span>
+                  <i className={touchStyles.legendLearning} aria-hidden="true" />
+                  learning, filled as far as it has come
+                </span>
+                <span>
+                  <i className={touchStyles.legendFocus} aria-hidden="true" />
+                  working on now
+                </span>
+                {behind.length > 0 && (
+                  <span>
+                    <i className={touchStyles.legendBehind} aria-hidden="true" />
+                    let in while still weak
+                  </span>
+                )}
+                <span>
+                  <i className={touchStyles.legendLater} aria-hidden="true" />
+                  still to come
+                </span>
+              </figcaption>
+            </figure>
+            {lessons.length >= 2 && <Journey lessons={lessons} target={learnTarget} />}
+          </div>
         )
       }
     />
@@ -1554,6 +1673,7 @@ export function StatsPage() {
           />
         )}
       </Numbers>
+      <Touch typed={typed} flow={flow} length={length} />
       <Progress flow={flow} target={target} length={length} />
       <ThenAndNow flow={flow} length={length} />
       <RecordsSection flow={flow} ranged={ranged} length={length} now={now} />

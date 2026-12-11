@@ -52,6 +52,7 @@ more than the code does.
 | Then and now: first ten runs race your last ten in real time            | Implemented |
 | Your day as a 24 hour clock, and each finger's keys side by side        | Implemented |
 | Records: fastest, cleanest, steadiest, best day, longest streak         | Implemented |
+| Touch typing on Stats: keys learned, lesson speed, the key in focus     | Implemented |
 
 ## Coming next
 

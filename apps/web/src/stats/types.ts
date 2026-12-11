@@ -28,6 +28,10 @@ export interface Summary {
   readonly peakWpm?: number | null;
   readonly evenness?: number | null;
   readonly gaps?: ReadonlyArray<number>;
+  /** Per key in this run: first tries, first try slips, mean clean ms. */
+  readonly keys?: Readonly<
+    Record<string, readonly [attempts: number, errors: number, cleanMs: number | null]>
+  >;
 }
 
 export interface Typed {

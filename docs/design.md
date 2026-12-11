@@ -143,7 +143,10 @@ ten runs against your last ten over the same words in real time; the day
 is a 24 hour clock, one slice an hour; the hands chart puts each finger's
 keys side by side, pinkies outside; Records pins your fastest, cleanest and
 steadiest runs, best day and longest streak to one shared time line, so you
-see when each was set, and marks the ones set in the last 7 days. They follow the same rules as the
+see when each was set, and marks the ones set in the last 7 days. Touch
+typing comes first, because learning it is the point: the 26 letters in
+the order Learn teaches them, filled as far as each has come, and every
+lesson with a letter above the one where each key arrived. They follow the same rules as the
 rest: real numbers only, the scale said out loud when it doesn't start at
 zero, and nothing claimed from too few runs.
 

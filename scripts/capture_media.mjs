@@ -272,6 +272,7 @@ for (const [id, name] of [
   ["progress", "stats-progress"],
   ["race", "stats-race"],
   ["records", "stats-records"],
+  ["touch", "stats-touch"],
   ["activity", "stats-activity"],
   ["habits", "stats-model"],
   ["pairs", "stats-pairs"],

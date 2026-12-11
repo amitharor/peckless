@@ -7,22 +7,26 @@
  * Nothing here is a mockup of the numbers. The typist is a set of rules
  * (speed that grows with practice, ring fingers covering for pinkies that
  * aren't used yet, slips when one finger types twice, slower mornings, a
- * warm up), every run is a list of keystroke
+ * warm up, a touch typing course taken in Learn on some mornings), every
+ * run is a list of keystroke
  * events, and each one goes through the same scoring, skill, model and
  * summary code as a run typed in the app. Only the hands are simulated.
  * Never run it against production.
  */
 import pg from "pg";
 import {
+  applyLesson,
   applySession,
   cleanGaps,
   createRandom,
   describe as describeKey,
   emptyModel,
   emptyProfile,
+  emptyTouch,
   FEATURES,
   histogram,
   keyOutcomes,
+  lessonText,
   replaySession,
   rhythmOf,
   runDetail,
@@ -32,12 +36,14 @@ import {
   speedTimeline,
   summarizeErrors,
   summarizeSession,
+  type TouchState,
   type TypistModel,
   thirdsOf,
   trainModel,
   WORDS,
 } from "../packages/core/src/index.js";
 import { fingerFor, keyPosition } from "../packages/core/src/layout.js";
+import { COMMON, FAMILIAR } from "../packages/core/src/words/common.js";
 
 const email = process.argv[2];
 const url = process.env.DATABASE_URL;
@@ -79,7 +85,7 @@ const skillWpm = (minutes: number) => 32 * (1 + minutes / 2) ** 0.2;
 /** The keystrokes of one run, from the typist's habits. */
 function typeRun(
   target: string,
-  context: { wpm: number; durationMs: number | null; slowness: number },
+  context: { wpm: number; durationMs: number | null; slowness: number; care?: number },
 ): SessionEvent[] {
   const events: SessionEvent[] = [];
   const baseMs = 60_000 / (context.wpm * 5);
@@ -108,7 +114,8 @@ function typeRun(
     if (random() < 0.025) gap += 300 + random() * 500;
     at += gap;
     if (at > limit) break;
-    const slipChance = 0.022 * (travel === null ? 1 : 2.5) * (has("late") ? 1.2 : 1);
+    const slipChance =
+      0.022 * (travel === null ? 1 : 2.5) * (has("late") ? 1.2 : 1) * (context.care ?? 1);
     afterSlip = false;
     if (char !== " " && random() < slipChance) {
       afterSlip = true;
@@ -171,6 +178,11 @@ if (!userId) throw new Error(`no account for ${email}`);
 let profile: SkillProfile = emptyProfile();
 let model: TypistModel = emptyModel();
 let practiced = 0;
+let touch: TouchState = emptyTouch();
+let lessonsTaken = 0;
+const lessonWords = { common: COMMON, familiar: FAMILIAR };
+/** Touch typing speed after some Learn lessons: slow at first, as it is. */
+const touchWpm = (lessons: number) => 16 + 34 * (1 - Math.exp(-lessons / 45));
 const runs: { finishedAt: string; mode: string; summary: unknown }[] = [];
 const today = new Date();
 today.setHours(0, 0, 0, 0);
@@ -183,6 +195,33 @@ for (let day = 119; day >= 0; day--) {
   start.setMinutes(Math.floor(random() * 50));
   const count = 2 + Math.floor(random() * 4);
   let clock = start.getTime();
+  // Most mornings in the last three months start with a few Learn lessons.
+  if (day <= 90 && random() < 0.85) {
+    const lessons = 2 + Math.floor(random() * 4);
+    for (let lesson = 0; lesson < lessons; lesson++) {
+      const plan = lessonText(touch, lessonWords, random, { targetWpm: 35 });
+      const state = replaySession(
+        { target: plan.text, durationMs: null },
+        // Learn is slower and more careful: eyes off the keys, a third of the slips.
+        typeRun(plan.text, {
+          wpm: touchWpm(lessonsTaken),
+          durationMs: null,
+          slowness: 1,
+          care: 0.3,
+        }),
+      );
+      const elapsed = (state.endedAt ?? 0) - (state.startedAt ?? 0);
+      clock += elapsed + 15_000 + random() * 30_000;
+      practiced += elapsed / 60_000;
+      touch = applyLesson(touch, state, clock, lessonWords, 35).state;
+      lessonsTaken++;
+      runs.push({
+        finishedAt: new Date(clock).toISOString(),
+        mode: "learn",
+        summary: saved(state),
+      });
+    }
+  }
   for (let place = 0; place < count; place++) {
     const drill = place > 0 && random() < 0.25;
     const warm = place === 0 ? 1.08 : place === 1 ? 1.03 : 1;
@@ -220,6 +259,7 @@ for (const [kind, data] of [
   ["skills", profile],
   ["model", model],
   ["settings", { keepAll: true, theme: null, targetWpm: null, guide: null, beat: null }],
+  ["learn", { touch, handsShown: true }],
 ] as const) {
   await client.query(
     `insert into user_data (user_id, kind, data, version) values ($1, $2, $3, 1)
@@ -230,5 +270,5 @@ for (const [kind, data] of [
 await client.query("commit");
 await client.end();
 console.log(
-  `${runs.length} runs, ${Math.round(practiced)} minutes, ${model.score.keys} keys for ${email}`,
+  `${runs.length} runs, ${lessonsTaken} lessons, ${touch.keys.length} keys in Learn, ${Math.round(practiced)} minutes for ${email}`,
 );
