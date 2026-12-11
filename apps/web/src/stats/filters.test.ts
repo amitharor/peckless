@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Run } from "../account/vault.js";
 import {
+  arrivals,
   clock,
   inRange,
   lengthOf,
@@ -95,5 +96,22 @@ describe("stats filters", () => {
     expect(found.streak?.value).toBe(4);
     expect(found.streak?.until).toBeGreaterThan(found.streak?.at ?? 0);
     expect(records([], [])).toEqual([]);
+  });
+
+  it("dates each key to the first Learn lesson that asked for it", () => {
+    const lesson = (keys: string) =>
+      run(
+        1,
+        {
+          keys: Object.fromEntries([...keys].map((key) => [key, [3, 0, 200] as const])),
+        },
+        "learn",
+      );
+    const found = arrivals([lesson("asdf"), lesson("asdfe"), lesson("asdfei"), lesson("ei")]);
+    expect(found.get("a")).toBe(0);
+    expect(found.get("e")).toBe(1);
+    expect(found.get("i")).toBe(2);
+    // Spaces and anything outside the letters are ignored.
+    expect(arrivals([lesson(" ;")]).size).toBe(0);
   });
 });

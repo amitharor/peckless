@@ -1,0 +1,263 @@
+/* Touch typing on the Stats page: the course and the journey. */
+.stack {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.panel {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  background: var(--paper-raised);
+  min-width: 0;
+}
+
+.course {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px solid var(--rule);
+  border-radius: 0.8rem;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--yolk) 55%, var(--paper-raised))
+      calc(var(--fill) * var(--grow, 1) * 100%),
+    var(--paper) 0
+  );
+  font-family: var(--font-type);
+  font-size: clamp(1rem, 0.7rem + 1vw, 1.5rem);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.tile[data-state="learned"] {
+  border-color: var(--yolk);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.tile[data-state="later"] {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-soft);
+  opacity: 0.55;
+}
+
+/* The key Learn is working on now. */
+.tile[data-focus] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ink) 25%, transparent);
+}
+
+/* Let in while still weak: a small mark in the corner. */
+.tile[data-behind]::after {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.legend i {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.35rem;
+  border: 2px solid var(--rule);
+  border-radius: 0.25rem;
+  vertical-align: -0.15em;
+}
+
+.legend .legendLearned {
+  border-color: var(--yolk);
+  background: var(--yolk);
+}
+
+.legend .legendLearning {
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--yolk) 55%, var(--paper-raised)) 50%,
+    var(--paper) 0
+  );
+}
+
+.legend .legendFocus {
+  border-color: var(--ink);
+}
+
+.legend .legendLater {
+  border-style: dashed;
+}
+
+.legend .legendBehind {
+  border: none;
+  border-radius: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--error);
+}
+
+/* The journey chart. */
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.box {
+  position: relative;
+  min-width: 0;
+}
+
+.box svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 12px;
+}
+
+.target {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+  opacity: 0.6;
+}
+
+.dot {
+  fill: color-mix(in oklab, var(--yolk) 50%, var(--paper-raised));
+}
+
+.dotOn {
+  fill: var(--ink);
+}
+
+.ten {
+  fill: none;
+  stroke: var(--yolk);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.arrival {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.arrival[data-on] {
+  opacity: 1;
+}
+
+.arrivalPole {
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  opacity: 0.5;
+}
+
+.arrivalKey {
+  fill: var(--ink);
+  font-family: var(--font-type);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.cursor {
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.4;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.7rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.85rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.keyDot,
+.keyLine,
+.keyTarget {
+  display: inline-block;
+  margin: 0 0.2rem 0 0.6rem;
+  vertical-align: middle;
+}
+
+.keyDot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--yolk) 50%, var(--paper-raised));
+}
+
+.keyLine {
+  width: 1.2rem;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--yolk);
+}
+
+.keyTarget {
+  width: 1.2rem;
+  border-top: 2px dashed var(--ink);
+  opacity: 0.6;
+}
+
+@media (max-width: 40rem) {
+  .course {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrival {
+    transition: none;
+  }
+}
