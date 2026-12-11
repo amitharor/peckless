@@ -50,7 +50,8 @@ import {
 } from "react";
 import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
-import { fetchRuns, getState, type Run, recordRun, subscribe } from "../account/vault.js";
+import { allRuns } from "../account/allRuns.js";
+import { getState, type Run, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
@@ -98,9 +99,9 @@ interface Result {
   readonly detail: RunDetail | null;
   readonly words: ReadonlyArray<ReadonlyArray<TypedLetter>>;
   readonly lengthMs: number | null;
+  /** The run as it was saved, to check it against your records. */
+  readonly run: Run;
 }
-
-let serverRuns: Promise<ReadonlyArray<Run>> | null = null;
 
 /**
  * Your fastest run at this length that has a second by second record: from
@@ -110,13 +111,9 @@ function useGhost(flowMs: number, wanted: boolean): () => Ghost | null {
   const remote = useRef<Ghost | null>(null);
   useEffect(() => {
     remote.current = null;
-    if (!wanted || !getState().account) return;
+    if (!wanted) return;
     let live = true;
-    serverRuns ??= fetchRuns().catch(() => {
-      serverRuns = null;
-      return [];
-    });
-    void serverRuns.then((runs) => {
+    void allRuns().then((runs) => {
       if (!live) return;
       remote.current = fastest(
         runs
@@ -453,11 +450,12 @@ export function PracticeView() {
             );
             saved = saved && recorded.saved;
           }
-          recordRun({
+          const run: Run = {
             finishedAt: new Date(now).toISOString(),
             mode,
             summary: savedSummary(summary, state),
-          });
+          };
+          recordRun(run);
           const next = rankTargets(learned, now, 1, msFromWpm(targetWpm()))[0] ?? null;
           const missed = missedWords(state);
           setResult({
@@ -472,6 +470,7 @@ export function PracticeView() {
             detail: runDetail(state),
             words: typedWords(state),
             lengthMs: state.durationMs,
+            run,
           });
           setPhase("done");
         },
@@ -802,6 +801,7 @@ export function PracticeView() {
               : null
           }
           missed={result.missed}
+          run={result.run}
           saved={result.saved}
           onDrill={() => start("drill")}
           onMissed={() => start("drill", result.missed)}

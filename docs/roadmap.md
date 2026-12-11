@@ -54,6 +54,7 @@ more than the code does.
 | Records: fastest, cleanest, steadiest, best day, longest streak         | Implemented |
 | Touch typing on Stats: keys learned, lesson speed, the key in focus     | Implemented |
 | Pace caret Best replays your best run second by second                  | Implemented |
+| A run that beats a record says which, and by how much                   | Implemented |
 
 ## Coming next
 

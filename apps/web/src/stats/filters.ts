@@ -248,3 +248,20 @@ export function arrivals(lessons: ReadonlyArray<Typed>) {
   });
   return first;
 }
+
+/**
+ * The records a new run broke: each one it beat, with the value it beat.
+ * Nothing counts until there was a record to beat, so a first run sets
+ * records without celebrating them; a tie keeps the earlier record.
+ */
+export function brokenRecords(history: ReadonlyArray<Typed>, latest: Typed) {
+  const length = lengthOf(latest);
+  const flowOf = (list: ReadonlyArray<Typed>) =>
+    list.filter((item) => isFlow(item) && lengthOf(item) === length);
+  const with_ = [...history, latest];
+  const before = records(flowOf(history), history);
+  return records(flowOf(with_), with_).flatMap((record) => {
+    const was = before.find((old) => old.id === record.id);
+    return was && record.value > was.value ? [{ record, was: was.value }] : [];
+  });
+}

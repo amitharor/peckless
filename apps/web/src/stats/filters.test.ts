@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Run } from "../account/vault.js";
 import {
   arrivals,
+  brokenRecords,
   clock,
   inRange,
   lengthOf,
@@ -113,5 +114,19 @@ describe("stats filters", () => {
     expect(found.get("i")).toBe(2);
     // Spaces and anything outside the letters are ignored.
     expect(arrivals([lesson(" ;")]).size).toBe(0);
+  });
+
+  it("names the records a new run broke, and nothing for a first run or a tie", () => {
+    const flow = (daysAgo: number, wpm: number) =>
+      run(daysAgo, { wpm, firstAttemptAccuracy: 0.9, consistency: 70, elapsedMs: 30_000 });
+    const history = [flow(3, 50), flow(2, 55)];
+    const broken = brokenRecords(history, flow(0, 60));
+    expect(broken.map((item) => item.record.id)).toContain("fastest");
+    expect(broken.find((item) => item.record.id === "fastest")?.was).toBe(55);
+    // A tie keeps the old record; a first run has nothing to beat.
+    expect(brokenRecords(history, flow(0, 55)).map((item) => item.record.id)).not.toContain(
+      "fastest",
+    );
+    expect(brokenRecords([], flow(0, 60))).toEqual([]);
   });
 });
