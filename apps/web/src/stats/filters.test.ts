@@ -8,6 +8,7 @@ import {
   lengthOf,
   metricRows,
   milestones,
+  problemWords,
   records,
   rolling,
   usualLength,
@@ -128,5 +129,27 @@ describe("stats filters", () => {
       "fastest",
     );
     expect(brokenRecords([], flow(0, 60))).toEqual([]);
+  });
+
+  it("finds the words you slip on or slow down on", () => {
+    const withWords = (words: NonNullable<Summary["words"]>) => run(1, { wpm: 50, words });
+    const typed = [
+      // "the" is fast and clean, "their" slips, "rhythm" is slow.
+      withWords({ the: [10, 0, 6000, 10], their: [3, 2, 1200, 1], rhythm: [2, 0, 4000, 2] }),
+      withWords({ the: [10, 0, 6000, 10], rhythm: [2, 0, 4000, 2], once: [2, 1, 0, 0] }),
+    ];
+    const found = problemWords(typed);
+    // Missed two times in three costs more than being 40% slower than the rest.
+    expect(found.words.map((item) => item.word)).toEqual(["their", "rhythm"]);
+    expect(found.words.find((item) => item.word === "rhythm")?.slower).toBeCloseTo(0.4, 1);
+    expect(found.words.find((item) => item.word === "their")?.missed).toBe(2);
+    // Seen only twice: not enough to judge.
+    expect(found.words.some((item) => item.word === "once")).toBe(false);
+    expect(found.runs).toBe(2);
+    expect(problemWords([run(1, { wpm: 50 })]).runs).toBe(0);
+    // Learn lessons are left out.
+    expect(problemWords([run(1, { wpm: 20, words: { feel: [9, 5, 0, 0] } }, "learn")]).runs).toBe(
+      0,
+    );
   });
 });

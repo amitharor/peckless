@@ -44,6 +44,7 @@ import {
   inRange,
   isFlow,
   lengthOf,
+  problemWords,
   RANGES,
   type RangeId,
   records,
@@ -61,6 +62,7 @@ import styles from "./Stats.module.css";
 import { Course, Journey } from "./Touch.js";
 import touchStyles from "./Touch.module.css";
 import type { Summary, Typed } from "./types.js";
+import { Words } from "./Words.js";
 
 /**
  * Stats: a report on how you type. Every section opens with what the data
@@ -83,6 +85,7 @@ const SECTIONS = [
   { id: "habits", title: "What slows you" },
   { id: "pairs", title: "Letter pairs" },
   { id: "slips", title: "Slips" },
+  { id: "words", title: "Problem words" },
   { id: "timing", title: "When you're fastest" },
   { id: "stamina", title: "Stamina" },
   { id: "keys", title: "Key speeds" },
@@ -454,6 +457,51 @@ function Touch({ typed, flow, length }: { typed: Typed[]; flow: Typed[]; length:
             </figure>
             {lessons.length >= 2 && <Journey lessons={lessons} target={learnTarget} />}
           </div>
+        )
+      }
+    />
+  );
+}
+
+function ProblemWords({
+  typed,
+  onPractice,
+}: {
+  typed: Typed[];
+  onPractice?: ((words: ReadonlyArray<string>) => void) | undefined;
+}) {
+  const found = problemWords(typed);
+  return (
+    <Section
+      index={at("words")}
+      id="words"
+      title="Problem words"
+      wide
+      lead={
+        found.words.length > 0 ? (
+          <p className={page.statement}>
+            <b>{found.words[0]?.word}</b> costs you most
+            {found.words.length > 1 && (
+              <>
+                , then <b>{found.words[1]?.word}</b>
+              </>
+            )}
+            . From {found.runs} {found.runs === 1 ? "run" : "runs"} and{" "}
+            {found.counted.toLocaleString()} different words.
+          </p>
+        ) : (
+          <Needs>
+            {found.runs === 0
+              ? "Flow, Drill and Code runs from now on keep every word you type; problem words show once a word has come up three times."
+              : `No word stands out yet across ${found.runs} ${found.runs === 1 ? "run" : "runs"}: a word needs three tries and a fifth of them missed, or to be a quarter slower than usual.`}
+          </Needs>
+        )
+      }
+      preview={
+        found.words.length > 0 ? (
+          <Words words={found.words} onPractice={onPractice} />
+        ) : (
+          <Empty>Your problem words appear here.</Empty>
         )
       }
     />
@@ -1588,7 +1636,12 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
   );
 }
 
-export function StatsPage() {
+export function StatsPage({
+  onPractice,
+}: {
+  /** Starts a drill on the given words. */
+  onPractice?: (words: ReadonlyArray<string>) => void;
+} = {}) {
   const { runs, failed, account } = useRuns();
   const chosenTarget = usePrefs().targetWpm;
   const now = Date.now();
@@ -1650,7 +1703,7 @@ export function StatsPage() {
         ))}
       </div>
       <p className={styles.filterNote}>
-        Speed from {length} s Flow runs. Keys, pairs and habits are all time.
+        Speed from {length} s Flow runs. Keys, pairs, words and habits are all time.
       </p>
       <Numbers
         all={typed}
@@ -1684,6 +1737,7 @@ export function StatsPage() {
       <Habits />
       <Pairs profile={profile} now={now} />
       <Slips typed={ranged} />
+      <ProblemWords typed={typed} onPractice={onPractice} />
       <Timing flow={flow} />
       <Stamina flow={flow} />
       <Keys profile={profile} target={target} now={now} />
