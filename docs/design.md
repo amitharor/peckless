@@ -22,7 +22,12 @@ Keep these in mind on every screen. They're the reason the app exists.
   itself, pinned beside the four groups that shape a run, with every choice
   applied at once: caret, size, clock, live numbers, pace caret, sounds and
   what a slip does. It names the last choice made, so the change is easy to
-  spot. One preview, never a copy per section. The
+  spot. One preview, never a copy per section.
+- The pace caret on Best is a ghost of your best run at that length, not a
+  steady line: it moves as that run moved, second by second, so you race
+  the real thing, fast start and slow patch included. Each run keeps the
+  correct characters at the end of every second for this. With no such
+  record yet, Best is a steady caret at your best speed. The
   target sits against your own runs, the guide walks a word on a keyboard,
   and you can hear the metronome and the key sounds. A search narrows the
   page to one setting.
