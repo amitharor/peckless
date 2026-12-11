@@ -46,6 +46,12 @@ more than the code does.
 | Settings: search, live previews, slip and Backspace rules, pace caret   | Implemented |
 | Live speed and accuracy, time as a bar, caret shapes, text sizes, sound | Implemented |
 | Settings export, import and reset                                       | Implemented |
+| Settings: one live preview for every typing setting                     | Implemented |
+| Stats that move: every chart animates in once, landing on real values   | Implemented |
+| Progress replay with flags where your average reached each new ten      | Implemented |
+| Then and now: first ten runs race your last ten in real time            | Implemented |
+| Your day as a 24 hour clock, and each finger's keys side by side        | Implemented |
+| Records: fastest, cleanest, steadiest, best day, longest streak         | Implemented |
 
 ## Coming next
 
