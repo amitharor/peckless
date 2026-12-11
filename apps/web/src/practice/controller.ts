@@ -11,6 +11,7 @@ import {
   type ShiftSide,
   shiftFor,
 } from "@peckless/core";
+import { charsAt } from "./ghost.js";
 
 /**
  * The imperative typing controller.
@@ -80,6 +81,11 @@ export interface ControllerOptions {
   readonly backspace?: BackspaceRule;
   /** Words per minute for the pace caret, or null for none. */
   readonly paceWpm?: number | null;
+  /**
+   * A run to replay instead of a steady speed: correct characters at the end
+   * of each second (see ghost.ts). The caret then moves as that run did.
+   */
+  readonly paceCurve?: ReadonlyArray<number> | null | (() => ReadonlyArray<number> | null);
   /** Glide the caret between letters, or jump straight to each one. */
   readonly smoothCaret?: boolean;
   /**
@@ -404,16 +410,23 @@ export class PracticeController {
     }
   }
 
-  /** The pace caret glides at a steady speed from the first key on. */
+  /**
+   * The pace caret glides from the first key on: at a steady speed, or
+   * replaying a past run second by second when given its curve.
+   */
   private startPace(): void {
     const { pace } = this.elements;
     const wpm = this.options.paceWpm ?? null;
-    if (!pace || !wpm || this.options.strip) return;
-    const perMs = (wpm * 5) / 60_000;
+    // Read when the run starts, so a curve that arrives late still counts.
+    const source = this.options.paceCurve ?? null;
+    const curve = typeof source === "function" ? source() : source;
+    if (!pace || (!wpm && !curve) || this.options.strip) return;
+    const perMs = ((wpm ?? 0) * 5) / 60_000;
     const step = () => {
       const { startedAt, status } = this.state;
       if (status !== "running" || startedAt === null) return;
-      const chars = (performance.now() - startedAt) * perMs;
+      const elapsed = performance.now() - startedAt;
+      const chars = curve ? charsAt(curve, elapsed) : elapsed * perMs;
       const index = Math.min(Math.floor(chars), this.spans.length);
       const x0 = index >= this.spans.length ? this.endX : (this.xs[index] ?? 0);
       const y = this.ys[Math.min(index, this.spans.length - 1)] ?? 0;

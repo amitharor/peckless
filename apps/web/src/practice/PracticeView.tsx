@@ -50,13 +50,14 @@ import {
 } from "react";
 import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
-import { getState, recordRun, subscribe } from "../account/vault.js";
+import { fetchRuns, getState, type Run, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
 import { SettingsPage } from "../settings/SettingsPage.js";
 import { StatsPage } from "../stats/StatsPage.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
+import { curveFromSpeeds, fastest, type Ghost } from "./ghost.js";
 import { bestWpm, loadHistory, recordSession } from "./history.js";
 import { GuideDock } from "./Keyboard.js";
 import { LearnView } from "./LearnView.js";
@@ -97,6 +98,55 @@ interface Result {
   readonly detail: RunDetail | null;
   readonly words: ReadonlyArray<ReadonlyArray<TypedLetter>>;
   readonly lengthMs: number | null;
+}
+
+let serverRuns: Promise<ReadonlyArray<Run>> | null = null;
+
+/**
+ * Your fastest run at this length that has a second by second record: from
+ * this device's history, or from every run on the account.
+ */
+function useGhost(flowMs: number, wanted: boolean): () => Ghost | null {
+  const remote = useRef<Ghost | null>(null);
+  useEffect(() => {
+    remote.current = null;
+    if (!wanted || !getState().account) return;
+    let live = true;
+    serverRuns ??= fetchRuns().catch(() => {
+      serverRuns = null;
+      return [];
+    });
+    void serverRuns.then((runs) => {
+      if (!live) return;
+      remote.current = fastest(
+        runs
+          .filter((run) => run.mode === "flow")
+          .map((run) => {
+            const summary = run.summary as {
+              wpm?: number;
+              comparable?: boolean;
+              durationMs?: number | null;
+              perSecond?: { wpm: ReadonlyArray<number> } | null;
+            };
+            return summary.comparable !== false &&
+              (summary.durationMs ?? 30_000) === flowMs &&
+              summary.perSecond?.wpm.length
+              ? { wpm: summary.wpm ?? 0, curve: curveFromSpeeds(summary.perSecond.wpm, flowMs) }
+              : null;
+          }),
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [flowMs, wanted]);
+  return useCallback(() => {
+    if (!wanted) return null;
+    const local = loadHistory()
+      .filter((entry) => entry.comparable && entry.durationMs === flowMs && entry.chars?.length)
+      .map((entry) => ({ wpm: entry.wpm, curve: entry.chars ?? [] }));
+    return fastest([...local, remote.current]);
+  }, [flowMs, wanted]);
 }
 
 /** The pace caret's speed for the chosen kind, or null for none yet. */
@@ -164,6 +214,7 @@ export function PracticeView() {
   const typing = usePrefs();
   const { guide, flowSeconds } = typing;
   const flowMs = flowSeconds * 1000;
+  const ghost = useGhost(flowMs, typing.pace === "best");
   const guideOnMiss = guide === "miss";
   const [screen, setScreen] = useState<Screen>(screenFromPath);
   const [language, setLanguage] = useState(loadLanguage);
@@ -334,6 +385,8 @@ export function PracticeView() {
         backspace: typing.backspace,
         smoothCaret: typing.smoothCaret,
         paceWpm: paceFor({ pace: typing.pace, paceWpm: typing.paceWpm }, flowMs),
+        // Best replays your best run second by second when there's a record of it.
+        paceCurve: () => ghost()?.curve ?? null,
         onKey: (clean) => {
           const { keySound, errorSound } = typingRef.current;
           if (!clean && errorSound) playMiss();
@@ -391,7 +444,13 @@ export function PracticeView() {
               if (reward !== null) saveBandit(rewardArm(loadBandit(), reward));
             }
             previousBest = bestWpm(history, flowMs);
-            const recorded = recordSession(summary, flowMs, thirdsOf(timeline));
+            const detail = runDetail(state);
+            const recorded = recordSession(
+              summary,
+              flowMs,
+              thirdsOf(timeline),
+              detail ? curveFromSpeeds(detail.wpm, flowMs) : null,
+            );
             saved = saved && recorded.saved;
           }
           recordRun({
@@ -431,6 +490,7 @@ export function PracticeView() {
     typing.smoothCaret,
     typing.pace,
     typing.paceWpm,
+    ghost,
   ]);
 
   /** What Enter and the main button do once a run is finished. */

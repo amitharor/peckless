@@ -355,8 +355,10 @@ function Screen() {
             name="Pace caret"
             help={
               choice.pace === "off"
-                ? "A ghost caret to race at a steady speed."
-                : `A ghost caret at ${PACE_NAMES[choice.pace]}.`
+                ? "A ghost caret to race."
+                : choice.pace === "best"
+                  ? "Your best run at this length, replayed second by second: it speeds up and slows down where you did."
+                  : `A ghost caret at ${PACE_NAMES[choice.pace]}, at a steady speed.`
             }
             words="race ghost average best target custom"
           >

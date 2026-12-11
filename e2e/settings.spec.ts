@@ -71,3 +71,37 @@ test.describe("typing settings", () => {
     await expect(page.locator(cls("liveValue")).first()).not.toHaveText("0");
   });
 });
+
+test.describe("pace caret", () => {
+  test("Best replays your best run second by second", async ({ page }) => {
+    // A guest's runs last for the visit, so everything happens in one visit.
+    await page.goto("/settings");
+    await page
+      .getByRole("radiogroup", { name: "Pace caret" })
+      .getByRole("radio", { name: "Best" })
+      .click();
+    await page.getByRole("button", { name: "Flow", exact: true }).click();
+    await page.getByRole("radio", { name: "15s" }).click();
+    // A burst: 40 characters in about a second, then nothing. Its average is
+    // 32 wpm, but its ghost should be 40 characters in after two seconds.
+    const first = await targetOf(page);
+    await page.keyboard.type(first.slice(0, 40), { delay: 25 });
+    await expect(page.getByRole("region", { name: "Your result" })).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: "Flow", exact: true }).click();
+    const next = await targetOf(page);
+    await page.keyboard.type(next.slice(0, 1));
+    await page.waitForTimeout(2500);
+    const ghostX = await page.locator(cls("pace")).evaluate((element) => {
+      const match = /translate\(([-\d.]+)px/.exec((element as HTMLElement).style.transform);
+      return match ? Number(match[1]) : 0;
+    });
+    // A steady 32 wpm caret would be about 7 characters in; the replay is far past that.
+    const letters = flowText(page).locator("span");
+    const twelfth = await letters
+      .nth(12)
+      .evaluate((element) => (element as HTMLElement).offsetLeft);
+    expect(ghostX).toBeGreaterThan(twelfth);
+  });
+});
