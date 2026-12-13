@@ -1,8 +1,7 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import { allRuns } from "../account/allRuns.js";
 import type { Run } from "../account/vault.js";
-import { brokenRecords, lengthOf, type PersonalRecord } from "../stats/filters.js";
-import { recordWords } from "../stats/Records.js";
+import { brokenRecords, lengthOf, type PersonalRecord, recordWords } from "../stats/filters.js";
 import type { Summary, Typed } from "../stats/types.js";
 import styles from "./RecordNews.module.css";
 

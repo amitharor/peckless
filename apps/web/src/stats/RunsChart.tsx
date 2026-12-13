@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useWidth } from "../page/useWidth.js";
 import { milestones, rolling } from "./filters.js";
 import { useSeen, useTween } from "./motion.js";
@@ -31,19 +31,26 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
   const t = useTween(seen && width > 0, 2800);
   const clip = useId();
   const n = runs.length;
-  const speeds = runs.map((item) => item.s.wpm ?? 0);
-  const accuracy = runs.map((item) => item.s.firstAttemptAccuracy ?? null);
-  const ten = rolling(speeds, 10);
-  const hundred = n >= 100 ? rolling(speeds, 100) : [];
-  const accTen = rolling(
-    accuracy.map((value) => value ?? 0),
-    10,
-  );
-  let running = 0;
-  const bestSoFar = speeds.map((value) => {
-    running = Math.max(running, value);
-    return running;
-  });
+  // The series, worked out once per history rather than once per frame.
+  const { speeds, accuracy, ten, hundred, accTen, bestSoFar } = useMemo(() => {
+    const speeds = runs.map((item) => item.s.wpm ?? 0);
+    const accuracy = runs.map((item) => item.s.firstAttemptAccuracy ?? null);
+    let running = 0;
+    return {
+      speeds,
+      accuracy,
+      ten: rolling(speeds, 10),
+      hundred: speeds.length >= 100 ? rolling(speeds, 100) : [],
+      accTen: rolling(
+        accuracy.map((value) => value ?? 0),
+        10,
+      ),
+      bestSoFar: speeds.map((value) => {
+        running = Math.max(running, value);
+        return running;
+      }),
+    };
+  }, [runs]);
 
   const top = niceTop(Math.max(...speeds, 0));
   const accValues = accuracy.filter((value): value is number => value !== null);
@@ -78,7 +85,7 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
     .join("");
   const dates = n >= 2 ? [0, Math.floor((n - 1) / 2), n - 1] : [0];
   const last = runs.at(-1);
-  const label = `${n} Flow runs from ${date(runs[0]?.at ?? 0)} to ${date(last?.at ?? 0)}. Average of the last 10: ${Math.round(ten.at(-1) ?? speeds.at(-1) ?? 0)} words per minute. Best ${Math.round(running)}.`;
+  const label = `${n} Flow runs from ${date(runs[0]?.at ?? 0)} to ${date(last?.at ?? 0)}. Average of the last 10: ${Math.round(ten.at(-1) ?? speeds.at(-1) ?? 0)} words per minute. Best ${Math.round(bestSoFar.at(-1) ?? 0)}.`;
 
   const pick = (clientX: number) => {
     const box = boxRef.current?.getBoundingClientRect();
@@ -99,6 +106,42 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
     if (show) lastLabel = x(flag.index);
     return show;
   });
+
+  // Every dot and line, drawn once per size: the replay only moves the clip
+  // and the pen, so a long history stays smooth while it plays.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: everything here follows from runs and width
+  const layer = useMemo(
+    () => (
+      <>
+        <path className={styles.best} d={step} />
+        {speeds.map((value, index) => (
+          <circle
+            key={runs[index]?.run.finishedAt ?? index}
+            className={styles.dot}
+            cx={x(index)}
+            cy={ySpeed(value)}
+            r={2.6}
+          />
+        ))}
+        <path className={styles.hundred} d={line(hundred, ySpeed)} />
+        <path className={styles.ten} d={line(ten, ySpeed)} />
+
+        {accuracy.map((value, index) =>
+          value === null ? null : (
+            <circle
+              key={runs[index]?.run.finishedAt ?? index}
+              className={styles.accDot}
+              cx={x(index)}
+              cy={yAcc(value)}
+              r={2.2}
+            />
+          ),
+        )}
+        <path className={styles.accTen} d={line(accTen, yAcc)} />
+      </>
+    ),
+    [runs, width],
+  );
 
   return (
     <figure className={styles.chart} ref={stageRef}>
@@ -177,33 +220,7 @@ export function RunsChart({ runs }: { runs: ReadonlyArray<Typed> }) {
                 <rect x={0} y={0} width={reveal + 3} height={height} />
               </clipPath>
             </defs>
-            <g clipPath={`url(#${clip})`}>
-              <path className={styles.best} d={step} />
-              {speeds.map((value, index) => (
-                <circle
-                  key={runs[index]?.run.finishedAt ?? index}
-                  className={styles.dot}
-                  cx={x(index)}
-                  cy={ySpeed(value)}
-                  r={2.6}
-                />
-              ))}
-              <path className={styles.hundred} d={line(hundred, ySpeed)} />
-              <path className={styles.ten} d={line(ten, ySpeed)} />
-
-              {accuracy.map((value, index) =>
-                value === null ? null : (
-                  <circle
-                    key={runs[index]?.run.finishedAt ?? index}
-                    className={styles.accDot}
-                    cx={x(index)}
-                    cy={yAcc(value)}
-                    r={2.2}
-                  />
-                ),
-              )}
-              <path className={styles.accTen} d={line(accTen, yAcc)} />
-            </g>
+            <g clipPath={`url(#${clip})`}>{layer}</g>
 
             {flags.map((flag, index) => {
               const fx = x(flag.index);

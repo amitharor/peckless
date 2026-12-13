@@ -1,5 +1,5 @@
 import { type KeyStanding, TOUCH_ORDER, type TouchState } from "@peckless/core";
-import { type CSSProperties, useId, useState } from "react";
+import { type CSSProperties, useId, useMemo, useState } from "react";
 import { useWidth } from "../page/useWidth.js";
 import { arrivals, rolling } from "./filters.js";
 import { motion, nth, Stage, useSeen, useTween } from "./motion.js";
@@ -70,9 +70,11 @@ export function Journey({ lessons, target }: { lessons: ReadonlyArray<Typed>; ta
   const t = useTween(seen && width > 0, 2400);
   const [hover, setHover] = useState<number | null>(null);
   const clip = useId();
-  const speeds = lessons.map((lesson) => lesson.s.wpm ?? 0);
-  const ten = rolling(speeds, 10);
-  const came = arrivals(lessons);
+  // Worked out once per history, not once per frame of the replay.
+  const { speeds, ten, came } = useMemo(() => {
+    const speeds = lessons.map((lesson) => lesson.s.wpm ?? 0);
+    return { speeds, ten: rolling(speeds, 10), came: arrivals(lessons) };
+  }, [lessons]);
   const n = speeds.length;
   const inner = Math.max(1, width - LEFT - RIGHT);
   const high = Math.ceil(Math.max(target, ...speeds) / 10) * 10 + 5;
@@ -94,6 +96,26 @@ export function Journey({ lessons, target }: { lessons: ReadonlyArray<Typed>; ta
     else groups.push({ index, keys: [key] });
   }
   const item = hover === null ? null : lessons[hover];
+  // Drawn once per size and hover: the replay only moves the clip.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: everything here follows from these
+  const layer = useMemo(
+    () => (
+      <>
+        {speeds.map((wpm, index) => (
+          <circle
+            key={lessons[index]?.run.finishedAt ?? index}
+            className={hover === index ? styles.dotOn : styles.dot}
+            cx={x(index)}
+            cy={y(wpm)}
+            r={hover === index ? 5 : 3}
+          />
+        ))}
+        {line.length > 1 && <path className={styles.ten} d={`M${line.join("L")}`} />}
+      </>
+    ),
+    [lessons, width, hover],
+  );
+
   return (
     <figure className={styles.panel} ref={stageRef}>
       <figcaption className={styles.caption}>
@@ -150,18 +172,7 @@ export function Journey({ lessons, target }: { lessons: ReadonlyArray<Typed>; ta
                 <rect x={0} y={0} width={reveal + 4} height={HEIGHT} />
               </clipPath>
             </defs>
-            <g clipPath={`url(#${clip})`}>
-              {speeds.map((wpm, index) => (
-                <circle
-                  key={lessons[index]?.run.finishedAt ?? index}
-                  className={hover === index ? styles.dotOn : styles.dot}
-                  cx={x(index)}
-                  cy={y(wpm)}
-                  r={hover === index ? 5 : 3}
-                />
-              ))}
-              {line.length > 1 && <path className={styles.ten} d={`M${line.join("L")}`} />}
-            </g>
+            <g clipPath={`url(#${clip})`}>{layer}</g>
             {groups.map((group) => (
               <g
                 key={group.keys.join("")}

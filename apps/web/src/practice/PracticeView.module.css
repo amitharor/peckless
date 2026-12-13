@@ -1123,3 +1123,10 @@
 .pace[data-running] {
   opacity: 0.45;
 }
+
+/* Shown for the moment a page's code is on its way. */
+.loadingPage {
+  margin: 4rem 0;
+  color: var(--ink-soft);
+  text-align: center;
+}

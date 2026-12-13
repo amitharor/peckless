@@ -57,6 +57,7 @@ more than the code does.
 | A run that beats a record says which, and by how much                   | Implemented |
 | Problem words: slipped on or slow against the same run, one click drill | Implemented |
 | This week: the last seven days on one card, saved or shared as an image | Implemented |
+| Stats, Settings and Account load on demand; every screen passes axe AA  | Implemented |
 
 ## Coming next
 
