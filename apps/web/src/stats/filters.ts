@@ -381,3 +381,39 @@ export function weekRecap(typed: ReadonlyArray<Typed>, now: number, length: numb
     records: set,
   };
 }
+
+/** How a record reads, the same on Stats and on the result. */
+export function recordWords(record: PersonalRecord, length: number) {
+  switch (record.id) {
+    case "fastest":
+      return {
+        name: `Fastest ${length} s run`,
+        value: `${Math.round(record.value)} wpm`,
+        detail: null,
+      };
+    case "cleanest":
+      return {
+        name: "Cleanest run",
+        value: `${`${Math.round(record.value * 1000) / 10}%`} first try`,
+        detail: `at ${Math.round(record.with ?? 0)} wpm`,
+      };
+    case "steadiest":
+      return {
+        name: "Steadiest run",
+        value: `${Math.round(record.value)}% consistency`,
+        detail: null,
+      };
+    case "bestDay":
+      return {
+        name: "Best day",
+        value: `${Math.round(record.value)} wpm median`,
+        detail: `over ${record.with} runs`,
+      };
+    case "streak":
+      return {
+        name: "Longest streak",
+        value: `${record.value} ${record.value === 1 ? "day" : "days"}`,
+        detail: null,
+      };
+  }
+}

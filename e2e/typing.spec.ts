@@ -77,7 +77,7 @@ test.describe("typing", () => {
     await expect(page.getByRole("button", { name: /Go again/ })).toBeVisible();
     // The run as a line, its numbers as one strip.
     await expect(page.getByRole("img", { name: /Speed through 30 seconds/ })).toBeVisible();
-    await expect(page.locator(cls("strip")).locator("dd")).toHaveCount(5);
+    await expect(page.locator(cls("strip")).locator("dt")).toHaveCount(5);
     // Every number of the run is in the strip, characters as right/wrong/extra/skipped.
     await expect(page.locator(cls("chars"))).toHaveText("40/0/0/0");
     // The words typed, every letter right first time.

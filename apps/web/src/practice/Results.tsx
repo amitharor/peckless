@@ -95,7 +95,7 @@ export function Results(props: ResultsProps) {
               summary.correctStanding
             )}
           </dd>
-          <small className={styles.sub}>right / wrong / extra / skipped</small>
+          <dd className={styles.sub}>right / wrong / extra / skipped</dd>
         </div>
         <div>
           <dt>consistency</dt>

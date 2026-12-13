@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { BEST_DAY_RUNS, type PersonalRecord } from "./filters.js";
+import { BEST_DAY_RUNS, type PersonalRecord, recordWords } from "./filters.js";
 import { motion, nth, Stage } from "./motion.js";
 import styles from "./Records.module.css";
 
@@ -7,43 +7,6 @@ const WEEK = 7 * 86_400_000;
 
 const date = (time: number) =>
   new Date(time).toLocaleDateString(undefined, { month: "short", day: "numeric" });
-
-const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
-
-export function recordWords(record: PersonalRecord, length: number) {
-  switch (record.id) {
-    case "fastest":
-      return {
-        name: `Fastest ${length} s run`,
-        value: `${Math.round(record.value)} wpm`,
-        detail: null,
-      };
-    case "cleanest":
-      return {
-        name: "Cleanest run",
-        value: `${percent(record.value)} first try`,
-        detail: `at ${Math.round(record.with ?? 0)} wpm`,
-      };
-    case "steadiest":
-      return {
-        name: "Steadiest run",
-        value: `${Math.round(record.value)}% consistency`,
-        detail: null,
-      };
-    case "bestDay":
-      return {
-        name: "Best day",
-        value: `${Math.round(record.value)} wpm median`,
-        detail: `over ${record.with} runs`,
-      };
-    case "streak":
-      return {
-        name: "Longest streak",
-        value: `${record.value} ${record.value === 1 ? "day" : "days"}`,
-        detail: null,
-      };
-  }
-}
 
 /**
  * Each record on its own row, all sharing one time line from your first

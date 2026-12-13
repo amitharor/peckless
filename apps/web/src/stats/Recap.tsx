@@ -1,8 +1,7 @@
 import type { CSSProperties } from "react";
-import { type PersonalRecord, weekRecap } from "./filters.js";
+import { type PersonalRecord, recordWords, weekRecap } from "./filters.js";
 import { motion, nth, Stage } from "./motion.js";
 import styles from "./Recap.module.css";
-import { recordWords } from "./Records.js";
 import type { Typed } from "./types.js";
 
 type Recap = ReturnType<typeof weekRecap>;

@@ -41,6 +41,8 @@ import {
 } from "@peckless/core";
 import {
   type KeyboardEvent,
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -48,14 +50,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { AccountPage } from "../account/AccountPage.js";
 import { AccountPanel } from "../account/AccountPanel.js";
 import { allRuns } from "../account/allRuns.js";
 import { getState, type Run, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
-import { SettingsPage } from "../settings/SettingsPage.js";
-import { StatsPage } from "../stats/StatsPage.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { curveFromSpeeds, fastest, type Ghost } from "./ghost.js";
@@ -70,6 +69,17 @@ import { Results } from "./Results.js";
 import { playKey, playMiss, playThock } from "./sound.js";
 import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
+
+// Stats, Settings and Account load when first opened, so typing starts sooner.
+const StatsPage = lazy(() =>
+  import("../stats/StatsPage.js").then((m) => ({ default: m.StatsPage })),
+);
+const SettingsPage = lazy(() =>
+  import("../settings/SettingsPage.js").then((m) => ({ default: m.SettingsPage })),
+);
+const AccountPage = lazy(() =>
+  import("../account/AccountPage.js").then((m) => ({ default: m.AccountPage })),
+);
 
 /** Enough text that a 200 WPM typist does not run out before the clock. */
 const flowWords = (seconds: number) => Math.ceil((seconds * 200) / 60) + 20;
@@ -771,9 +781,11 @@ export function PracticeView() {
         </p>
       </section>
 
-      {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
-      {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
-      {screen === "account" && vault.account && <AccountPage />}
+      <Suspense fallback={<p className={styles.loadingPage}>Loading…</p>}>
+        {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
+        {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
+        {screen === "account" && vault.account && <AccountPage />}
+      </Suspense>
 
       {screen === "practice" && mode === "learn" && <LearnView revision={vault.revision} />}
 
