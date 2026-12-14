@@ -1,6 +1,11 @@
 # @peckless/core
 
-Build a private ESM preview from the repository root with Node 22+ and pnpm.
+The engine behind Peckless as a plain TypeScript package: the session
+reducer, scoring, the typing model and the word lists. It has no
+dependencies: no database, browser, network or React.
+
+It isn't on npm. To try it, build a tarball from the repository root with
+Node 22 or later and pnpm:
 
 ```sh
 pnpm exec tsc -p packages/core/tsconfig.build.json
@@ -8,16 +13,36 @@ node scripts/package_core.mjs
 npm pack ./packages/core/dist
 ```
 
-Install the resulting tarball by path in a separate project. No database, browser, network or React dependency is required.
+Then install the tarball by its path in another project.
 
 ```js
 import { createTypist, replaySession } from "@peckless/core";
 
 const learner = createTypist();
-const events = [..."hello"].map((char, i) => ({ type: "insert", char, at: i * 170 }));
+const events = [..."hello"].map((char, i) => ({
+  type: "insert",
+  char,
+  at: i * 170,
+}));
 const session = replaySession({ target: "hello" }, events);
 learner.learn(session);
 console.log(learner.analyze(), learner.predict("hello"), learner.recommend());
 ```
 
-Use monotonic milliseconds. Feed completed eligible runs once in chronological order. A new instance starts empty. Replaying the same run twice trains twice. Outputs stay null or empty until the corresponding head beats its baseline with enough evidence. Word risk approximates independent slips, and timing sums typical gaps excluding the first key. Recommendations use predicted slip difficulty. The API is experimental. Keep the SCOWL notice in words/common.js when redistributing.
+- **Times** are milliseconds from a clock that only goes forward, like
+  `performance.now()`.
+- **Learning.** Give `learn` each finished run once, oldest first. A new
+  learner starts empty, and the same run given twice trains twice.
+- **Silence first.** `analyze`, `predict` and `recommend` return empty
+  lists or nulls until a side of the model predicts better than the
+  typist's own averages, as in the app. With one side trusted, the other
+  side's factors read 1.
+- **Predictions.** `slipChance` treats the keys of a word as independent.
+  `typicalGapSumMs` adds up the typical time of each key after the first,
+  so it's a planning estimate, not a finishing time. `recommend` picks
+  words the model expects you to slip on.
+- **Words.** `@peckless/core/words` exports `COMMON` and `FAMILIAR`. They
+  come from SCOWL; keep the notice at the top of `words/common.js` if you
+  pass them on.
+
+The API is a preview and may change.

@@ -160,7 +160,7 @@ flowchart LR
 | **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                 |
 | **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                        |
 | **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                       |
-| **Quality**     | 151 unit tests, 38 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
+| **Quality**     | 153 unit tests, 38 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
 | **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                   |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
@@ -206,6 +206,7 @@ docs              contracts, decisions, design system
 | [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling                  |
 | [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice             |
 | [Design system](docs/design.md)                | The look, the rules and the screen templates                        |
+| [The engine](packages/core/README.md)          | Using the reducer and typing model on their own, outside the app    |
 | [Architecture](docs/architecture.md)           | From a keystroke to the next drill, and how devices merge counts    |
 | [Decisions](docs/adr)                          | Architecture decision records                                       |
 | [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers   |

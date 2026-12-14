@@ -8,7 +8,12 @@ import {
 } from "./model.js";
 import type { SessionState } from "./session.js";
 
-/** One isolated, in-memory learner. Supply each finished run exactly once. */
+/**
+ * One typist's model, in memory, with nothing shared between instances.
+ * Feed each finished run exactly once, oldest first. Everything it reports
+ * stays empty or null until that side of the model beats the typist's own
+ * averages, the same rule the app follows.
+ */
 export function createTypist() {
   let model = emptyModel();
   return {
@@ -18,7 +23,9 @@ export function createTypist() {
       return modelQuality(model);
     },
     analyze() {
-      return { quality: modelQuality(model), factors: factors(model) };
+      const quality = modelQuality(model);
+      // A side that isn't trusted reports every factor as 1.
+      return { quality, factors: quality.ready ? factors(model) : [] };
     },
     recommend(seed = 1) {
       return modelQuality(model).slipsTrusted ? hardestWords(model, 12, seed) : [];
