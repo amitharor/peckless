@@ -70,7 +70,16 @@ test.describe("MCP connector", () => {
     request,
   }) => {
     await signUp(page, freshEmail());
+    // The lesson uploads as a run in the background; wait for it, or the
+    // next navigation can cancel the upload before the server has it.
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/runs") &&
+        response.request().method() === "POST" &&
+        response.ok(),
+    );
     await finishLesson(page);
+    await saved;
     await stubCallback(page);
     const clientId = await register(request);
 
