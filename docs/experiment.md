@@ -19,28 +19,45 @@ always gives the same table. Rerun it after changing the model.
 ## 1. Predicting slips and key times on unseen runs
 
 Slip: mean log loss per keystroke. Time: mean squared error of log key time.
-Lower is better; the percentage is the improvement over your own average.
+Lower is better. The percentage is the improvement over your own average,
+with a 90% interval from resampling the 40 typists.
 
-| Predictor            | Slip, after 3 runs | Time, after 3 runs | Slip, after 20 runs | Time, after 20 runs |
-| -------------------- | ------------------ | ------------------ | ------------------- | ------------------- |
-| Your average         | 0.1457 (0.0%)      | 0.1211 (0.0%)      | 0.1447 (0.0%)       | 0.1206 (0.0%)       |
-| Per key counts       | 0.1495 (-2.6%)     | 0.1229 (-1.5%)     | 0.1410 (2.6%)       | 0.1131 (6.2%)       |
-| Typing model         | 0.1458 (-0.0%)     | 0.1131 (6.6%)      | 0.1403 (3.1%)       | 0.1071 (11.2%)      |
-| Typing model + prior | 0.1415 (2.9%)      | 0.1104 (8.8%)      | 0.1383 (4.5%)       | 0.1071 (11.2%)      |
+| Predictor            | Slip, after 3 runs             | Time, after 3 runs            | Slip, after 20 runs         | Time, after 20 runs           |
+| -------------------- | ------------------------------ | ----------------------------- | --------------------------- | ----------------------------- |
+| Your average         | 0.1457, baseline               | 0.1211, baseline              | 0.1447, baseline            | 0.1206, baseline              |
+| Per key counts       | 0.1495, -2.6% (-4.4% to -1.0%) | 0.1229, -1.5% (-3.1% to 0.0%) | 0.1410, 2.6% (1.6% to 3.6%) | 0.1131, 6.2% (5.3% to 7.1%)   |
+| Typing model         | 0.1458, -0.0% (-0.6% to 0.4%)  | 0.1131, 6.6% (3.6% to 9.2%)   | 0.1403, 3.1% (2.4% to 3.8%) | 0.1071, 11.2% (8.9% to 13.4%) |
+| Typing model + prior | 0.1415, 2.9% (2.4% to 3.4%)    | 0.1104, 8.8% (6.0% to 11.3%)  | 0.1383, 4.5% (3.8% to 5.2%) | 0.1071, 11.2% (9.0% to 13.4%) |
 
-## 2. Choosing the kind of drill
+## 2. How soon a model is useful
+
+The number of runs before a model first predicts the unseen runs at least
+1% better than your own average, the bar each side of the model has to
+clear in the app before it shows anything. Typists who never clear it by
+run 20 count as run 21 in the median.
+
+| Model                | Slips: median runs | Slips: by run 3 | Time: median runs | Time: by run 3 |
+| -------------------- | ------------------ | --------------- | ----------------- | -------------- |
+| Typing model         | 3                  | 23 of 40        | 1                 | 37 of 40       |
+| Typing model + prior | 1                  | 38 of 40        | 1                 | 39 of 40       |
+
+## 3. Choosing the kind of drill
 
 200 simulated typists, each with a hidden best kind of drill and noisy
-rewards, over 150 drills.
+rewards, over 150 drills. In brackets, a 90% interval from resampling them.
 
-| Policy            | Mean regret | Best drill in the last 50 |
-| ----------------- | ----------- | ------------------------- |
-| Random choice     | 35.2        | 33.2%                     |
-| Thompson sampling | 13.4        | 69.1%                     |
+| Policy            | Mean regret         | Best drill in the last 50 |
+| ----------------- | ------------------- | ------------------------- |
+| Random choice     | 35.2 (32.8 to 37.5) | 33.2 (32.5 to 34.0)%      |
+| Thompson sampling | 13.4 (12.5 to 14.3) | 69.1 (65.8 to 72.4)%      |
 
 ## What this does not show
 
-These are simulated typists. They show the methods recover habits that are
-really there and beat the simple alternatives when the world works the way
-the simulator assumes; they don't prove real typists work that way. Real
-data from typists who opt in is the next step.
+These are simulated typists, and the simulator makes keystrokes with the
+same kind of relationships the models assume: effects that add up on the
+log odds and log time scales. So the numbers show the methods recover
+habits that are really there and beat the simple alternatives when the
+world works that way. They don't prove real typists do. Two things would:
+the same comparison on real runs from typists who opt in, split by date so
+the model is always tested on later runs, and a test of whether model
+chosen drills make the next Flow run faster. Neither has been done yet.

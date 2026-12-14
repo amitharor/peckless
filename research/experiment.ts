@@ -174,10 +174,71 @@ for (const [who, runs] of runsOf.entries()) {
 }
 
 const relative = (name: string, runs: number, pick: (score: Score) => number) => {
-  const base = mean((results["Your average"]?.[runs] ?? []).map(pick));
-  const value = mean((results[name]?.[runs] ?? []).map(pick));
-  return { value, lift: 1 - value / base };
+  const base = (results["Your average"]?.[runs] ?? []).map(pick);
+  const own = (results[name]?.[runs] ?? []).map(pick);
+  const liftOf = (picked: ReadonlyArray<number>) =>
+    1 - mean(picked.map((i) => own[i] ?? 0)) / mean(picked.map((i) => base[i] ?? 0));
+  const all = own.map((_, i) => i);
+  // A 90% interval from resampling typists, so the spread between typists
+  // shows instead of one average hiding it.
+  const { low, high } = interval(all.length, liftOf, 7);
+  return { value: mean(own), lift: liftOf(all), low, high };
 };
+
+/** A seeded percentile bootstrap over `n` units, 2,000 resamples, 90%. */
+function interval(n: number, statistic: (picked: ReadonlyArray<number>) => number, seed: number) {
+  const random = createRandom(seed);
+  const draws = Array.from({ length: 2000 }, () =>
+    statistic(Array.from({ length: n }, () => Math.floor(random() * n))),
+  ).sort((a, b) => a - b);
+  return { low: draws[100] ?? 0, high: draws[1899] ?? 0 };
+}
+
+// 1b. How soon does a model beat your own average on runs it hasn't seen?
+// The app's rule: a side counts once it predicts at least 1% better than
+// your averages. Measured here on the held out runs after each run.
+const MAX_RUNS = TRAIN_RUNS;
+const firstUseful = (prior: boolean, side: "slipLoss" | "timeError") =>
+  runsOf.map((runs, who) => {
+    const test = runs.slice(TRAIN_RUNS).flatMap(rows);
+    let model = prior
+      ? emptyModel(averageModels(fullModels.filter((_, other) => other !== who)))
+      : emptyModel();
+    for (let count = 1; count <= MAX_RUNS; count++) {
+      model = train(model, runs.slice(count - 1, count));
+      const trainRows = runs.slice(0, count).flatMap(rows);
+      const rate = (trainRows.filter((row) => row.slipped).length + 1) / (trainRows.length + 2);
+      const timed = trainRows.filter((row) => row.gapMs !== null);
+      const meanLog = mean(timed.map((row) => Math.log(row.gapMs ?? 1)));
+      const base = score(
+        test,
+        () => rate,
+        () => meanLog,
+      );
+      const current = model;
+      const own = score(
+        test,
+        (row) => slipChance(current, row.x),
+        (row) => Math.log(expectedMs(current, row.x)),
+      );
+      if (1 - own[side] / base[side] >= 0.01) return count;
+    }
+    return null;
+  });
+const coldSlips = firstUseful(false, "slipLoss");
+const warmSlips = firstUseful(true, "slipLoss");
+const coldTime = firstUseful(false, "timeError");
+const warmTime = firstUseful(true, "timeError");
+const medianOf = (values: ReadonlyArray<number | null>) => {
+  // Typists who never get there sort last, as if at run MAX_RUNS + 1.
+  const sorted = values.map((v) => v ?? MAX_RUNS + 1).sort((a, b) => a - b);
+  const mid = sorted.length / 2;
+  return sorted.length % 2
+    ? (sorted[Math.floor(mid)] ?? 0)
+    : ((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2;
+};
+const reached = (values: ReadonlyArray<number | null>, by: number) =>
+  values.filter((v) => v !== null && v <= by).length;
 
 // 2. Choosing drills: regret of the bandit against picking at random.
 const ROUNDS = 150;
@@ -206,15 +267,27 @@ function regret(policy: "thompson" | "random", seed: number) {
 }
 const thompson = Array.from({ length: 200 }, (_, seed) => regret("thompson", seed + 1));
 const uniform = Array.from({ length: 200 }, (_, seed) => regret("random", seed + 1));
+const spread = (values: ReadonlyArray<number>, digits: number, seed: number) => {
+  const { low, high } = interval(
+    values.length,
+    (picked) => mean(picked.map((i) => values[i] ?? 0)),
+    seed,
+  );
+  return `${mean(values).toFixed(digits)} (${low.toFixed(digits)} to ${high.toFixed(digits)})`;
+};
 
 // The report.
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+const range = (r: { lift: number; low: number; high: number }) =>
+  name0(r) ? "baseline" : `${pct(r.lift)} (${pct(r.low)} to ${pct(r.high)})`;
+const name0 = (r: { lift: number; low: number; high: number }) =>
+  r.lift === 0 && r.low === 0 && r.high === 0;
 const line = (name: string) =>
   [EARLY_RUNS, TRAIN_RUNS]
     .map((runs) => {
       const slip = relative(name, runs, (s) => s.slipLoss);
       const time = relative(name, runs, (s) => s.timeError);
-      return `${slip.value.toFixed(4)} (${pct(slip.lift)}) | ${time.value.toFixed(4)} (${pct(time.lift)})`;
+      return `${slip.value.toFixed(4)}, ${range(slip)} | ${time.value.toFixed(4)}, ${range(time)}`;
     })
     .join(" | ");
 const handsCount = (hands: Typist["hands"]) => typists.filter((t) => t.hands === hands).length;
@@ -240,28 +313,61 @@ always gives the same table. Rerun it after changing the model.
 ## 1. Predicting slips and key times on unseen runs
 
 Slip: mean log loss per keystroke. Time: mean squared error of log key time.
-Lower is better; the percentage is the improvement over your own average.
+Lower is better. The percentage is the improvement over your own average,
+with a 90% interval from resampling the ${TYPISTS} typists.
 
 | Predictor | Slip, after ${EARLY_RUNS} runs | Time, after ${EARLY_RUNS} runs | Slip, after ${TRAIN_RUNS} runs | Time, after ${TRAIN_RUNS} runs |
 | --- | --- | --- | --- | --- |
 ${["Your average", "Per key counts", "Typing model", "Typing model + prior"].map((name) => `| ${name} | ${line(name)} |`).join("\n")}
 
-## 2. Choosing the kind of drill
+## 2. How soon a model is useful
+
+The number of runs before a model first predicts the unseen runs at least
+1% better than your own average, the bar each side of the model has to
+clear in the app before it shows anything. Typists who never clear it by
+run ${MAX_RUNS} count as run ${MAX_RUNS + 1} in the median.
+
+| Model | Slips: median runs | Slips: by run 3 | Time: median runs | Time: by run 3 |
+| --- | --- | --- | --- | --- |
+| Typing model | ${medianOf(coldSlips)} | ${reached(coldSlips, 3)} of ${TYPISTS} | ${medianOf(coldTime)} | ${reached(coldTime, 3)} of ${TYPISTS} |
+| Typing model + prior | ${medianOf(warmSlips)} | ${reached(warmSlips, 3)} of ${TYPISTS} | ${medianOf(warmTime)} | ${reached(warmTime, 3)} of ${TYPISTS} |
+
+## 3. Choosing the kind of drill
 
 ${thompson.length} simulated typists, each with a hidden best kind of drill and noisy
-rewards, over ${ROUNDS} drills.
+rewards, over ${ROUNDS} drills. In brackets, a 90% interval from resampling them.
 
 | Policy | Mean regret | Best drill in the last 50 |
 | --- | --- | --- |
-| Random choice | ${mean(uniform.map((r) => r.lost)).toFixed(1)} | ${pct(mean(uniform.map((r) => r.bestLate)))} |
-| Thompson sampling | ${mean(thompson.map((r) => r.lost)).toFixed(1)} | ${pct(mean(thompson.map((r) => r.bestLate)))} |
+| Random choice | ${spread(
+  uniform.map((r) => r.lost),
+  1,
+  11,
+)} | ${spread(
+  uniform.map((r) => r.bestLate * 100),
+  1,
+  12,
+)}% |
+| Thompson sampling | ${spread(
+  thompson.map((r) => r.lost),
+  1,
+  13,
+)} | ${spread(
+  thompson.map((r) => r.bestLate * 100),
+  1,
+  14,
+)}% |
 
 ## What this does not show
 
-These are simulated typists. They show the methods recover habits that are
-really there and beat the simple alternatives when the world works the way
-the simulator assumes; they don't prove real typists work that way. Real
-data from typists who opt in is the next step.
+These are simulated typists, and the simulator makes keystrokes with the
+same kind of relationships the models assume: effects that add up on the
+log odds and log time scales. So the numbers show the methods recover
+habits that are really there and beat the simple alternatives when the
+world works that way. They don't prove real typists do. Two things would:
+the same comparison on real runs from typists who opt in, split by date so
+the model is always tested on later runs, and a test of whether model
+chosen drills make the next Flow run faster. Neither has been done yet.
 `;
 
 console.log(report);

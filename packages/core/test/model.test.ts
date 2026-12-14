@@ -13,6 +13,7 @@ import {
   learningCurve,
   modelQuality,
   replaySession,
+  riskRatio,
   type SessionEvent,
   stamina,
   type TypistModel,
@@ -174,5 +175,16 @@ group("measurable runs", () => {
   it("leaves out a screen that found one key", () => {
     expect(isMeasurable({ elapsedMs: 0, positionsAttempted: 1 })).toBe(false);
     expect(isMeasurable({ elapsedMs: 30_000, positionsAttempted: 120 })).toBe(true);
+  });
+});
+
+group("riskRatio", () => {
+  it("turns an odds ratio into a change in chance", () => {
+    // Odds of 2.1 take a 5% chance to 9.95%, a 20% chance to 34.4%.
+    expect(riskRatio(2.1, 0.05) * 0.05).toBeCloseTo(0.0995, 4);
+    expect(riskRatio(2.1, 0.2) * 0.2).toBeCloseTo(0.3443, 4);
+    // Rare events: the two agree. No effect: 1.
+    expect(riskRatio(2.1, 0.001)).toBeCloseTo(2.1, 2);
+    expect(riskRatio(1, 0.3)).toBe(1);
   });
 });
