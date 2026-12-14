@@ -11,25 +11,6 @@ import styles from "./Stats.module.css";
 
 const css = (vars: Record<string, number | string>) => vars as CSSProperties;
 
-export function Spark({ values, label }: { values: ReadonlyArray<number>; label: string }) {
-  if (values.length < 2) return null;
-  const W = 120;
-  const H = 34;
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const span = high - low || 1;
-  const x = (index: number) => 3 + (index / (values.length - 1)) * (W - 6);
-  const y = (value: number) => 4 + (1 - (value - low) / span) * (H - 8);
-  const path = values.map((value, index) => `${index ? "L" : "M"}${x(index)} ${y(value)}`).join("");
-  const last = values.length - 1;
-  return (
-    <svg className={styles.spark} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      <path d={path} />
-      <circle cx={x(last)} cy={y(values[last] ?? 0)} r="3.5" />
-    </svg>
-  );
-}
-
 export interface Bar {
   readonly key: string;
   readonly label: string;
@@ -287,73 +268,6 @@ const niceTicks = (axis: Axis, count = 4) => {
   const step = (axis.max - axis.min) / count;
   return Array.from({ length: count + 1 }, (_, index) => axis.min + step * index);
 };
-
-export function ProgressChart({
-  runs,
-  curve,
-  target,
-}: {
-  runs: ReadonlyArray<{ minutes: number; wpm: number }>;
-  curve: { exponent: number; at: (minutes: number) => number; minutesTo: number | null } | null;
-  target: number;
-}) {
-  const last = runs.at(-1)?.minutes ?? 1;
-  const horizon =
-    curve?.minutesTo && curve.minutesTo > 0
-      ? Math.min(last + curve.minutesTo * 1.1, last * 4)
-      : last * 1.15;
-  const speeds = runs.map((run) => run.wpm);
-  const x: Axis = { min: 0, max: horizon };
-  const low = Math.min(...speeds, target);
-  const high = Math.max(...speeds, target);
-  const y: Axis = {
-    min: Math.max(0, Math.floor((low - 8) / 10) * 10),
-    max: Math.ceil((high + 8) / 10) * 10,
-  };
-  const line = (from: number, to: number) => {
-    if (!curve) return "";
-    const steps = 40;
-    return Array.from({ length: steps + 1 }, (_, index) => {
-      const minutes = Math.max(0.5, from + ((to - from) * index) / steps);
-      return `${index ? "L" : "M"}${sx(x, minutes).toFixed(1)} ${sy(y, curve.at(minutes)).toFixed(1)}`;
-    }).join("");
-  };
-  const minutesText = (value: number) =>
-    value >= 120 ? `${(value / 60).toFixed(value >= 600 ? 0 : 1)} h` : `${Math.round(value)} min`;
-  return (
-    <Frame
-      x={x}
-      y={y}
-      label="Flow speed against total practice time, with the fitted curve and its projection"
-      xLabel="total practice"
-      yLabel="wpm"
-      xTicks={niceTicks(x, 4).map((at) => ({ at, text: minutesText(at) }))}
-      yTicks={niceTicks(y, 4).map((at) => ({ at, text: String(Math.round(at)) }))}
-    >
-      <line
-        className={styles.target}
-        x1={PAD.left}
-        x2={W - PAD.right}
-        y1={sy(y, target)}
-        y2={sy(y, target)}
-      />
-      <text className={styles.targetText} x={W - PAD.right} y={sy(y, target) - 8} textAnchor="end">
-        target {target}
-      </text>
-      {runs.map((run) => (
-        <circle
-          key={`${run.minutes}-${run.wpm}`}
-          className={styles.dot}
-          cx={sx(x, run.minutes)}
-          cy={sy(y, run.wpm)}
-          r="5"
-        />
-      ))}
-      {curve && <path className={styles.fit} d={line(0.5, last)} />}
-      {curve && <path className={styles.projection} d={line(last, horizon)} />}
-    </Frame>
-  );
-}
 
 /** Each run's speed against its accuracy, and the line through them. */
 export function Scatter({

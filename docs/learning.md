@@ -131,7 +131,8 @@ rare ones (q, z, x) and pairs that used to be weak.
 
 Every drill and every results screen states the evidence in counts, for
 example "7 first try errors in your last 22 attempts", and adds that it is an
-estimate. Peckless never shows a mastery percentage.
+estimate. Drills never show a mastery percentage; Learn shows how far each
+key has come toward its target, worked out from the same counts.
 
 ## Learn mode
 

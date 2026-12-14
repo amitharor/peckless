@@ -171,7 +171,6 @@
   min-width: 0;
 }
 
-.sample,
 .pace,
 .board,
 .metronome {
@@ -280,36 +279,6 @@
   padding: 0 0.3rem;
 }
 
-.sampleLine {
-  margin: 0;
-  /* Room below for the wavy slip line, which overflow would clip. */
-  padding-bottom: 0.35em;
-  overflow: hidden;
-  white-space: nowrap;
-  font-family: var(--font-type);
-  font-size: clamp(1.5rem, 1.1rem + 1vw, 1.9rem);
-  line-height: 1.6;
-}
-
-.sampleSlip {
-  text-decoration: underline wavy var(--error);
-  text-underline-offset: 0.4em;
-}
-
-.sampleCaret {
-  display: inline-block;
-  width: 3px;
-  height: 1.1em;
-  margin: 0 1px;
-  border-radius: 2px;
-  background: var(--yolk);
-  vertical-align: -0.15em;
-}
-
-.samplePending {
-  color: var(--pending);
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -317,14 +286,6 @@
   margin: 0;
   color: var(--ink-soft);
   font-size: 0.95rem;
-}
-
-.legendSlip {
-  color: var(--error);
-}
-
-.legendCaret {
-  color: var(--yolk-deep);
 }
 
 /* Pace: your runs as bars, the target as a marker you drag. */
@@ -710,12 +671,6 @@
 .paceInput output {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.listen {
-  display: grid;
-  gap: 1rem;
-  justify-items: start;
 }
 
 .actions {

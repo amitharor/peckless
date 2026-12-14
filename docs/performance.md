@@ -78,5 +78,7 @@ The script opens the app in Chrome and types through the real keyboard path.
 
 ## Bundle size
 
-The first route's JavaScript is 99 KB gzip against a budget of 200 KB. CI
+The first route's JavaScript is 108 KB gzip against a budget of 200 KB. CI
 fails the build if it grows past the budget (`scripts/bundle_budget.mjs`).
+Stats, Settings and Account load the first time they are opened, so the
+practice screen never waits for them.

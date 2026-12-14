@@ -1,5 +1,8 @@
 # First release: M0 and M1
 
+The plan for the first release, kept as it was written. Learn has since been
+rebuilt as a touch typing course: [learn.md](learn.md) describes it as it is.
+
 Nine scoped issues that take Peckless from an empty repo to a usable 30 second
 Flow test on a live URL. Each has a user outcome, acceptance criteria and the
 evidence it must produce.
