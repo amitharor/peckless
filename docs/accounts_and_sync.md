@@ -24,14 +24,18 @@ own API, with its passkey plugin. See `api/_lib/auth.ts`.
 
 ## Where data lives
 
-| Data                      | Kind      | Shape               |
-| ------------------------- | --------- | ------------------- |
-| Evidence per key and pair | `skills`  | The skill profile   |
-| Recent Flow results       | `history` | Up to 200 summaries |
-| Keys skipped by placement | `learn`   | A list of keys      |
+| Data                        | Kind       | Shape                                  |
+| --------------------------- | ---------- | -------------------------------------- |
+| Evidence per key and pair   | `skills`   | The skill profile                      |
+| Recent Flow results         | `history`  | Up to 200 summaries                    |
+| The touch typing course     | `learn`    | Keys in play, their evidence, counters |
+| Settings and typing choices | `settings` | One object                             |
+| Your personal typing model  | `model`    | Its weights and the drill choices      |
 
 Each is one JSON document per typist in the `user_data` table in Postgres
-(Neon). Raw keystrokes are never sent.
+(Neon). Every finished run is also kept as a row in `runs`: its summary,
+speed second by second, and per key and per word counts. Raw keystrokes are
+never sent.
 
 ## How sync works
 

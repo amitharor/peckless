@@ -20,31 +20,6 @@
   font-weight: 800;
 }
 
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: var(--space-1);
-  margin: 0;
-}
-
-.figures > div {
-  padding: 0.7rem 0.9rem;
-  border: 2px solid var(--rule);
-  border-radius: 1rem;
-}
-
-.figures dt {
-  color: var(--ink-soft);
-  font-size: 1rem;
-}
-
-.figures dd {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
 .runs {
   display: grid;
   gap: 0.15rem;

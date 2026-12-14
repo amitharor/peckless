@@ -3,9 +3,8 @@ import { expect, type Page } from "@playwright/test";
 /** CSS Modules hash class names; match on the readable part. */
 export const cls = (name: string) => `[class*="_${name}_"]`;
 
-/** The text on screen: Flow and Drill use the first, Learn the last. */
+/** The text on screen in Flow, Drill and Code. */
 export const flowText = (page: Page) => page.locator("[data-practice-text]").first();
-export const learnText = (page: Page) => page.locator("[data-practice-text]").last();
 
 export async function openApp(page: Page, path = "/") {
   await page.goto(path);

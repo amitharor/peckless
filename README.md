@@ -168,7 +168,8 @@ packages/core     scoring, skill evidence, the typing model, drills, word lists
 api               auth, sync, runs and the MCP server, as one Vercel function
 db                SQL migrations
 e2e               browser tests
-scripts           capture, latency measurement, CI helpers
+scripts           capture, latency, the demo typist, CI helpers
+research          the reproducible ML experiment
 docs              contracts, decisions, design system
 ```
 

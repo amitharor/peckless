@@ -4,8 +4,31 @@
 
 ```sh
 pnpm install     # also installs the git hooks
-pnpm check       # lint, typecheck, test, build
+pnpm check       # lint, dead code, typecheck, test, build
+pnpm dev         # the app on localhost, without an account
 ```
+
+### Browser tests and accounts
+
+Signing in, sync and the browser tests need Postgres 16. Make a database, a
+restricted role for the app, and run the migrations in order, as CI does:
+
+```sh
+createdb peckless
+psql peckless -c "create role peckless_app login password 'local-only'"
+for file in db/*.sql; do psql peckless -v ON_ERROR_STOP=1 -q -f "$file"; done
+
+pnpm build
+DATABASE_URL=postgres://peckless_app:local-only@localhost:5432/peckless pnpm e2e
+```
+
+`BROWSERS=chromium` runs one browser instead of three. `.env.example` lists
+every variable the API reads; sign in providers switch on only when both of
+their values are set.
+
+To see Stats full, `pnpm exec tsx scripts/seed_typist.ts you@example.com`
+(with `DATABASE_URL` as the database owner) gives an account four simulated
+months of practice.
 
 ## Commits
 

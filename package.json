@@ -16,11 +16,12 @@
     "typecheck": "pnpm -r typecheck && tsc -p api/tsconfig.json && tsc -p e2e/tsconfig.json && tsc -p research/tsconfig.json",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "check": "pnpm lint && pnpm knip && pnpm typecheck && pnpm test && pnpm build",
     "measure:latency": "node scripts/measure_latency.mjs",
     "e2e": "playwright test",
     "capture": "node scripts/capture_media.mjs",
-    "experiment": "tsx research/experiment.ts"
+    "experiment": "tsx research/experiment.ts",
+    "knip": "pnpm dlx knip@5.88.1 --no-progress"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

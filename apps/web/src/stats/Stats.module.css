@@ -108,41 +108,12 @@
   stroke-width: 1.5;
 }
 
-/* Overview: one huge number, the sentence that explains it, then the rest. */
-.overview {
-  display: grid;
-  gap: 1.5rem;
-  padding: 0.5rem 0 2.75rem;
-  scroll-margin-top: var(--space-3);
-}
-
 .hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-}
-
-.hero {
-  display: grid;
-  gap: 1rem;
-}
-
-.heroNumber {
-  margin: 0;
-  font-size: clamp(5.5rem, 3rem + 8vw, 9.5rem);
-  font-weight: 800;
-  line-height: 0.85;
-  letter-spacing: -0.05em;
-  font-variant-numeric: tabular-nums;
-}
-
-.heroUnit {
-  margin-left: 0.4rem;
-  color: var(--yolk-deep);
-  font-size: 0.25em;
-  letter-spacing: 0;
 }
 
 .calendar {
@@ -252,18 +223,6 @@
   font-weight: 700;
 }
 
-.targetText {
-  fill: var(--ink);
-  font-weight: 700;
-}
-
-.target {
-  stroke: var(--ink);
-  stroke-width: 2;
-  stroke-dasharray: 2 6;
-  stroke-linecap: round;
-}
-
 .dot {
   fill: var(--yolk);
   stroke: var(--paper-raised);
@@ -276,10 +235,6 @@
   stroke: var(--ink);
   stroke-width: 3;
   stroke-linecap: round;
-}
-
-.projection {
-  stroke-dasharray: 3 9;
 }
 
 .diagonal {
