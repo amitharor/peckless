@@ -191,3 +191,4 @@ export {
   type TouchState,
   tallyLesson,
 } from "./touch.js";
+export { createTypist } from "./typist.js";
