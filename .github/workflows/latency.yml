@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'apps/web/**'
-      - 'packages/core/**'
-      - 'scripts/measure_latency.mjs'
+      - "apps/web/**"
+      - "packages/core/**"
+      - "scripts/measure_latency.mjs"
 permissions:
   contents: read
 jobs:
