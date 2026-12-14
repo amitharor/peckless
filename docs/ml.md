@@ -291,6 +291,9 @@ checks that it gives the same numbers on every commit. The full table is in
   times 11% better than your own average (90% interval 9% to 13%), ahead
   of per key counts. After only 3 runs, counts are _worse_ than your
   average while the model with a prior is already about 9% better.
+- **What it leans on.** Switching one habit off at a time shows the slip
+  model relies most on the space bar, pairs like `ed`, the outer keys,
+  and row and side changes; the rest make no clear difference on the simulated typists.
 - **Starting sooner.** With the prior, slip predictions beat your average
   by 1% after a median of 1 run instead of 3, and for 38 of 40 typists by
   run 3 instead of 23.

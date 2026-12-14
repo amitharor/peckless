@@ -21,6 +21,7 @@ import {
   emptyBandit,
   emptyModel,
   expectedMs,
+  FEATURES,
   keystrokes,
   playArm,
   rewardArm,
@@ -240,6 +241,36 @@ const medianOf = (values: ReadonlyArray<number | null>) => {
 const reached = (values: ReadonlyArray<number | null>, by: number) =>
   values.filter((v) => v !== null && v <= by).length;
 
+// 1c. What the slip model leans on: switch one habit off at prediction time
+// and see how much worse the Brier score gets on the unseen runs. This is
+// reliance, not cause, and not what retraining without it would give.
+const brier = (model: TypistModel, test: ReadonlyArray<Row>, off: number) =>
+  mean(
+    test.map((row) => {
+      const x = off > 0 ? row.x.map((value, i) => (i === off ? 0 : value)) : row.x;
+      return (slipChance(model, x) - Number(row.slipped)) ** 2;
+    }),
+  );
+const tests = runsOf.map((runs) => runs.slice(TRAIN_RUNS).flatMap(rows));
+const fullBrier = fullModels.map((model, who) => brier(model, tests[who] ?? [], 0));
+const leaning = FEATURES.slice(1).map((feature, at) => {
+  const index = at + 1;
+  const masked = fullModels.map((model, who) => brier(model, tests[who] ?? [], index));
+  const used = tests.reduce(
+    (sum, test) => sum + test.filter((row) => (row.x[index] ?? 0) !== 0).length,
+    0,
+  );
+  const change = (picked: ReadonlyArray<number>) =>
+    mean(picked.map((i) => masked[i] ?? 0)) / mean(picked.map((i) => fullBrier[i] ?? 0)) - 1;
+  const all = masked.map((_, i) => i);
+  return {
+    label: feature.label,
+    used,
+    change: change(all),
+    ...interval(all.length, change, 21 + index),
+  };
+});
+
 // 2. Choosing drills: regret of the bandit against picking at random.
 const ROUNDS = 150;
 function regret(policy: "thompson" | "random", seed: number) {
@@ -278,6 +309,7 @@ const spread = (values: ReadonlyArray<number>, digits: number, seed: number) => 
 
 // The report.
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+const pct2 = (value: number) => `${(Math.abs(value) < 5e-5 ? 0 : value * 100).toFixed(2)}%`;
 const range = (r: { lift: number; low: number; high: number }) =>
   name0(r) ? "baseline" : `${pct(r.lift)} (${pct(r.low)} to ${pct(r.high)})`;
 const name0 = (r: { lift: number; low: number; high: number }) =>
@@ -332,7 +364,30 @@ run ${MAX_RUNS} count as run ${MAX_RUNS + 1} in the median.
 | Typing model | ${medianOf(coldSlips)} | ${reached(coldSlips, 3)} of ${TYPISTS} | ${medianOf(coldTime)} | ${reached(coldTime, 3)} of ${TYPISTS} |
 | Typing model + prior | ${medianOf(warmSlips)} | ${reached(warmSlips, 3)} of ${TYPISTS} | ${medianOf(warmTime)} | ${reached(warmTime, 3)} of ${TYPISTS} |
 
-## 3. Choosing the kind of drill
+## 3. What the slip model leans on
+
+Each habit switched off in turn when predicting the unseen runs, with the
+model left as trained. The change is in the Brier score (mean squared error
+of the slip chance; the full model scores ${mean(fullBrier).toFixed(4)}), so
+positive means the predictions got worse without it. In brackets, a 90%
+interval from resampling the typists. This measures how much the model
+relies on a habit, not whether the habit causes slips.
+
+| Habit switched off | Keys it applies to | Brier change |
+| --- | --- | --- |
+${[...leaning]
+  .sort((a, b) => b.change - a.change)
+  .map(
+    (row) =>
+      `| ${row.label} | ${row.used} | ${row.used === 0 ? "never seen" : `${pct2(row.change)} (${pct2(row.low)} to ${pct2(row.high)})${row.low > 0 ? "" : ", not clear"}`} |`,
+  )
+  .join("\n")}
+
+Simulated Flow runs are lowercase words, so capitals and symbols never come
+up. A habit can look unused here when another one carries the same
+information, since the model was trained with both.
+
+## 4. Choosing the kind of drill
 
 ${thompson.length} simulated typists, each with a hidden best kind of drill and noisy
 rewards, over ${ROUNDS} drills. In brackets, a 90% interval from resampling them.
