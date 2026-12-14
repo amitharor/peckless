@@ -41,7 +41,38 @@ run 20 count as run 21 in the median.
 | Typing model         | 3                  | 23 of 40        | 1                 | 37 of 40       |
 | Typing model + prior | 1                  | 38 of 40        | 1                 | 39 of 40       |
 
-## 3. Choosing the kind of drill
+## 3. What the slip model leans on
+
+Each habit switched off in turn when predicting the unseen runs, with the
+model left as trained. The change is in the Brier score (mean squared error
+of the slip chance; the full model scores 0.0320), so
+positive means the predictions got worse without it. In brackets, a 90%
+interval from resampling the typists. This measures how much the model
+relies on a habit, not whether the habit causes slips.
+
+| Habit switched off                        | Keys it applies to | Brier change                        |
+| ----------------------------------------- | ------------------ | ----------------------------------- |
+| the space bar                             | 3620               | 0.38% (0.35% to 0.42%)              |
+| pairs like ed, un, ki and ft              | 866                | 0.26% (0.16% to 0.38%)              |
+| two keys on the same side of the keyboard | 5152               | 0.20% (0.01% to 0.42%)              |
+| the outer keys, like q, a, z and p        | 1904               | 0.17% (0.04% to 0.31%)              |
+| moves up or down a row                    | 5584               | 0.17% (0.03% to 0.32%)              |
+| jumps between top and bottom rows         | 2887               | 0.14% (0.06% to 0.22%)              |
+| the last third of a run                   | 6757               | 0.02% (-0.01% to 0.06%), not clear  |
+| the key right after a slip                | 644                | 0.02% (0.00% to 0.04%), not clear   |
+| keys off the middle row                   | 12762              | 0.01% (-0.06% to 0.09%), not clear  |
+| the first seconds of a run                | 3283               | 0.01% (-0.02% to 0.04%), not clear  |
+| double letters (ll, ee)                   | 408                | 0.00% (0.00% to 0.01%), not clear   |
+| capitals and shifted symbols              | 0                  | never seen                          |
+| numbers and symbols                       | 0                  | never seen                          |
+| keys like w, s, x, o and l                | 3280               | -0.01% (-0.03% to 0.02%), not clear |
+| the first letter of a word                | 3781               | -0.02% (-0.05% to 0.01%), not clear |
+
+Simulated Flow runs are lowercase words, so capitals and symbols never come
+up. A habit can look unused here when another one carries the same
+information, since the model was trained with both.
+
+## 4. Choosing the kind of drill
 
 200 simulated typists, each with a hidden best kind of drill and noisy
 rewards, over 150 drills. In brackets, a 90% interval from resampling them.
