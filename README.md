@@ -196,6 +196,8 @@ docs              contracts, decisions, design system
 
 ## Docs
 
+[Architecture and data flow](docs/architecture.md) · [Release checks](docs/release-checks.md)
+
 | Read                                           | For                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------- |
 | [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares            |
