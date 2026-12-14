@@ -89,14 +89,21 @@ async function typeFlow(page) {
 }
 
 function stats(values) {
+  if (values.length < 50) throw new Error("Insufficient latency samples");
   const sorted = [...values].sort((a, b) => a - b);
   const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))];
   const round = (value) => Math.round(value * 100) / 100;
-  return { keys: sorted.length, median: round(at(0.5)), p95: round(at(0.95)), max: round(at(1)) };
+  return {
+    keys: sorted.length,
+    median: round(at(0.5)),
+    p95: round(at(0.95)),
+    p99: round(at(0.99)),
+    max: round(at(1)),
+  };
 }
 
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH ?? "/usr/bin/google-chrome",
+  executablePath: process.env.CHROME_PATH ?? chromium.executablePath(),
   args: ["--no-sandbox"],
 });
 const results = [];
@@ -123,11 +130,19 @@ await browser.close();
 
 console.log(`Chrome ${version}, Flow, ${TEST_MS / 1000} s`);
 console.log(
-  "| CPU | Keys | Handler median | Handler p95 | Handler max | Paint median | Paint p95 | Paint max |",
+  "| CPU | Keys | Handler median | Handler p95 | Handler p99 | Handler max | Paint median | Paint p95 | Paint p99 | Paint max |",
 );
 console.log("| --- | --- | --- | --- | --- | --- | --- | --- |");
 for (const { rate, handler, paint } of results) {
   console.log(
-    `| ${rate}x | ${handler.keys} | ${handler.median} ms | ${handler.p95} ms | ${handler.max} ms | ${paint.median} ms | ${paint.p95} ms | ${paint.max} ms |`,
+    `| ${rate}x | ${handler.keys} | ${handler.median} ms | ${handler.p95} ms | ${handler.p99} ms | ${handler.max} ms | ${paint.median} ms | ${paint.p95} ms | ${paint.p99} ms | ${paint.max} ms |`,
   );
+}
+
+if (args.includes("--check")) {
+  for (const { rate, handler, paint } of results) {
+    if (handler.p95 > 4 || paint.p95 > 50 || paint.keys < handler.keys * 0.95) {
+      throw new Error(`Flow latency budget exceeded at ${rate}x`);
+    }
+  }
 }
