@@ -27,8 +27,8 @@ Same score, different problems, different practice. That's the whole idea.
 
 Most trainers keep a tally per key. Say your `e` is slow. A tally will drill
 `e`. But maybe `e` is only slow after `d`, two keys stacked in one column,
-and fine everywhere else. Drilling `e` alone won't fix that. The cause is
-the pair, not the letter.
+and fine everywhere else. Drilling `e` alone won't fix that. The problem
+is the pair, not the letter.
 
 Patterns overlap: the outer keys are often off the middle row, and pairs
 like `ed` often jump a row. A tally blames whichever letter happens to be
@@ -70,14 +70,14 @@ The goal wasn't the most powerful model. It was the one that fits the
 problem: one person, a few thousand keystrokes, a browser, and an answer
 that has to explain itself.
 
-| Option                             | Why not, or why                                                                                                                                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A neural network                   | Needs far more data than one typist produces, and its reasons can't be read off. If it can't tell you _why_, it can't tell you what to practise.                                                                                |
-| Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                                                 |
-| A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                                                        |
-| One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                                               |
-| Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                                                             |
-| **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 15 habit weights is that habit's effect, read straight off as "1.3 times as likely"; a 16th is the baseline. Trains in milliseconds, in your browser. |
+| Option                             | Why not, or why                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A neural network                   | Needs far more data than one typist produces. Explanation tools like SHAP exist, but they approximate the model after the fact; a linear weight _is_ the effect, which is what turns into practice.                                                                                                                            |
+| Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                                                                                                                                                |
+| A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                                                                                                                                                       |
+| One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                                                                                                                                              |
+| Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                                                                                                                                                            |
+| **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 15 habit weights is that habit's effect on the odds of a slip (and on log time); a 16th is the baseline. The app turns odds into a change in chance at your own slip rate before it says "times as likely". Trains in milliseconds, in your browser. |
 
 Some smaller choices matter just as much:
 
@@ -210,13 +210,13 @@ always the right one here, so each row says what it beat and the reason.
 
 ### The typing model
 
-| Chosen                                                                         | Over                                                            | Why it fits here                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Logistic regression** for slips                                              | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal, which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap. |
-| **Linear regression on log time**                                              | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                            |
-| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)` | Refitting from all stored keystrokes, Adam                      | No keystroke history has to be kept or synced, the state is about 1 KB, and it follows you as you improve. The falling rate lets it settle once it knows you without freezing.                                                                |
-| **L2 (ridge) penalty**                                                         | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.           |
-| **15 hand built habits** plus a baseline                                       | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                         |
+| Chosen                                                                         | Over                                                            | Why it fits here                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Logistic regression** for slips                                              | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal (shown as a change in chance at your own slip rate), which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap. |
+| **Linear regression on log time**                                              | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                                                                                |
+| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)` | Refitting from all stored keystrokes, Adam                      | No keystroke history has to be kept or synced, the state is about 1 KB, and it follows you as you improve. The falling rate lets it settle once it knows you without freezing.                                                                                                                    |
+| **L2 (ridge) penalty**                                                         | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.                                                               |
+| **15 hand built habits** plus a baseline                                       | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                                                                             |
 
 ### Starting point
 
@@ -269,16 +269,16 @@ always the right one here, so each row says what it beat and the reason.
 
 ## How it compares
 
-| What you get                                      | A typical trainer | Peckless |
-| ------------------------------------------------- | :---------------: | :------: |
-| Speed and accuracy per key                        |         ✓         |    ✓     |
-| Lessons built around weak keys                    |     ✓ (Keybr)     |    ✓     |
-| Causes separated, each with the others held equal |                   |    ✓     |
-| A model of you, tested on keys it hasn't seen     |                   |    ✓     |
-| Margins of error, and silence when it's noise     |                   |    ✓     |
-| A forecast to your target from a fitted curve     |                   |    ✓     |
-| Each possible fix priced in wpm                   |                   |    ✓     |
-| Readable by your own AI assistant                 |                   |    ✓     |
+| What you get                                        | A typical trainer | Peckless |
+| --------------------------------------------------- | :---------------: | :------: |
+| Speed and accuracy per key                          |         ✓         |    ✓     |
+| Lessons built around weak keys                      |     ✓ (Keybr)     |    ✓     |
+| Patterns separated, each with the others held equal |                   |    ✓     |
+| A model of you, tested on keys it hasn't seen       |                   |    ✓     |
+| Margins of error, and silence when it's noise       |                   |    ✓     |
+| A forecast to your target from a fitted curve       |                   |    ✓     |
+| Each possible fix priced in wpm                     |                   |    ✓     |
+| Readable by your own AI assistant                   |                   |    ✓     |
 
 ## Does it actually work?
 
@@ -288,9 +288,12 @@ checks that it gives the same numbers on every commit. The full table is in
 [experiment.md](experiment.md). In short:
 
 - **Predicting unseen runs.** After 20 runs the typing model predicts key
-  times 11% better than your own average, ahead of per key counts. After
-  only 3 runs, counts are _worse_ than your average while the model with a
-  prior is already about 9% better.
+  times 11% better than your own average (90% interval 9% to 13%), ahead
+  of per key counts. After only 3 runs, counts are _worse_ than your
+  average while the model with a prior is already about 9% better.
+- **Starting sooner.** With the prior, slip predictions beat your average
+  by 1% after a median of 1 run instead of 3, and for 38 of 40 typists by
+  run 3 instead of 23.
 - **Choosing drills.** Thompson sampling cuts regret by more than half
   against picking at random, and plays the best kind of drill in about
   70% of the last 50 drills.
@@ -299,18 +302,50 @@ The unit tests in `packages/core/test` check the pieces one at a time:
 planted habits are found and nothing else, the model is well calibrated, a
 pasted run teaches nothing.
 
-The Stats captures in the README come from `scripts/seed_typist.ts`: a
+The Stats captures in the README come from `scripts/seed_typist.ts`:
 four simulated months from a typist with planted habits, run through the
 app's own code.
 
-## Honest limits
+## Model card
 
+**What it's for.** Telling one typist which keyboard patterns go with
+their slips and slow keys, so practice can target them, and choosing which
+kind of drill to give them. Not for comparing typists, grading anyone, or
+any decision beyond what to practise next.
+
+**Input.** Each Flow, Drill and Code keystroke: the key, the key before it,
+how long it took, whether it slipped, and how far into the run it came.
+Learn lessons, pasted text and autocorrected input are left out.
+
+**Output.** For each of 15 habits, how many times as likely a slip is and
+how many times as long a key takes, with every other habit held equal;
+each habit is shown only after 80 sightings. Slip effects are learned as
+odds ratios and shown as a change in chance at the typist's own slip rate.
+Time effects scale the typical (median) key time.
+
+**Evaluation.** Progressive validation on the typist's own keys, against
+their own averages, with calibration in ten buckets. Offline, the
+[experiment](experiment.md) on 40 simulated typists, with 90% intervals.
+
+**Privacy.** Trained in the browser. Only about 1 KB of weights leaves it,
+to sync between the typist's devices. The shared prior is an average of at
+least five opted in models, so no one model can be read back out.
+
+**Limits.**
+
+- **Patterns, not proof of cause.** A habit that goes with slow keys might
+  share a cause the model can't see, like a word that's rare as well as
+  awkward. Drills are how a pattern gets tested: if practising it doesn't
+  shrink it, the advice was wrong.
 - **Habits overlap.** Early on, the model can split credit between two
-  habits that usually come together, like a pair such as `ed` and a
-  row jump. More keys sort it out.
+  habits that usually come together, like a pair such as `ed` and a row
+  jump. More keys sort it out.
+- **Validated on simulated typists.** The simulator assumes the same kind
+  of relationships the models do. Real typists may not follow them, and no
+  test on real runs has been done yet.
 - **QWERTY only, for now.** The habits are read from QWERTY positions.
 - **The prior needs people.** Until five typists opt in, new models start
-  from zero as before.
+  from zero.
 
 ## Next
 

@@ -289,7 +289,7 @@ export async function habits(userId: string) {
       keysLearnedFrom: quality.keystrokes,
       ready: quality.ready,
       note: quality.ready
-        ? "Each factor is the effect of one habit with every other held equal, learned in the typist's browser and tested on keys before it learned from them."
+        ? "Each factor is the effect of one habit with every other held equal, learned in the typist's browser and tested on keys before it learned from them. slipChanceTimes is the change in slip chance at the typist's own slip rate; slipOddsRatio is the raw odds ratio; timePerKeyTimes scales the typical key time. These are associations, not proof of cause."
         : "The model has not seen enough keys, or does not yet predict better than the typist's averages, so it reports nothing.",
       beatsAverageAtSlipsBy: round(quality.slipLift * 100, 1),
       beatsAverageAtTimingBy: round(quality.timeLift * 100, 1),
@@ -300,7 +300,8 @@ export async function habits(userId: string) {
         ? factors(model)
             .map((factor) => ({
               habit: factor.label,
-              slipChanceTimes: round(factor.slipOdds, 2),
+              slipChanceTimes: round(factor.slipTimes, 2),
+              slipOddsRatio: round(factor.slipOdds, 2),
               timePerKeyTimes: round(factor.timeFactor, 2),
               keysSeen: factor.seen,
             }))

@@ -412,7 +412,18 @@ export interface Factor {
   readonly label: string;
   /** How much this multiplies the odds of a slip, all else equal. */
   readonly slipOdds: number;
-  /** How much this multiplies the time a key takes, all else equal. */
+  /**
+   * How much this multiplies the chance of a slip, all else equal, for a key
+   * at the typist's average slip rate. Odds and chances differ: odds of 2.1
+   * turn a 5% chance into 9.95%, not 10.5%. This is the number to say aloud
+   * as "times as likely"; for rare slips the two are close.
+   */
+  readonly slipTimes: number;
+  /**
+   * How much this multiplies the time a key takes, all else equal. The model
+   * is linear on log time, so this scales the typical (median) time, and the
+   * mean too as long as the spread on the log scale doesn't change.
+   */
   readonly timeFactor: number;
   readonly seen: number;
 }
@@ -421,14 +432,18 @@ export interface Factor {
 export function factors(model: TypistModel): Factor[] {
   // A side that doesn't beat your averages says nothing: its factors are 1.
   const { slipsTrusted, timingTrusted } = modelQuality(model);
+  const { slips, keys } = model.score;
+  const usual = keys > 0 ? Math.min(0.99, Math.max(0.001, slips / keys)) : 0.05;
   return FEATURES.flatMap((feature, index) => {
     const seen = model.seen[index] ?? 0;
     if (index === 0 || seen < MIN_SEEN) return [];
+    const odds = slipsTrusted ? Math.exp(model.slip.w[index] ?? 0) : 1;
     return [
       {
         id: feature.id,
         label: feature.label,
-        slipOdds: slipsTrusted ? Math.exp(model.slip.w[index] ?? 0) : 1,
+        slipOdds: odds,
+        slipTimes: riskRatio(odds, usual),
         timeFactor: timingTrusted ? Math.exp(model.time.w[index] ?? 0) : 1,
         seen,
       },
@@ -436,7 +451,18 @@ export function factors(model: TypistModel): Factor[] {
   });
 }
 
-/** The chance of at least one slip in a word, and its expected time. */
+/**
+ * The chance a key's slip goes from `usual` to, as a multiple of `usual`,
+ * when its odds are multiplied by `odds`.
+ */
+export function riskRatio(odds: number, usual: number): number {
+  return odds / (1 - usual + odds * usual);
+}
+
+/**
+ * The chance of at least one slip in a word, and its typical time: the sum
+ * of each key's median time, since the model predicts log time.
+ */
 export function wordDifficulty(model: TypistModel, word: string) {
   let clean = 1;
   let ms = 0;

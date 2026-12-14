@@ -80,6 +80,7 @@ export {
   type ModelQuality,
   modelQuality,
   type Prior,
+  riskRatio,
   slipChance,
   type TypistModel,
   trainModel,

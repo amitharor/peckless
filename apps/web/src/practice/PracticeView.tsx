@@ -304,13 +304,13 @@ export function PracticeView() {
     if (arm === "weak") return { ...drill, ...why };
     if (arm === "model") {
       // The words the model expects this typist to slip on, and the habit that makes them hard.
-      const habit = factors(model).sort((a, b) => b.slipOdds - a.slipOdds)[0];
+      const habit = factors(model).sort((a, b) => b.slipTimes - a.slipTimes)[0];
       return {
         ...drill,
         ...why,
         focus: null,
         text: hardestWords(model, DRILL_WORDS, round).join(" "),
-        habit: habit && habit.slipOdds > 1.2 ? habit : undefined,
+        habit: habit && habit.slipTimes > 1.2 ? habit : undefined,
       };
     }
     return drill.focus
@@ -687,7 +687,7 @@ export function PracticeView() {
                 <span>
                   Your typing model picked the words you are most likely to slip on.
                   {plan.habit &&
-                    ` Most of them have ${plan.habit.label}, where a slip is ${plan.habit.slipOdds.toFixed(1)} times as likely for you.`}
+                    ` Most of them have ${plan.habit.label}, where a slip is ${plan.habit.slipTimes.toFixed(1)} times as likely for you.`}
                 </span>
               </>
             ) : (

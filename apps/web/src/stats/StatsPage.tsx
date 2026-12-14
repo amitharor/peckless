@@ -885,15 +885,15 @@ function Habits() {
   const model = loadModel();
   const quality = modelQuality(model);
   const found = factors(model);
-  const bySlip = [...found].sort((a, b) => b.slipOdds - a.slipOdds);
+  const bySlip = [...found].sort((a, b) => b.slipTimes - a.slipTimes);
   const byTime = [...found].sort((a, b) => b.timeFactor - a.timeFactor);
   const worstSlip = bySlip[0];
   const worstTime = byTime[0];
   const notable = (value: number) => Math.abs(Math.log(value)) > Math.log(1.1);
   const rows = [...found]
-    .filter((factor) => notable(factor.slipOdds) || notable(factor.timeFactor))
+    .filter((factor) => notable(factor.slipTimes) || notable(factor.timeFactor))
     .sort(
-      (a, b) => Math.max(b.slipOdds, b.timeFactor ** 3) - Math.max(a.slipOdds, a.timeFactor ** 3),
+      (a, b) => Math.max(b.slipTimes, b.timeFactor ** 3) - Math.max(a.slipTimes, a.timeFactor ** 3),
     );
   const scale = (value: number) => Math.min(1, Math.abs(Math.log(value)) / Math.log(4));
   const points = calibration(model);
@@ -906,21 +906,21 @@ function Habits() {
     worstSlip &&
     worstTime &&
     worstSlip.id === worstTime.id &&
-    worstSlip.slipOdds > 1.1 &&
+    worstSlip.slipTimes > 1.1 &&
     worstTime.timeFactor > 1.05
   ) {
     statement = (
       <>
-        On {worstSlip.label}, a slip is <b>{worstSlip.slipOdds.toFixed(1)} times</b> as likely and
+        On {worstSlip.label}, a slip is <b>{worstSlip.slipTimes.toFixed(1)} times</b> as likely and
         keys take <b>{worstTime.timeFactor.toFixed(2)} times</b> as long.
       </>
     );
-  } else if (worstSlip && worstTime && (worstSlip.slipOdds > 1.1 || worstTime.timeFactor > 1.05)) {
+  } else if (worstSlip && worstTime && (worstSlip.slipTimes > 1.1 || worstTime.timeFactor > 1.05)) {
     statement = (
       <>
-        {worstSlip.slipOdds > 1.1 && (
+        {worstSlip.slipTimes > 1.1 && (
           <>
-            A slip is <b>{worstSlip.slipOdds.toFixed(1)} times</b> as likely on {worstSlip.label}.{" "}
+            A slip is <b>{worstSlip.slipTimes.toFixed(1)} times</b> as likely on {worstSlip.label}.{" "}
           </>
         )}
         {worstTime.timeFactor > 1.05 && (
@@ -1011,7 +1011,7 @@ function Habits() {
                         <span className={styles.factorName}>{cap(factor.label)}</span>
                         {(
                           [
-                            ["slip", factor.slipOdds, `${factor.slipOdds.toFixed(1)}×`],
+                            ["slip", factor.slipTimes, `${factor.slipTimes.toFixed(1)}×`],
                             ["time", factor.timeFactor, `${factor.timeFactor.toFixed(2)}×`],
                           ] as const
                         )
