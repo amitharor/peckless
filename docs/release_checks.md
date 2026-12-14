@@ -1,0 +1,26 @@
+# Public release checks
+
+Record the candidate commit, the reviewer and the outcome of each step in
+the release PR. Keep the repository private until every step passes.
+
+1. **History.** In a fresh full clone, fetch every branch and tag and run
+   `gitleaks git --redact --log-opts="--all" .`. Look through old
+   screenshots, fixtures, author emails and traces for personal data.
+   Rotate any credential that ever appeared. Check fork and deployment
+   settings separately.
+2. **Build.** From a clean checkout run `pnpm install --frozen-lockfile`,
+   `pnpm check`, `pnpm experiment` and `git diff --exit-code`. Review
+   dependency advisories, where the word lists come from, and the rights
+   to every image and clip.
+3. **Accounts.** Follow CONTRIBUTING.md with a throwaway database. Run the
+   browser tests, then check with test accounts: guest data stays
+   separate, offline writes retry, switching accounts doesn't mix data,
+   MCP consent and revoking it work, and export and delete work.
+4. **Claims.** Check every number quoted in the README and docs against
+   docs/experiment.md, and give the metric, what it's compared with and
+   the simulated population together. A "times as likely" needs a
+   reference slip rate. A sum of typical key times is a planning estimate,
+   not an expected finishing time. A drill's reward tracks the next run;
+   it can't show that the practice caused the gain.
+5. **Access.** In each supported browser, check keyboard navigation,
+   visible focus and reduced motion. Attach only cleaned up evidence.
