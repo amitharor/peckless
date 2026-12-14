@@ -1,0 +1,173 @@
+/*
+ * Marks that animate in once their stage is seen (see motion.tsx). Each
+ * animation waits, paused on its first frame, until the stage gets
+ * data-seen, then plays once. `--i` staggers marks in line, `--step` sets
+ * the gap between them and `--after` delays the whole group.
+ */
+
+@property --grow {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.grow,
+.pop,
+.rise,
+.draw,
+.ripple,
+.lift,
+.key {
+  animation-duration: 900ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-delay: calc(var(--i, 0) * var(--step, 40ms) + var(--after, 0ms));
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+
+/* Bars, columns and key fills: anything sized by var(--share), var(--size)
+   or var(--fill) multiplies it by var(--grow), which runs from 0 up to 1. */
+.grow {
+  animation-name: grow;
+}
+
+/* Dots scale up from their own centre. */
+.pop {
+  animation-name: pop;
+  animation-duration: 600ms;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Calendar squares and grid cells: a soft fade as they grow. */
+.ripple {
+  animation-name: ripple;
+  animation-duration: 500ms;
+  animation-timing-function: ease-out;
+}
+
+/* Blocks of text and figures: fade up into place. */
+.rise {
+  animation-name: rise;
+  animation-duration: 700ms;
+}
+
+/* Lines drawn like a pen: give the path pathLength="1". */
+.draw {
+  stroke-dasharray: 1;
+  animation-name: draw;
+  animation-duration: 1600ms;
+}
+
+/* SVG bars rise from their baseline. */
+.lift {
+  animation-name: lift;
+  animation-duration: 800ms;
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+/* Keys: drop into place, then their fill rises to its level. */
+.key {
+  animation-name: key;
+  animation-duration: 1300ms;
+}
+
+[data-seen] .grow,
+[data-seen] .pop,
+[data-seen] .rise,
+[data-seen] .draw,
+[data-seen] .ripple,
+[data-seen] .lift,
+[data-seen] .key {
+  animation-play-state: running;
+}
+
+@keyframes grow {
+  from {
+    --grow: 0;
+  }
+  to {
+    --grow: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lift {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes key {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+    --grow: 0;
+  }
+  30% {
+    opacity: 1;
+    transform: none;
+    --grow: 0;
+  }
+  to {
+    --grow: 1;
+  }
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grow,
+  .pop,
+  .rise,
+  .draw,
+  .ripple,
+  .lift,
+  .key {
+    animation: none;
+  }
+}

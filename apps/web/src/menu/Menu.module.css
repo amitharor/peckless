@@ -1,0 +1,92 @@
+.trigger {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 99em;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trigger:hover,
+.triggerOn {
+  color: var(--ink);
+  background: var(--paper-raised);
+}
+
+.triggerOn {
+  font-weight: 800;
+}
+
+.runs {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.runs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 6rem 3.5rem;
+  gap: var(--space-1);
+  align-items: baseline;
+  padding: 0.45rem 0.2rem;
+  border-bottom: 2px solid var(--rule);
+  font-variant-numeric: tabular-nums;
+}
+
+.runs time {
+  color: var(--ink-soft);
+}
+
+.runs strong,
+.runs li > span:last-child {
+  text-align: right;
+}
+
+.tag {
+  justify-self: start;
+  padding: 0 0.6rem;
+  border: 2px solid var(--rule);
+  border-radius: 99em;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding: 0.3rem;
+  border: 2px solid var(--edge);
+  border-radius: 99em;
+  justify-self: start;
+}
+
+.choiceOn,
+.choiceOff {
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 99em;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choiceOn {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+@media (max-width: 30rem) {
+  .trigger,
+  .triggerOn {
+    padding-inline: 0.7rem;
+  }
+}

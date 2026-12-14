@@ -1,0 +1,143 @@
+/*
+ * Peckless design tokens: "ink and yolk".
+ * Warm paper, deep ink and one loud yolk accent. Errors never rely on
+ * color alone: they also get an underline (see PracticeView.module.css).
+ */
+:root {
+  --paper: #fbf3e4;
+  --paper-raised: #fffaf0;
+  --ink: #1b1530;
+  --ink-soft: #5b5470;
+  --pending: #a2978c;
+  --yolk: #ffb81c;
+  --yolk-deep: #e89a00;
+  --beak: #ff6b4a;
+  --error: #c81e3a;
+  --good: #1f7a4d;
+  --fixed: #1b7a58;
+  --rule: #e6dac4;
+  /* Outlines, hard shadows and the big background shape. */
+  --edge: #1b1530;
+  --shadow: #1b1530;
+  --sun: #ffb81c;
+
+  --font-ui: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-type: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+
+  --size-type: clamp(1.75rem, 1.2rem + 1.8vw, 2.5rem);
+  --size-body: 1.125rem;
+  --size-label: 1rem;
+  --size-stat: clamp(3.5rem, 2rem + 6vw, 7rem);
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+  --space-5: 4rem;
+
+  --radius: 1.25rem;
+  --focus-ring: 0 0 0 4px var(--yolk);
+
+  /* The guide keyboard: key height follows the window height, key width
+     follows the window width, so the dock always spans the bottom edge. */
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --kh: clamp(1.5rem, 5vh, 3.6rem);
+  --kg: calc(var(--kh) * 0.14);
+  --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
+  --dock: calc(var(--kh) * 5 + 4 * var(--kg) + 4.2rem);
+}
+
+/*
+ * Dark: soft charcoal with low contrast, made for long quiet sessions. The
+ * typist's choice wins; with no choice, the system setting decides.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #38373f;
+    --paper-raised: #42414a;
+    --ink: #d2cdc0;
+    --ink-soft: #b8b4c1;
+    --pending: #6f6c79;
+    --yolk: #e9b541;
+    --yolk-deep: #e9b541;
+    --error: #d7707f;
+    --good: #7cc79e;
+    --fixed: #7fc4a6;
+    --rule: #4c4a55;
+    --edge: #5d5a67;
+    --shadow: #2a292f;
+    --sun: #403f47;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #38373f;
+  --paper-raised: #42414a;
+  --ink: #d2cdc0;
+  --ink-soft: #b8b4c1;
+  --pending: #6f6c79;
+  --yolk: #e9b541;
+  --yolk-deep: #e9b541;
+  --error: #d7707f;
+  --good: #7cc79e;
+  --fixed: #7fc4a6;
+  --rule: #4c4a55;
+  --edge: #5d5a67;
+  --shadow: #2a292f;
+  --sun: #403f47;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: light dark;
+  /* The sun hangs off the right edge; it must never make the page scroll sideways. */
+  overflow-x: clip;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+body {
+  /* The root's clip reaches the window as hidden, which a script or a phone
+     can still scroll; clipping here too keeps the sun from widening the page. */
+  overflow-x: clip;
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(var(--rule) 1.5px, transparent 1.6px) 0 0 / 1.75rem 1.75rem,
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--size-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* One color per finger, shared by the guide keys and the hands. */
+:root {
+  /* A warm ramp from beak to yolk: the brand's own two colors, four steps. */
+  --f-pinky: #ff6b4a;
+  --f-ring: #ff8a3c;
+  --f-middle: #ffa32b;
+  --f-index: #ffb81c;
+}

@@ -1,0 +1,142 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0 1.3rem;
+  border-radius: 99em;
+  border: 2px solid var(--edge);
+  background: none;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.triggerOn {
+  border-color: var(--yolk);
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.dot,
+.dotOff {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--fixed);
+}
+
+.dotOff {
+  background: var(--pending);
+}
+
+.panel {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 2px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  color: var(--ink);
+  box-shadow: 0.5rem 0.5rem 0 var(--shadow);
+  overflow: hidden;
+}
+
+.wide {
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-2);
+  max-height: calc(100dvh - 2rem);
+  padding: var(--space-4) var(--space-3) var(--space-3);
+  overflow-y: auto;
+}
+
+.panel::backdrop {
+  background: rgb(10 9 14 / 60%);
+}
+
+.title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.soft {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--size-body);
+  line-height: 1.45;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.primary,
+.quiet,
+.close {
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border-radius: 99em;
+  border: 2px solid var(--edge);
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.quiet,
+.close {
+  background: none;
+  color: var(--ink);
+}
+
+.close {
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+
+.primary:disabled,
+.quiet:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.error {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: 0.9rem;
+  border: 2px solid var(--error);
+  color: var(--error);
+  font-weight: 700;
+}
+
+/* On a phone the header has room for "Sign in", not "Sign in to save". */
+@media (max-width: 30rem) {
+  .long {
+    display: none;
+  }
+
+  .trigger,
+  .triggerOn {
+    padding-inline: 0.7rem;
+  }
+}

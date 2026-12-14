@@ -1,0 +1,8 @@
+pre-commit:
+  commands:
+    lint:
+      run: pnpm biome check --staged --no-errors-on-unmatched
+commit-msg:
+  commands:
+    commitlint:
+      run: pnpm commitlint --edit {1}

@@ -1,0 +1,21 @@
+name: Something is wrong
+description: A bug, a wrong number, or a screen that looks broken.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it
+      description: The steps, the mode (Flow, Code, Drill, Learn) and the length if it matters.
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 150 on Windows, Safari on iPhone

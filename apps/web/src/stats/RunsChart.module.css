@@ -1,0 +1,226 @@
+/* Every run in order, speed above and first try accuracy below. */
+.chart {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.box {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.box svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 12px;
+}
+
+.panel {
+  fill: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dot,
+.accDot {
+  fill: var(--ink-soft);
+  opacity: 0.35;
+}
+
+.ten,
+.hundred,
+.accTen,
+.best {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.ten,
+.accTen {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.hundred {
+  stroke: var(--yolk-deep);
+  stroke-width: 2.5;
+}
+
+.best {
+  stroke: var(--ink-soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+
+.cross {
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.focus {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.tip {
+  position: absolute;
+  top: -0.5rem;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  translate: -50% -100%;
+  pointer-events: none;
+}
+
+.tip b {
+  font-weight: 800;
+}
+
+.tipDate {
+  opacity: 0.7;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.keyDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  opacity: 0.5;
+}
+
+.keyTen,
+.keyHundred,
+.keyBest {
+  display: inline-block;
+  width: 1.4rem;
+  border-top: 3px solid var(--ink);
+}
+
+.keyHundred {
+  border-top-color: var(--yolk-deep);
+}
+
+.keyBest {
+  border-top: 2px dashed var(--ink-soft);
+}
+
+/* Milestones: the first run where your average of 10 reached each ten. */
+.flag {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 400ms ease,
+    transform 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.flag[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+.flagPole {
+  stroke: var(--yolk);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 4;
+}
+
+.flagDot {
+  fill: var(--yolk);
+  stroke: var(--paper-raised);
+  stroke-width: 3;
+}
+
+.flagText {
+  fill: var(--yolk-deep);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.keyFlag {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid var(--paper-raised);
+  border-radius: 50%;
+  background: var(--yolk);
+  box-shadow: 0 0 0 1.5px var(--yolk);
+}
+
+/* The pen that replays your runs when the chart comes into view. */
+.penLine {
+  stroke: var(--yolk);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+.pen {
+  fill: var(--yolk);
+  stroke: var(--paper-raised);
+  stroke-width: 3;
+}
+
+.penTip {
+  position: absolute;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.7rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.penTip b {
+  font-size: 1.3rem;
+}
+
+.penTip span {
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flag {
+    transition: none;
+  }
+}

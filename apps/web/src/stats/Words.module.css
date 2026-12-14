@@ -1,0 +1,122 @@
+/* Problem words on Stats. */
+.panel {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  border-radius: 1.75rem;
+  background: var(--paper-raised);
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(6rem, 10rem) minmax(4rem, 1fr) 9.5rem 7.5rem;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.word {
+  font-family: var(--font-type);
+  font-size: clamp(1.15rem, 0.9rem + 0.8vw, 1.5rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.bar {
+  height: 0.6rem;
+  border-radius: 99rem;
+  background: var(--paper);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: calc(var(--share) * var(--grow, 1) * 100%);
+  border-radius: 99rem;
+  background: var(--yolk);
+}
+
+.fact {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fact[data-bad] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.practise {
+  padding: 0.75rem 1.4rem;
+  border: 2px solid var(--edge);
+  border-radius: 99rem;
+  background: var(--yolk);
+  color: #1b1530;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 var(--shadow);
+}
+
+.practise:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+@media (max-width: 40rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "word missed"
+      "word speed"
+      "bar bar";
+    gap: 0.2rem 1rem;
+  }
+
+  .word {
+    grid-area: word;
+  }
+
+  .bar {
+    grid-area: bar;
+    margin-top: 0.3rem;
+  }
+
+  .fact {
+    text-align: right;
+  }
+
+  .fact:nth-of-type(3) {
+    grid-area: missed;
+  }
+
+  .fact:nth-of-type(4) {
+    grid-area: speed;
+  }
+}

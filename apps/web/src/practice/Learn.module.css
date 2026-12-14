@@ -1,0 +1,359 @@
+/*
+ * Learn: the alphabet as a row of keys filling up, the key being worked on
+ * as one big physical key, then the words. Nothing to collect, nothing to
+ * click through: the numbers say how it's going.
+ */
+.learn {
+  display: grid;
+  gap: clamp(1rem, 2.4vh, 1.6rem);
+  align-content: start;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Every letter in teaching order. */
+.strip {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.stripHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.stripHead b {
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.keyTile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.82;
+  border-radius: 0.5rem;
+  background: var(--paper-raised);
+  box-shadow: inset 0 -0.18rem 0 var(--rule);
+  overflow: hidden;
+}
+
+.keyCap {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-type);
+  font-size: clamp(0.8rem, 0.5rem + 0.8vw, 1.2rem);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Fills from the bottom as the key gets closer to learned. */
+.keyFill {
+  position: absolute;
+  inset: 0;
+  background: var(--yolk);
+  opacity: 0.55;
+  transform: scaleY(var(--progress, 0));
+  transform-origin: bottom;
+  transition: transform 500ms ease;
+}
+
+.keyTile[data-status="later"] {
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rule);
+  color: var(--ink-soft);
+}
+
+.keyTile[data-status="later"] .keyCap {
+  opacity: 0.5;
+}
+
+.keyTile[data-status="waiting"] {
+  box-shadow: inset 0 0 0 1px var(--rule);
+  color: var(--ink-soft);
+}
+
+.keyTile[data-status="learned"] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--paper);
+}
+
+.keyTile[data-status="learned"] .keyFill {
+  opacity: 0;
+}
+
+.keyTile[data-status="focus"] {
+  box-shadow:
+    inset 0 0 0 2px var(--yolk-deep),
+    inset 0 -0.18rem 0 var(--yolk-deep);
+}
+
+.keyTile[data-status="behind"]::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+/* The key being worked on. */
+.focus {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+.focusKey {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(4.5rem, 3rem + 5vw, 6.5rem);
+  aspect-ratio: 1;
+  border-radius: 1.1rem;
+  background: var(--paper-raised);
+  box-shadow:
+    inset 0 0 0 2px var(--yolk-deep),
+    0 0.35rem 0 var(--yolk-deep);
+  font-family: var(--font-type);
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 3.6rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.focusText {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.focusWhy {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.focusFinger {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.focusNumbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 2rem;
+  margin: 0;
+}
+
+.focusNumbers div {
+  display: grid;
+}
+
+.focusNumbers dt {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.focusNumbers dd {
+  margin: 0;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+  font-weight: 800;
+}
+
+.focusNumbers small {
+  color: var(--ink-soft);
+  font-size: 0.55em;
+  font-weight: 700;
+}
+
+.focusNone,
+.loading {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+}
+
+/* The words: the same stage as Flow, with no clock to watch. */
+.lesson {
+  display: grid;
+  gap: 1rem;
+}
+
+.hiddenTimer {
+  display: none;
+}
+
+.footer {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.today {
+  display: grid;
+  grid-template-columns: auto minmax(6rem, 14rem) 1fr;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+
+.todayLabel b {
+  color: var(--ink);
+}
+
+.todayTrack {
+  display: block;
+  height: 0.35rem;
+  border-radius: 99rem;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.todayFill {
+  display: block;
+  height: 100%;
+  background: var(--yolk-deep);
+  transform-origin: left;
+  transition: transform 400ms ease;
+}
+
+.todayNote {
+  color: var(--ink);
+}
+
+.last {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.last b {
+  color: var(--ink);
+}
+
+.last .learnedNote {
+  color: var(--good);
+}
+
+/* Hands first, and each new key. */
+.intro {
+  display: grid;
+  align-content: start;
+  gap: 1.4rem;
+  justify-items: start;
+  max-width: 52rem;
+}
+
+.introEyebrow {
+  margin: 0;
+  color: var(--yolk-deep);
+  font-family: var(--font-type);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.introTitle {
+  margin: 0;
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem);
+  letter-spacing: -0.04em;
+}
+
+.introSteps {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding-left: 1.4rem;
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+.intro kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.8em;
+  padding: 0.05em 0.35em;
+  border-radius: 0.35em;
+  background: var(--paper-raised);
+  box-shadow: inset 0 -0.12em 0 var(--rule);
+  font-family: var(--font-type);
+  font-size: 0.95em;
+  font-weight: 700;
+}
+
+.intro kbd[data-done] {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.introPrompt {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.meet {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.2rem, 3vw, 2.4rem);
+}
+
+.meetKey {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: clamp(6rem, 4rem + 6vw, 8.5rem);
+  aspect-ratio: 1;
+  border-radius: 1.4rem;
+  background: var(--yolk);
+  box-shadow: 0 0.45rem 0 var(--yolk-deep);
+  color: #1b1530;
+  font-family: var(--font-type);
+  font-size: clamp(3.2rem, 2rem + 4vw, 5rem);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.meetHow {
+  margin: 0;
+  max-width: 28em;
+  font-size: clamp(1.2rem, 1rem + 0.8vw, 1.6rem);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+@media (max-width: 44rem) {
+  .keys {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+  }
+
+  .today {
+    grid-template-columns: 1fr;
+  }
+
+  .focus,
+  .meet {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyFill,
+  .todayFill {
+    transition: none;
+  }
+}

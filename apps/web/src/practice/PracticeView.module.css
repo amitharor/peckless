@@ -1,0 +1,1132 @@
+.page {
+  max-width: 68rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-3) var(--space-4);
+  display: grid;
+  /* One column that never grows past the screen for a wide child. */
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-4);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mascot {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.wordmark {
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+/* Present for the keyboard and assistive tech, invisible on screen. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  resize: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage {
+  align-self: center;
+  display: grid;
+  gap: var(--space-3);
+  cursor: text;
+}
+
+.stage[hidden] {
+  display: none;
+}
+
+.meter {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.timer {
+  font-size: var(--size-stat);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: var(--yolk-deep);
+}
+
+.meterLabel {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.viewport {
+  --line: calc(var(--size-type) * 1.6);
+  height: calc(var(--line) * 3);
+  overflow: hidden;
+}
+
+.scroller {
+  position: relative;
+  transform: translateY(var(--scroll, 0px));
+  transition: transform 160ms ease-out;
+}
+
+.text {
+  font-family: var(--font-type);
+  font-size: var(--size-type);
+  line-height: 1.6;
+  color: var(--pending);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  user-select: none;
+}
+
+.correct {
+  color: var(--ink);
+}
+
+/* Errors are underlined as well as colored, so color is never the only cue. */
+.incorrect {
+  color: var(--error);
+  text-decoration: underline;
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.18em;
+  background: color-mix(in srgb, var(--error) 14%, transparent);
+  border-radius: 0.15em;
+}
+
+/* Stop on error: the key that is still wanted, after a wrong press. */
+.miss {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 22%, transparent);
+  border-radius: 0.15em;
+  box-shadow: 0 0.14em 0 var(--error);
+}
+
+.fixed {
+  color: var(--fixed);
+  text-decoration: underline dotted;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.18em;
+}
+
+.caret {
+  position: absolute;
+  top: 0.2em;
+  left: -0.06em;
+  width: 0.12em;
+  height: 1.2em;
+  font-size: var(--size-type);
+  border-radius: 1em;
+  background: var(--yolk);
+  will-change: transform;
+  transition: transform 70ms ease-out;
+}
+
+.blink {
+  animation: blink 1.1s steps(2, start) infinite;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--size-body);
+}
+
+.focusHint {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.page:focus-within .focusHint {
+  display: none;
+}
+
+/* A warning about the keyboard itself. Fixed, so the text never shifts. */
+.notice {
+  position: fixed;
+  z-index: 5;
+  top: clamp(4.5rem, 12vh, 7rem);
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100vw - 2 * var(--gutter));
+  margin: 0;
+  padding: 0.55em 1.2em;
+  border-radius: 99em;
+  border: 2px solid var(--edge);
+  background: var(--yolk);
+  color: #1b1530;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0.25rem 0.25rem 0 var(--shadow);
+  pointer-events: none;
+}
+
+.footer kbd {
+  margin-left: 0.4em;
+  padding: 0.1em 0.5em;
+  border-radius: 0.4em;
+  border: 2px solid currentColor;
+  font-family: var(--font-ui);
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+.footer {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.footer kbd {
+  margin-left: 0;
+  margin-right: 0.4em;
+}
+
+.hop {
+  animation: hop 520ms ease-out 2;
+}
+
+@keyframes blink {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-0.6rem) rotate(-8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroller,
+  .caret {
+    transition: none;
+  }
+
+  .blink,
+  .hop {
+    animation: none;
+  }
+}
+
+/* Modes, the drill reason and the finger guide. */
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.mode,
+.modeOn,
+.guide,
+.guideOn {
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border-radius: 0.9rem;
+  border: 2px solid var(--rule);
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modeOn {
+  border-color: var(--yolk);
+  background: var(--yolk);
+  color: #1b1530;
+  font-weight: 800;
+}
+
+.guide,
+.guideOn {
+  margin-left: auto;
+  font-size: var(--size-label);
+}
+
+.guideOn {
+  border-color: var(--edge);
+  color: var(--ink);
+}
+
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--paper-raised);
+  border: 2px solid var(--rule);
+  color: var(--ink-soft);
+}
+
+.whyTitle {
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.lengths {
+  display: flex;
+  justify-self: start;
+  align-self: flex-start;
+  width: max-content;
+  gap: 0.2rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--paper-raised);
+  font-family: var(--font-type);
+}
+
+.lengths[data-hidden] {
+  visibility: hidden;
+}
+
+.length,
+.lengthOn {
+  min-width: 3.6rem;
+  min-height: 2.6rem;
+  padding: 0 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.length small,
+.lengthOn small {
+  margin-left: 0.1em;
+  font-size: 0.75em;
+  opacity: 0.7;
+}
+
+.length:hover {
+  color: var(--ink);
+}
+
+.lengthOn {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.chip {
+  padding: 0 0.4em;
+  border-radius: 0.35em;
+  background: var(--yolk);
+  color: #1b1530;
+  font-family: var(--font-type);
+}
+
+.keyboard {
+  display: grid;
+  gap: 0.4rem;
+  overflow-x: auto;
+}
+
+.keyboard[hidden],
+.hint[hidden] {
+  display: none;
+}
+
+.keyRow {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.key {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.7rem;
+  border: 2px solid var(--rule);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  font-family: var(--font-type);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.homeKey {
+  border-color: var(--yolk-deep);
+}
+
+.shiftKey {
+  width: 4.4rem;
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+}
+
+.spaceKey {
+  width: 18rem;
+  font-family: var(--font-ui);
+  font-size: var(--size-label);
+}
+
+/* The next key is filled as well as recolored, so color is not the only cue. */
+.nextKey {
+  border-color: var(--edge);
+  background: var(--ink);
+  color: var(--paper);
+  transform: translateY(-2px);
+}
+
+.meter[hidden],
+.guide[hidden],
+.guideOn[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   Layout: fluid at every size. Everything below scales from a small phone
+   to a wide monitor with clamp(), and from short to tall windows with vh,
+   so the typing line is always the largest thing on screen.
+   ========================================================================== */
+.page {
+  --size-type: clamp(1.35rem, min(3.3vw, 5vh), 2.6rem);
+  --k: clamp(1.45rem, min(5.4vw, 5.8vh), 3.1rem);
+  position: relative;
+  width: min(78rem, 100%);
+  max-width: none;
+  padding: clamp(0.75rem, 2vh, 1.5rem) clamp(1rem, 4vw, 2.5rem) clamp(0.75rem, 2vh, 2rem);
+  gap: clamp(0.75rem, 2.5vh, 2.25rem);
+  isolation: isolate;
+}
+
+/* One big yolk sun, the single loud shape on the page. */
+.page::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: -22vmin;
+  right: -14vmin;
+  width: 62vmin;
+  height: 62vmin;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.header {
+  flex-wrap: wrap;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+}
+
+.mascot {
+  width: clamp(2.4rem, 6vw, 3.5rem);
+  height: clamp(2.4rem, 6vw, 3.5rem);
+}
+
+.wordmark {
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+}
+
+/* The mode switch is one chunky control with a hard printed shadow. */
+.modes {
+  margin-inline: auto;
+  padding: 0.3rem;
+  gap: 0.2rem;
+  flex-wrap: nowrap;
+  border: 2px solid var(--edge);
+  border-radius: 99em;
+  background: var(--paper-raised);
+  box-shadow: 0.25rem 0.25rem 0 var(--shadow);
+}
+
+.mode,
+.modeOn,
+.guide,
+.guideOn {
+  min-height: 2.6rem;
+  padding: 0 clamp(0.8rem, 2.4vw, 1.4rem);
+  border: 0;
+  border-radius: 99em;
+  font-size: clamp(1rem, 2.3vw, 1.2rem);
+  white-space: nowrap;
+}
+
+.guide,
+.guideOn {
+  margin-left: 0;
+  font-size: 1rem;
+}
+
+.guideOn {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.stage {
+  gap: clamp(0.6rem, 2.2vh, 1.5rem);
+  min-width: 0;
+}
+
+.topline {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.timer {
+  font-size: clamp(2.75rem, min(10vw, 13vh), 7rem);
+}
+
+.streak {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.streakCount {
+  font-size: clamp(1.8rem, min(6vw, 8vh), 3.75rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.streakLabel {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+.streakTrack {
+  align-self: center;
+  width: clamp(4rem, 14vw, 10rem);
+  height: 0.75rem;
+  border-radius: 99em;
+  border: 2px solid var(--edge);
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+.streakBar {
+  display: block;
+  height: 100%;
+  background: var(--yolk-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 140ms linear;
+}
+
+/* Headroom above the first line, where Peck rides. */
+.viewport {
+  box-sizing: content-box;
+  padding-top: calc(var(--size-type) * 0.85);
+  contain: layout paint;
+}
+
+/* The caret is a carrier: it holds the bar and the bird, and only ever
+   moves by transform, so gliding costs the browser almost nothing. */
+.caret {
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  background: none;
+  border-radius: 0;
+  transition: transform 95ms linear;
+}
+
+.bar {
+  position: absolute;
+  top: 0.2em;
+  left: -0.07em;
+  width: 0.14em;
+  height: 1.2em;
+  border-radius: 1em;
+  background: var(--yolk-deep);
+  box-shadow: 0 0 0.5em color-mix(in srgb, var(--yolk) 80%, transparent);
+}
+
+/* The guide keyboard is sized by one variable and stays centered. */
+.keyboard {
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  gap: calc(var(--k) * 0.12);
+}
+
+.keyRow {
+  gap: calc(var(--k) * 0.12);
+}
+
+.key {
+  width: var(--k);
+  height: var(--k);
+  border-radius: calc(var(--k) * 0.22);
+  font-size: calc(var(--k) * 0.42);
+}
+
+.shiftKey {
+  width: calc(var(--k) * 1.35);
+  font-size: calc(var(--k) * 0.3);
+}
+
+.spaceKey {
+  width: calc(var(--k) * 5.5);
+  font-size: calc(var(--k) * 0.3);
+}
+
+.nextKey {
+  box-shadow: 0 calc(var(--k) * 0.09) 0 var(--yolk-deep);
+}
+
+.hint {
+  font-size: clamp(0.95rem, 2.3vw, 1.125rem);
+}
+
+/* Narrow screens: the logo and account share a row, modes get their own. */
+@media (max-width: 44rem) {
+  .modes {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-between;
+    overflow-x: auto;
+  }
+
+  .header > :last-child {
+    margin-left: auto;
+  }
+
+  .mode,
+  .modeOn {
+    flex: 1;
+  }
+}
+
+/* A phone has its own keyboard on screen; the guide would only take room. */
+@media (pointer: coarse) and (max-width: 44rem) {
+  .keyboard {
+    display: none;
+  }
+}
+
+/* Short windows: drop what is not needed to type. */
+@media (max-height: 46rem) {
+  .footer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret,
+  .streakBar,
+  .scroller {
+    transition: none;
+  }
+}
+
+/* Fit the whole practice screen in the window, whatever its height. */
+.page {
+  --size-type: clamp(1.25rem, min(3.3vw, 4vh), 2.6rem);
+  --k: clamp(1.3rem, min(5.4vw, 3.8vh), 3.1rem);
+}
+
+/* These change on every key; containing them keeps that work tiny. */
+.streak,
+.hint {
+  contain: layout style;
+}
+
+.streakCount {
+  display: inline-block;
+  min-width: 2.4ch;
+  text-align: right;
+}
+
+@media (max-height: 62rem) {
+  .footer {
+    display: none;
+  }
+
+  .page:focus-within .stage > .hint:last-child {
+    display: none;
+  }
+}
+
+@media (max-height: 45rem) {
+  .streakLabel {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Calm typing. Lively screens live between runs; while typing, the page is
+   the text, the caret and (when asked for) the keyboard.
+   ========================================================================== */
+.viewport {
+  padding-top: 0;
+}
+
+.streak {
+  display: none;
+}
+
+.timer {
+  font-size: clamp(1.75rem, min(5vw, 6vh), 3rem);
+  color: var(--ink-soft);
+}
+
+.page::before {
+  transition: opacity 400ms ease;
+}
+
+/*
+ * On the long pages the sun stays at the top and scrolls away, so yolk
+ * numbers further down never sit on top of it. The page is centred, so
+ * the offset adds back the margin to keep the sun where it was.
+ */
+.page:not([data-screen="practice"])::before {
+  position: absolute;
+  right: calc(-14vmin - (100vw - 100%) / 2);
+}
+
+:global(html[data-typing="true"]) .page::before {
+  opacity: 0;
+}
+
+.header,
+.why,
+.footer,
+.stage > .hint:last-child {
+  transition: opacity 240ms ease;
+}
+
+:global(html[data-typing="true"]) .header,
+:global(html[data-typing="true"]) .why,
+:global(html[data-typing="true"]) .footer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The header returns the moment the pointer moves over it or focus enters. */
+:global(html[data-typing="true"]) .header:hover,
+:global(html[data-typing="true"]) .header:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Finger colors: every key is tinted by the finger that owns it. */
+.key[data-f$="p"] {
+  --f: var(--f-pinky);
+}
+
+.key[data-f$="r"] {
+  --f: var(--f-ring);
+}
+
+.key[data-f$="m"] {
+  --f: var(--f-middle);
+}
+
+.key[data-f$="i"] {
+  --f: var(--f-index);
+}
+
+.key[data-f="th"] {
+  --f: var(--pending);
+}
+
+.key {
+  background: color-mix(in srgb, var(--f, transparent) 14%, var(--paper-raised));
+  border-color: color-mix(in srgb, var(--f, var(--rule)) 45%, var(--rule));
+  color: var(--ink);
+}
+
+.homeKey {
+  border-color: var(--f, var(--yolk-deep));
+  border-width: 3px;
+}
+
+.nextKey {
+  background: var(--f, var(--ink));
+  border-color: var(--edge);
+  color: #1b1530;
+  box-shadow: 0 calc(var(--k) * 0.09) 0 var(--shadow);
+}
+
+/* The caret is moved frame by frame from script, so no CSS easing fights it. */
+.caret {
+  transition: none;
+}
+
+.bar {
+  width: 0.13em;
+  left: -0.065em;
+  box-shadow: 0 0 0.7em color-mix(in srgb, var(--yolk) 70%, transparent);
+}
+
+/* Header order on narrow screens: logo, then the menu, then the modes row. */
+@media (max-width: 44rem) {
+  .header > :last-child {
+    margin-left: 0;
+  }
+
+  .wordmark {
+    margin-right: auto;
+  }
+}
+
+/* ==========================================================================
+   The guide dock: one keyboard, the same everywhere it appears. It sits on
+   the bottom edge of the window, spans its width, and carries two hands.
+   ========================================================================== */
+.dock {
+  position: fixed;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem var(--gutter) 0;
+  border-top: 2px solid var(--edge);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--paper-raised);
+  overflow: hidden;
+}
+
+/* Whatever is typed above the dock keeps clear of it and centers itself. */
+
+.dockHint {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--ink);
+  font-size: clamp(1rem, 2.4vw, 1.2rem);
+  font-weight: 700;
+}
+
+.keyboard {
+  position: relative;
+  display: grid;
+  gap: var(--kg);
+  width: max-content;
+  max-width: none;
+  margin: 0;
+  padding-bottom: calc(var(--kh) * 1.25);
+}
+
+.keyRow {
+  gap: var(--kg);
+}
+
+.key {
+  width: var(--kw);
+  height: var(--kh);
+  align-items: flex-start;
+  padding-top: calc(var(--kh) * 0.08);
+  border-width: 2px;
+  border-radius: calc(var(--kh) * 0.24);
+  background: color-mix(in srgb, var(--f, transparent) 13%, var(--paper));
+  border-color: color-mix(in srgb, var(--f, var(--rule)) 38%, var(--rule));
+  font-size: calc(var(--kh) * 0.4);
+}
+
+.homeKey {
+  border-width: 2px;
+  border-color: color-mix(in srgb, var(--f, var(--yolk)) 85%, var(--edge));
+}
+
+.shiftKey {
+  width: calc(var(--kw) * 1.35);
+  font-size: calc(var(--kh) * 0.28);
+}
+
+.spaceKey {
+  width: calc(var(--kw) * 5.6 + var(--kg) * 5);
+  font-size: calc(var(--kh) * 0.28);
+}
+
+.nextKey {
+  background: var(--yolk);
+  border-color: var(--edge);
+  color: #1b1530;
+  box-shadow: 0 calc(var(--kh) * 0.08) 0 var(--edge);
+}
+
+@media (pointer: coarse) and (max-width: 44rem) {
+  .dock {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Final word on the typing surface and the guide: quiet, one accent.
+   ========================================================================== */
+.correct,
+.fixed {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* A wrong letter is simply the error color, as in the trainers people know. */
+.incorrect,
+.miss {
+  color: var(--error);
+  background: none;
+  box-shadow: none;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.2em;
+}
+
+/* Skipped letters stay unread but are marked, so the gap is visible. */
+.missed {
+  color: var(--pending);
+  text-decoration: underline;
+  text-decoration-color: var(--error);
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.2em;
+}
+
+.extra {
+  color: color-mix(in srgb, var(--error) 70%, var(--pending));
+}
+
+.bar {
+  box-shadow: none;
+}
+
+/* The dock slides up from the bottom edge and leaves the same way. */
+.dock {
+  display: grid;
+  transition:
+    transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    visibility 0s linear 0s;
+}
+
+.dock[data-open="false"] {
+  transform: translateY(105%);
+  visibility: hidden;
+  transition:
+    transform 260ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 260ms;
+}
+
+:global(html:has([data-dock][data-open="true"])) .page {
+  padding-bottom: calc(var(--dock) + 1rem);
+}
+
+.keyboard {
+  padding-bottom: 0.9rem;
+}
+
+/* Keys are all one quiet color. The only accents are the next key and a
+   faint wash over the other keys that same finger owns. */
+.key {
+  align-items: center;
+  padding-top: 0;
+  background: var(--paper);
+  border-color: var(--rule);
+  color: var(--ink-soft);
+}
+
+.homeKey {
+  border-color: var(--rule);
+  box-shadow: inset 0 calc(var(--kh) * -0.09) 0 var(--rule);
+}
+
+.keyboard[data-finger="lp"] .key[data-f="lp"],
+.keyboard[data-finger="lr"] .key[data-f="lr"],
+.keyboard[data-finger="lm"] .key[data-f="lm"],
+.keyboard[data-finger="li"] .key[data-f="li"],
+.keyboard[data-finger="ri"] .key[data-f="ri"],
+.keyboard[data-finger="rm"] .key[data-f="rm"],
+.keyboard[data-finger="rr"] .key[data-f="rr"],
+.keyboard[data-finger="rp"] .key[data-f="rp"],
+.keyboard[data-finger="th"] .key[data-f="th"] {
+  background: color-mix(in srgb, var(--yolk) 16%, var(--paper));
+  border-color: color-mix(in srgb, var(--yolk) 45%, var(--rule));
+  color: var(--ink);
+}
+
+.keyboard .key.nextKey,
+.keyboard[data-finger] .key.nextKey {
+  background: var(--yolk);
+  border-color: var(--yolk);
+  color: #1b1530;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock {
+    transition: none;
+  }
+}
+
+/*
+ * Phones: the mascot alone is the logo, so the logo and the three header
+ * links share one row and the modes take the second. Two rows, not three.
+ */
+@media (max-width: 30rem) {
+  .wordmark {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .mascot {
+    margin-right: auto;
+  }
+
+  .header {
+    gap: 0.25rem;
+  }
+}
+
+/*
+ * Typing choices from Settings. Each is a data attribute on the stage, so a
+ * change costs one attribute write and the hot path never reads them.
+ */
+.stage[data-font="s"] {
+  --size-type: clamp(1.4rem, 1rem + 1.3vw, 1.9rem);
+}
+
+.stage[data-font="l"] {
+  --size-type: clamp(2.1rem, 1.5rem + 2.2vw, 3rem);
+}
+
+.stage[data-font="xl"] {
+  --size-type: clamp(2.5rem, 1.8rem + 2.8vw, 3.6rem);
+}
+
+.stage[data-smooth="off"] .caret {
+  transition: none;
+}
+
+.stage[data-caret="block"] .bar {
+  left: 0;
+  width: 0.6em;
+  border-radius: 0.12em;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.stage[data-caret="underline"] .bar {
+  top: 1.32em;
+  left: 0;
+  width: 0.6em;
+  height: 0.12em;
+  box-shadow: none;
+}
+
+/* Live numbers sit beside the clean streak, quiet until a run is going. */
+.live {
+  display: flex;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.liveItem {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.liveItem:not([data-show]) {
+  display: none;
+}
+
+.liveValue {
+  font-size: clamp(1.6rem, min(5vw, 7vh), 3rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.liveLabel {
+  color: var(--ink-soft);
+  font-size: var(--size-label);
+}
+
+/* Time as a bar along the top of the text, for typists who'd rather not read a number. */
+.progress {
+  display: none;
+  height: 0.3rem;
+  border-radius: 99em;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  background: var(--yolk-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 100ms linear;
+}
+
+.stage[data-timer="bar"] .progress {
+  display: block;
+}
+
+.stage[data-timer="bar"] .timer,
+.stage[data-timer="bar"] .meterLabel,
+.stage[data-timer="off"] .meter {
+  visibility: hidden;
+}
+
+/* The pace caret: a faint ghost that moves at one steady speed. */
+.pace {
+  position: absolute;
+  top: 0.2em;
+  left: -0.06em;
+  width: 0.14em;
+  height: 1.2em;
+  border-radius: 1em;
+  font-size: var(--size-type);
+  background: var(--ink-soft);
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 200ms ease;
+}
+
+.pace[data-running] {
+  opacity: 0.45;
+}
+
+/* Shown for the moment a page's code is on its way. */
+.loadingPage {
+  margin: 4rem 0;
+  color: var(--ink-soft);
+  text-align: center;
+}
