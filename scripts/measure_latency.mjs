@@ -132,7 +132,7 @@ console.log(`Chrome ${version}, Flow, ${TEST_MS / 1000} s`);
 console.log(
   "| CPU | Keys | Handler median | Handler p95 | Handler p99 | Handler max | Paint median | Paint p95 | Paint p99 | Paint max |",
 );
-console.log("| --- | --- | --- | --- | --- | --- | --- | --- |");
+console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
 for (const { rate, handler, paint } of results) {
   console.log(
     `| ${rate}x | ${handler.keys} | ${handler.median} ms | ${handler.p95} ms | ${handler.p99} ms | ${handler.max} ms | ${paint.median} ms | ${paint.p95} ms | ${paint.p99} ms | ${paint.max} ms |`,
