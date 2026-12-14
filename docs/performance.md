@@ -26,6 +26,15 @@ corrections. Measured on 2026-12-06.
 The budget is a handler p95 under 4 ms. It holds with room to spare, also
 with the CPU slowed four times.
 
+### In CI
+
+Every pull request that touches the app, the core package or the script
+runs `pnpm measure:latency <url> --check` on a GitHub runner
+(`.github/workflows/latency.yml`). It fails if, at either CPU rate, the
+handler p95 passes 4 ms, the paint p95 passes 50 ms, or fewer than 95% of
+keys paint. Paint gets a loose bound because shared runners vary; the
+handler budget is the one the app controls. The script also prints p99.
+
 ### How to read it
 
 - Paint can not beat the display. At 60 Hz a frame comes every 16.7 ms, so a
