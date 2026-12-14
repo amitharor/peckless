@@ -100,7 +100,7 @@ held equal**. That's what a per key count can't do. They find patterns, not
 proof of cause, so drills test them: practise the habit and see whether it
 shrinks.
 
-> On pairs like ed, un, ki and ft, a slip is **2.1 times** as likely and
+> Example at one typist’s usual slip rate. On pairs like ed, un, ki and ft, a slip is **2.1 times** as likely and
 > keys take **1.50 times** as long.
 
 - **Readable by design.** Logistic and linear regression over 15 named
@@ -109,7 +109,7 @@ shrinks.
   from it, and the score is measured against your own averages. It says
   nothing until it beats them.
 - **Private and free.** Trained online in your browser in milliseconds.
-  Only about 1 KB of weights syncs. New typists can start from an opt in
+  Model weights are part of account sync. See [what syncs](docs/accounts_and_sync.md). New typists can start from an opt in
   average of other typists' models. In the [experiment](docs/experiment.md)
   that makes slip predictions beat your own average after a median of 1
   run instead of 3.
