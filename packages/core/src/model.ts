@@ -6,8 +6,10 @@ import type { SessionState } from "./session.js";
  * A small model of one typist, trained in the browser after every run.
  *
  * Two online regressions share one set of features that describe a single
- * keystroke in context (which finger, which row, what came before, how far
- * into the run):
+ * keystroke in context (which keys and rows it moves between, what came
+ * before, how far into the run). There are 15 habits plus a baseline; the
+ * ids say "finger" for short, but every one is read from key positions,
+ * since no keyboard reports which finger pressed a key:
  *
  * - slip: logistic regression for the chance that this keystroke is wrong
  *   on the first try.
@@ -18,7 +20,12 @@ import type { SessionState } from "./session.js";
  * keystroke at a time. Every keystroke is predicted before the model learns
  * from it (progressive validation), so the model is always being tested on
  * data it has not seen. That running score is what decides whether its
- * findings are shown. See docs/ml.md.
+ * findings are shown.
+ *
+ * Why linear models and not trees or a network: one typist gives a few
+ * thousand keystrokes, the model has to retrain in the browser after every
+ * run, and each weight has to turn into a sentence someone can practise
+ * from. The comparison is in docs/ml.md, "Every method, and why".
  */
 
 /**

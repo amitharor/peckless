@@ -8,6 +8,12 @@ import { MIN_TREND_SAMPLES, TREND_LENGTH } from "./speed.js";
  * Evidence is counts of first attempts, smoothed with a weak prior so a few
  * attempts never look like certainty, and faded with a half life so habits
  * that were fixed stop counting. See docs/learning.md.
+ *
+ * The prior is a Beta(9, 1) on the error rate, so one slip in two tries
+ * reads as about 17%, not 50%. Fading is exponential rather than a fixed
+ * window, so old evidence leaves gradually instead of all at once. Review
+ * is spaced like Leitner boxes in continuous time: a clean session doubles
+ * a skill's half life and a slip halves it.
  */
 
 export const LEARNER_VERSION = "learner_1";

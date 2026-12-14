@@ -155,6 +155,7 @@ export {
   quantile,
   streaks,
   type TimedRun,
+  tCritical95,
   timeOfDay,
   warmUp,
 } from "./stats.js";

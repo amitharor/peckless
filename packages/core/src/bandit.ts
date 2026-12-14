@@ -11,6 +11,13 @@ import { median } from "./stats.js";
  * for each arm from what is known about it, and play the highest. Arms
  * with little evidence have wide draws, so they still get tried; arms that
  * keep helping win more and more often.
+ *
+ * Thompson sampling over epsilon greedy or UCB: it has no exploration rate
+ * to tune, it explores in proportion to how unsure it is, and its random
+ * draws keep it from locking onto an arm after a few lucky runs, which
+ * matters when a typist gives only a few rewards a day. The reward is a
+ * robust z score (median and median absolute deviation), so typists at any
+ * speed share one scale and one interrupted run can't swamp it.
  */
 
 export const DRILL_ARMS = ["weak", "model", "broad"] as const;

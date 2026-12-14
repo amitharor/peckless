@@ -101,8 +101,8 @@ equal**. That's what a per key count can't do.
 > On pairs like ed, un, ki and ft, a slip is **2.1 times** as likely and
 > keys take **1.50 times** as long.
 
-- **Readable by design.** Logistic and linear regression over 16 named
-  habits. Every weight becomes a sentence like the one above.
+- **Readable by design.** Logistic and linear regression over 15 named
+  habits and a baseline. Every weight becomes a sentence like the one above.
 - **Honest about itself.** Each key is predicted _before_ the model learns
   from it, and the score is measured against your own averages. It says
   nothing until it beats them.
@@ -112,9 +112,22 @@ equal**. That's what a per key count can't do.
 - **Used everywhere.** On the Stats page, in Drill when no single key
   stands out, and in your own AI assistant through the MCP connector.
 
+### Every method, picked for one typist in a browser
+
+| Job                           | Method                                                            | Chosen over, because                                                                  |
+| ----------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Why you slip, why you're slow | Logistic regression, and linear regression on log time            | Trees and neural nets need far more data than one typist makes and can't say why      |
+| Learning after every run      | Online SGD with an L2 penalty                                     | Refitting needs your whole keystroke history; lasso flips between habits that overlap |
+| A useful model from day one   | Shrinkage toward an average of other typists                      | A shared model only knows the average typist; this one hands over to you              |
+| Knowing when it's right       | Progressive validation, calibration, your own averages as the bar | A held out set wastes scarce data; accuracy alone can't check a stated chance         |
+| Which drill to give you       | Thompson sampling with a robust reward                            | Epsilon greedy needs a tuned rate; RL needs thousands of episodes                     |
+| What to review, and when      | Beta prior, 14 day fading, a review half life per key             | SM-2 and FSRS expect graded answers; typing gives clean or not                        |
+| When a Learn key is learned   | Wilson lower bound on accuracy                                    | 10 out of 10 isn't proof, and the normal interval breaks at 100%                      |
+| Whether a pattern is real     | Bootstrap medians, Welch and Student t, a power law of practice   | Means with fixed cutoffs call noise a trend on a handful of runs                      |
+
 **[Read how Peckless learns you →](docs/ml.md)** Two typists with the same
-score and different problems, why this kind of ML and not a neural net or
-an LLM, how it checks itself, and what each statistic is for.
+score and different problems, every method above against its alternatives,
+how the model checks itself, and an experiment on 40 simulated typists.
 
 ## Engineering
 
@@ -141,7 +154,7 @@ flowchart LR
 | **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                 |
 | **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                        |
 | **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                       |
-| **Quality**     | 148 unit tests, 38 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
+| **Quality**     | 150 unit tests, 38 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
 | **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                   |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·

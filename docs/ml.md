@@ -44,7 +44,7 @@ claims to know. Every pattern is described by keys and where they sit.
 ```mermaid
 flowchart LR
   R[Your run] --> K[Every first try at a key]
-  K --> F[16 habits it could involve]
+  K --> F[15 habits it could involve]
   F --> S[Slip model]
   F --> T[Time model]
   S & T --> V{Better than your<br/>own averages, on keys<br/>it hasn't seen yet?}
@@ -52,7 +52,7 @@ flowchart LR
   V -- not yet --> W[It says how many<br/>more keys it needs]
 ```
 
-Each keystroke is described by sixteen patterns it might involve: a pair
+Each keystroke is described by fifteen patterns it might involve: a pair
 like `ed` or `un`, a jump from the top row to the bottom, the outer keys, a
 capital, a symbol, the first letter of a word, the key right after a slip,
 the start or the tired end of a run. Two small models learn, for you alone,
@@ -70,14 +70,14 @@ The goal wasn't the most powerful model. It was the one that fits the
 problem: one person, a few thousand keystrokes, a browser, and an answer
 that has to explain itself.
 
-| Option                             | Why not, or why                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A neural network                   | Needs far more data than one typist produces, and its reasons can't be read off. If it can't tell you _why_, it can't tell you what to practise.                                                 |
-| Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                  |
-| A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                         |
-| One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                |
-| Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                              |
-| **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 16 weights is one habit's effect, read straight off as "1.3 times as likely". Trains in milliseconds, in your browser. |
+| Option                             | Why not, or why                                                                                                                                                                                                                 |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A neural network                   | Needs far more data than one typist produces, and its reasons can't be read off. If it can't tell you _why_, it can't tell you what to practise.                                                                                |
+| Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                                                 |
+| A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                                                        |
+| One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                                               |
+| Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                                                             |
+| **Two linear models per typist** ✓ | Logistic regression for slips, linear regression on log time. Each of the 15 habit weights is that habit's effect, read straight off as "1.3 times as likely"; a 16th is the baseline. Trains in milliseconds, in your browser. |
 
 Some smaller choices matter just as much:
 
@@ -131,12 +131,12 @@ of your usual spread.
 arm from what's known about it, and play the highest. Arms with little
 evidence get wide draws, so they still get tried; arms that keep helping
 win more and more often. In the tests, a simulated typist for whom weak
-spot drills help plays them in over 70% of drills after 200 rounds, having
-tried every arm early on.
+spot drills help plays them in more than 70 of the last 100 drills out of
+300, having tried every arm in the first 30.
 
 ## How it knows it's right
 
-A model that's wrong but confident is worse than no model. Four checks keep
+A model that's wrong but confident is worse than no model. Five checks keep
 it honest, and each one shows on the Stats page.
 
 | Check                         | What it does                                                                                    | Why it matters                                                                            |
@@ -150,8 +150,9 @@ it honest, and each one shows on the Stats page.
 The statistics are held to the same bar. A forecast needs a curve that
 explains at least half the spread across three days or more. Speed against
 accuracy is only called a trade off when the correlation clears noise for
-that many runs. A run of the day is only your peak when its gain repeats
-across at least five days. Stamina needs ten runs and a 90% interval that
+that many runs (a t test, at least eight runs). A run of the day is only
+your peak when its gain repeats across at least five days (a one sample t
+test). Stamina needs ten runs and a 90% interval that
 leaves out zero. Anything short of that says so, with the numbers.
 
 What the model learns from matters as much. Guided Learn lessons on brand
@@ -200,6 +201,72 @@ and each says how sure it is.
 | **When am I fastest?**           | Speed by run of the day against that day's first run; time of day with a 95% Welch interval.          | Comparing within a day cancels out good and bad days. A time of day is only called faster when it beats the noise. |
 | **Do I fade?**                   | Each run's pace in thirds, middle against end.                                                        | The start is slow for everyone, so it's left out. What's left is stamina.                                          |
 
+## Every method, and why
+
+Each piece below was picked against the alternatives for this exact
+situation: one person, a few runs a day, a browser with no server doing
+the training, and advice that has to say why. The best known method isn't
+always the right one here, so each row says what it beat and the reason.
+
+### The typing model
+
+| Chosen                                                                         | Over                                                            | Why it fits here                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Logistic regression** for slips                                              | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal, which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap. |
+| **Linear regression on log time**                                              | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                            |
+| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)` | Refitting from all stored keystrokes, Adam                      | No keystroke history has to be kept or synced, the state is about 1 KB, and it follows you as you improve. The falling rate lets it settle once it knows you without freezing.                                                                |
+| **L2 (ridge) penalty**                                                         | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.           |
+| **15 hand built habits** plus a baseline                                       | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                         |
+
+### Starting point
+
+| Chosen                                                     | Over                                                                                  | Why it fits here                                                                                                                                                                                                                 |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Shrinkage toward an average of other typists**           | Starting from zero, one shared model for everyone, a full hierarchical Bayesian model | Gets the benefit of a hierarchical model (thin evidence borrows from the group, strong evidence wins) inside the same online update, with no sampling and no server. A shared model would only ever describe the average typist. |
+| **Only an average of at least five models** is ever served | Sharing individual models                                                             | No one typist's habits can be read back out.                                                                                                                                                                                     |
+
+### Knowing when to speak
+
+| Chosen                                                                 | Over                                         | Why it fits here                                                                                                                                         |
+| ---------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Progressive validation** (predict each key, then learn from it)      | A held out test set, k fold cross validation | Every key is both test and training data, nothing is wasted, and it fits a model that learns online. The score is always on unseen keys.                 |
+| **Your own averages as the bar**                                       | Beating zero, beating a random guess         | A tally already knows your averages, so that's the bar a model has to clear to add anything. Each side (slips, time) must win by at least 1% on its own. |
+| **Calibration in ten buckets**                                         | Accuracy or AUC alone                        | AUC checks ranking, not whether "3%" means 3%. Stats shows chances as numbers, so the numbers have to be right.                                          |
+| **Minimums** (1,500 keys, or 500 from a prior; 80 sightings per habit) | Showing results from the first run           | Wrong advice costs practice time. Saying "not yet" is cheaper.                                                                                           |
+
+### Choosing drills
+
+| Chosen                                                                                                                            | Over                                                               | Why it fits here                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Thompson sampling**, normal prior and unit noise                                                                                | Epsilon greedy, UCB, a fixed rotation, full reinforcement learning | No exploration rate to tune; it explores as much as it's unsure and no more. Its random draws stop it locking onto an arm after two lucky runs, which matters with a few rewards a day. Reinforcement learning needs thousands of episodes. |
+| **Robust z score reward**: next Flow run against the median of your last ten, over their median absolute deviation, clipped to ±3 | Raw wpm gain, a mean and standard deviation z score                | A 30 wpm typist and a 90 wpm typist land on one scale, and one interrupted run can't outweigh ten normal ones.                                                                                                                              |
+
+### Per key evidence and review
+
+| Chosen                                                                                                                      | Over                            | Why it fits here                                                                                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Beta(9, 1) prior** on each key's error rate                                                                               | The raw share of slips          | One slip in two tries reads as about 17%, not 50%. Ten tries of evidence pull it to your real rate.                                                                                                            |
+| **Exponential fading**, half life 14 days                                                                                   | All time totals, a fixed window | A habit you fixed stops counting gradually. A fixed window drops a month of evidence all at once the day it falls out.                                                                                         |
+| **Review half life** that doubles after a clean session and halves after a slip (0.5 to 90 days, at least 3 tries to count) | A fixed schedule, SM-2, FSRS    | It's the Leitner box idea in continuous time. SM-2 and FSRS expect a self graded answer per card and many reviews to fit; typing gives a plain clean or not per session, which is exactly what this rule uses. |
+
+### Learn
+
+| Chosen                                                                                  | Over                                       | Why it fits here                                                                                                                                                            |
+| --------------------------------------------------------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Wilson lower bound** (one standard error) on a key's accuracy, with at least 25 tries | Raw accuracy, the textbook normal interval | 10 out of 10 isn't proof yet. The normal interval collapses to nothing at 100%; Wilson's doesn't. One standard error, not two, so the alphabet keeps moving for a beginner. |
+
+### Statistics on the Stats page
+
+| Chosen                                                                                                                                  | Over                                         | Why it fits here                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Median of ten runs with a 90% bootstrap interval**                                                                                    | Mean with a standard deviation, a t interval | Bad runs skew speed. A median shrugs them off, and the bootstrap gives a median an interval without needing a formula for one.                                             |
+| **Welch t interval** for time of day                                                                                                    | A pooled t test, a z interval                | Mornings and evenings differ in run count and spread, so each keeps its own variance. Student's t, with Welch's degrees of freedom, because a few runs per slot is normal. |
+| **t tests** for warm up (one sample) and speed against accuracy (correlation)                                                           | Comparing to a fixed 2                       | With five days or eight runs the normal curve is too generous. t needs a bigger effect from a smaller sample.                                                              |
+| **Power law of practice**, fitted on log speed against log practice time, shown only with a fit of 0.5 or more over at least three days | A straight line, an exponential curve        | Practice gains follow a power law in study after study (Newell and Rosenbloom, 1981). A straight line promises too much; the gate stops a forecast from a week of noise.   |
+| **Stamina** as the median change from the middle third of a run to the last, with a bootstrap interval, after ten runs                  | First third against last                     | Everyone starts slow, so the first third measures getting going, not stamina.                                                                                              |
+| **Problem words** scored against the run they were typed in, per letter, Learn runs left out                                            | Raw time per word                            | A word typed on a slow day isn't a hard word, and a long word isn't slow for being long. Learn lessons repeat a few new words on purpose.                                  |
+| **Consistency** as the coefficient of variation through a smooth curve                                                                  | Standard deviation in wpm                    | Scales with your speed, and matches Monkeytype's score, so the two can be compared.                                                                                        |
+
 ## How it compares
 
 | What you get                                      | A typical trainer | Peckless |
@@ -233,8 +300,8 @@ planted habits are found and nothing else, the model is well calibrated, a
 pasted run teaches nothing.
 
 The Stats captures in the README come from `scripts/seed_typist.ts`: a
-simulated month from a typist with planted habits, run through the app's
-own code.
+four simulated months from a typist with planted habits, run through the
+app's own code.
 
 ## Honest limits
 
@@ -251,5 +318,7 @@ own code.
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
 
-Code: `packages/core/src/model.ts`, `bandit.ts`, `analysis.ts` and `stats.ts`. How each
-run is measured: [data_and_metrics.md](data_and_metrics.md).
+Code: `packages/core/src/model.ts` (typing model), `bandit.ts` (drill
+choice), `skills.ts` (per key evidence and review), `touch.ts` (Learn),
+`analysis.ts` and `stats.ts` (statistics). How each run is measured:
+[data_and_metrics.md](data_and_metrics.md).

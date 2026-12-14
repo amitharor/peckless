@@ -8,6 +8,7 @@ import {
   medianInterval,
   quantile,
   streaks,
+  tCritical95,
   timeOfDay,
   warmUp,
 } from "../src/index.js";
@@ -86,5 +87,21 @@ describe("is it more than noise", () => {
   it("calls a mean clear of zero only beyond its error", () => {
     expect(meanIsClear([4, 5, 6, 5, 4])).toBe(true);
     expect(meanIsClear([4, -5, 6, -3, 1])).toBe(false);
+  });
+
+  it("widens small sample intervals with Student's t", () => {
+    expect(tCritical95(4)).toBeCloseTo(2.78, 2);
+    expect(tCritical95(30)).toBeCloseTo(2.04, 2);
+    expect(tCritical95(1e6)).toBeCloseTo(1.96, 2);
+    // Fractional degrees of freedom, as Welch's interval gives, fall between.
+    expect(tCritical95(4.5)).toBeGreaterThan(2.57);
+    expect(tCritical95(4.5)).toBeLessThan(2.78);
+  });
+
+  it("does not call five noisy days a pattern on the normal curve alone", () => {
+    // Mean 1, standard error 0.45: past 2 errors, but not past t at 4 df.
+    const days = [0, 2, 0.2, 1.8, 1];
+    expect(meanIsClear(days)).toBe(false);
+    expect(meanIsClear([1, 1.1, 0.9, 1.05, 0.95])).toBe(true);
   });
 });

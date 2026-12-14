@@ -1,8 +1,9 @@
 /**
  * Small, honest statistics for one typist's runs. Every function here says
  * how sure it is: medians come with bootstrap intervals, differences with
- * Welch intervals, fits with their correlation. The Stats page shows a
- * finding only when its interval clears zero.
+ * Welch intervals, fits with their correlation. Small samples use Student's
+ * t, not the normal curve, so a handful of runs needs a bigger effect. The
+ * Stats page shows a finding only when its interval clears zero.
  */
 
 export function quantile(values: ReadonlyArray<number>, q: number): number | null {
@@ -25,6 +26,29 @@ function variance(values: ReadonlyArray<number>): number {
   return values.length > 1
     ? values.reduce((sum, value) => sum + (value - m) ** 2, 0) / (values.length - 1)
     : 0;
+}
+
+/**
+ * The two sided 95% critical value of Student's t for `df` degrees of
+ * freedom. Small samples need a wider interval than the normal 1.96: with
+ * four runs it is 2.78, so three lucky evenings can't pass for a pattern.
+ * Exact to two decimals from a table, then Cornish and Fisher's expansion.
+ */
+const T95 = [
+  12.71, 4.3, 3.18, 2.78, 2.57, 2.45, 2.36, 2.31, 2.26, 2.23, 2.2, 2.18, 2.16, 2.14, 2.13, 2.12,
+  2.11, 2.1, 2.09, 2.09, 2.08, 2.07, 2.07, 2.06, 2.06, 2.06, 2.05, 2.05, 2.05, 2.04,
+];
+export function tCritical95(df: number): number {
+  if (!(df >= 1)) return Number.POSITIVE_INFINITY;
+  if (df <= 30) {
+    // Interpolated for the fractional df a Welch interval gives.
+    const low = Math.floor(df);
+    const a = T95[low - 1] ?? 1.96;
+    const b = T95[Math.min(29, low)] ?? a;
+    return a + (b - a) * (df - low);
+  }
+  const z = 1.959964;
+  return z + (z ** 3 + z) / (4 * df) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * df ** 2);
 }
 
 /** A seeded generator, so the same runs always give the same interval. */
@@ -53,15 +77,22 @@ export function medianInterval(values: ReadonlyArray<number>, rounds = 600) {
 }
 
 /**
- * The difference between two groups' means with a 95% Welch interval.
+ * The difference between two groups' means with a 95% Welch interval: the
+ * groups may differ in size and spread, so each keeps its own variance and
+ * the degrees of freedom come from Welch and Satterthwaite's formula.
  * `clear` is true when the interval does not include zero.
  */
 export function difference(a: ReadonlyArray<number>, b: ReadonlyArray<number>) {
   if (a.length < 3 || b.length < 3) return null;
   const diff = (mean(a) ?? 0) - (mean(b) ?? 0);
-  const error = Math.sqrt(variance(a) / a.length + variance(b) / b.length);
-  const low = diff - 1.96 * error;
-  const high = diff + 1.96 * error;
+  const va = variance(a) / a.length;
+  const vb = variance(b) / b.length;
+  const error = Math.sqrt(va + vb);
+  const df =
+    va + vb > 0 ? (va + vb) ** 2 / (va ** 2 / (a.length - 1) + vb ** 2 / (b.length - 1)) : 1;
+  const margin = tCritical95(df) * error;
+  const low = diff - margin;
+  const high = diff + margin;
   return { diff, low, high, clear: low > 0 || high < 0 };
 }
 
@@ -199,18 +230,18 @@ export function timeOfDay(runs: ReadonlyArray<TimedRun>) {
 
 /**
  * Whether a correlation from n points is more than noise: its t statistic,
- * r times the square root of (n minus 2) over (1 minus r squared), is past
- * 2, about the 95% level.
+ * r times the square root of (n minus 2) over (1 minus r squared), passes
+ * the two sided 95% critical value for n minus 2 degrees of freedom.
  */
 export function correlationIsClear(r: number, n: number): boolean {
   if (n < 8 || Math.abs(r) >= 1) return n >= 8 && Math.abs(r) >= 1;
-  return Math.abs(r) * Math.sqrt((n - 2) / (1 - r * r)) > 2;
+  return Math.abs(r) * Math.sqrt((n - 2) / (1 - r * r)) > tCritical95(n - 2);
 }
 
-/** Whether a mean of values clearly differs from zero: about 95%, by its standard error. */
+/** Whether a mean of values clearly differs from zero: a one sample t test at 95%. */
 export function meanIsClear(values: ReadonlyArray<number>): boolean {
   if (values.length < 5) return false;
   const m = mean(values) ?? 0;
   const error = Math.sqrt(variance(values) / values.length);
-  return error > 0 && Math.abs(m) > 2 * error;
+  return error > 0 && Math.abs(m) > tCritical95(values.length - 1) * error;
 }

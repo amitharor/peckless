@@ -10,6 +10,10 @@ import type { SessionState } from "./session.js";
  * play, every word holding the focus key, which is the newest or weakest
  * one. Learn keeps its own record of every key, so typing done by looking,
  * in Flow, never counts as touch typing here.
+ *
+ * A key's accuracy is judged by the lower end of a Wilson interval, not the
+ * raw share: 10 clean tries out of 10 is not yet proof, and the Wilson
+ * bound, unlike the textbook normal interval, stays sensible at 100%.
  */
 
 /** Home row anchors and `e`, one reach up from `d`. 59 real words from the start. */
