@@ -100,8 +100,8 @@ held equal**. That's what a per key count can't do. They find patterns, not
 proof of cause, so drills test them: practise the habit and see whether it
 shrinks.
 
-> Example at one typist’s usual slip rate. On pairs like ed, un, ki and ft, a slip is **2.1 times** as likely and
-> keys take **1.50 times** as long.
+> For one typist, at their usual slip rate: on pairs like ed, un, ki and
+> ft, a slip is **2.1 times** as likely and keys take **1.50 times** as long.
 
 - **Readable by design.** Logistic and linear regression over 15 named
   habits and a baseline. Every weight becomes a sentence like the one above.
@@ -109,7 +109,9 @@ shrinks.
   from it, and the score is measured against your own averages. It says
   nothing until it beats them.
 - **Private and free.** Trained online in your browser in milliseconds.
-  Model weights are part of account sync. See [what syncs](docs/accounts_and_sync.md). New typists can start from an opt in
+  The model is about 1 KB of weights, and it syncs with the rest of your
+  progress when you sign in ([what syncs](docs/accounts_and_sync.md)).
+  New typists can start from an opt in
   average of other typists' models. In the [experiment](docs/experiment.md)
   that makes slip predictions beat your own average after a median of 1
   run instead of 3.
@@ -208,6 +210,7 @@ docs              contracts, decisions, design system
 | [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers   |
 | [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                                |
 | [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                        |
+| [Release checks](docs/release_checks.md)       | What to verify before a public release                              |
 
 <br/>
 
