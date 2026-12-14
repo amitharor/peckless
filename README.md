@@ -196,8 +196,6 @@ docs              contracts, decisions, design system
 
 ## Docs
 
-[Architecture and data flow](docs/architecture.md) · [Release checks](docs/release-checks.md)
-
 | Read                                           | For                                                                 |
 | ---------------------------------------------- | ------------------------------------------------------------------- |
 | [The typing model](docs/ml.md)                 | Why a model, every choice behind it, and how it compares            |
@@ -208,6 +206,7 @@ docs              contracts, decisions, design system
 | [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling                  |
 | [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice             |
 | [Design system](docs/design.md)                | The look, the rules and the screen templates                        |
+| [Architecture](docs/architecture.md)           | From a keystroke to the next drill, and how devices merge counts    |
 | [Decisions](docs/adr)                          | Architecture decision records                                       |
 | [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers   |
 | [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                                |
