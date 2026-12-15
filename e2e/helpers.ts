@@ -72,7 +72,11 @@ export async function finishLesson(page: Page) {
   const words = page.locator("[data-learn-text]");
   await expect(words.locator("span").first()).toBeVisible();
   const text = (await words.textContent()) ?? "";
-  await page.keyboard.type(text, { delay: 15 });
+  // A lesson only counts as a run past 2 seconds (MIN_RUN_MS), so type at a
+  // pace that clears it on any machine rather than racing to finish.
+  await page.keyboard.type(text, {
+    delay: Math.max(15, Math.ceil(3000 / Math.max(1, text.length - 1))),
+  });
   await expect(page.getByText(/^Last lesson:/)).toBeVisible();
   return text;
 }
