@@ -26,6 +26,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/film",
+      "destination": "/index.html"
+    },
+    {
       "source": "/lab",
       "destination": "/index.html"
     },

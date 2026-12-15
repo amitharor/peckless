@@ -311,13 +311,14 @@ app's own code.
 
 ## See it for yourself
 
-The Lab page (`/lab` in the app) shows these pieces at work in about a
-minute, with no typing needed. A simulated typist with planted habits
-types on their own; the page then shows every key's speed, the habits the
-model found next to the ones we planted (and how many it got right and
-wrong), the drill it picks, and how far your own model has come. The
-typist is the same code the experiment uses
-(`packages/core/src/simulate.ts`).
+The Film page (`/film` in the app) shows these pieces at work in half a
+minute, filmed in the real app on a demo account seeded with four
+simulated months of practice: the run, the habits Stats found, how well
+the model times keys it has never seen, and the drill it writes. Every
+number in it was read from the app on screen while it was filmed. To see
+the model checked against habits we planted, where the right answer is
+known, run the experiment (`pnpm experiment`, written up in
+[experiment.md](experiment.md)).
 
 ## Model card
 

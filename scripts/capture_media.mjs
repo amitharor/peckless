@@ -291,15 +291,20 @@ for (const [id, name] of [
   await statsShot(name);
 }
 
-// 9. The Lab: the made up typist at work, then the habits it found.
-await stats.goto(`${base}/lab`);
-await stats.getByRole("heading", { name: "Lab", level: 1 }).waitFor();
-// Let the typist get a line in before the first picture.
-await stats.waitForTimeout(6000);
-await statsShot("lab-story");
-await stats.evaluate(() => document.getElementById("habits")?.scrollIntoView({ block: "start" }));
-await stats.waitForTimeout(3200);
-await statsShot("lab-habits");
+// 9. The film page, drawn at two moments on the video's own clock: a number
+// sliding over the footage, then the last card, which is the page.
+await stats.goto(`${base}/film?record`);
+await stats.waitForFunction(() => window.__film && document.querySelector("video").readyState >= 2);
+await stats.evaluate(() => document.fonts.ready);
+for (const [at, name] of [
+  [14.6, "film-habit"],
+  [32.4, "film-end"],
+]) {
+  await stats.evaluate((t) => window.__film(t), at);
+  // The header fades back in on the last card.
+  await stats.waitForTimeout(800);
+  await statsShot(name);
+}
 
 for (const each of clips) toGif(each);
 rmSync(videoDir, { recursive: true, force: true });

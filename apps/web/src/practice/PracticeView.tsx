@@ -70,14 +70,14 @@ import { playKey, playMiss, playThock } from "./sound.js";
 import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
 
-// Stats, Lab, Settings and Account load when first opened, so typing starts sooner.
+// Stats, Film, Settings and Account load when first opened, so typing starts sooner.
 const StatsPage = lazy(() =>
   import("../stats/StatsPage.js").then((m) => ({ default: m.StatsPage })),
 );
 const SettingsPage = lazy(() =>
   import("../settings/SettingsPage.js").then((m) => ({ default: m.SettingsPage })),
 );
-const LabPage = lazy(() => import("../lab/LabPage.js").then((m) => ({ default: m.LabPage })));
+const FilmPage = lazy(() => import("../film/FilmPage.js").then((m) => ({ default: m.FilmPage })));
 const AccountPage = lazy(() =>
   import("../account/AccountPage.js").then((m) => ({ default: m.AccountPage })),
 );
@@ -197,15 +197,20 @@ function loadLanguage(): CodeLanguage {
   }
 }
 
-type Screen = "practice" | "stats" | "lab" | "settings" | "account";
+type Screen = "practice" | "stats" | "film" | "settings" | "account";
 
-const PAGES: ReadonlyArray<Screen> = ["stats", "lab", "settings", "account"];
+const PAGES: ReadonlyArray<Screen> = ["stats", "film", "settings", "account"];
 
-/** Stats, Lab, Settings and Account are pages with their own address. */
+/** Stats, Film, Settings and Account are pages with their own address. */
 function screenFromPath(): Screen {
   const path = window.location.pathname.replace(/\/+$/, "").slice(1);
   // History was the old name for Stats; old links still land there.
   if (path === "history") return "stats";
+  // The film took the Lab's place; old links to the Lab land on it.
+  if (path === "lab") {
+    window.history.replaceState(null, "", "/film");
+    return "film";
+  }
   return PAGES.find((page) => page === path) ?? "practice";
 }
 
@@ -784,9 +789,7 @@ export function PracticeView() {
 
       <Suspense fallback={<p className={styles.loadingPage}>Loading…</p>}>
         {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
-        {screen === "lab" && (
-          <LabPage onPractice={(words) => start("drill", words)} onFlow={() => start("flow")} />
-        )}
+        {screen === "film" && <FilmPage onFlow={() => start("flow")} />}
         {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
         {screen === "account" && vault.account && <AccountPage />}
       </Suspense>

@@ -1,10 +1,10 @@
 import styles from "./Menu.module.css";
 
-const PAGE_NAMES = { stats: "Stats", lab: "Lab", settings: "Settings" } as const;
+const PAGE_NAMES = { stats: "Stats", film: "Film", settings: "Settings" } as const;
 
-type Page = "stats" | "lab" | "settings";
+type Page = "stats" | "film" | "settings";
 
-/** Stats, Lab and Settings are pages; the header links to them. */
+/** Stats, Film and Settings are pages; the header links to them. */
 export function HeaderMenu<S extends string>({
   screen,
   onPage,
@@ -15,7 +15,7 @@ export function HeaderMenu<S extends string>({
   return (
     // One group, so the page links wrap together and never split apart.
     <nav className={styles.pages} aria-label="Pages">
-      {(["stats", "lab", "settings"] as const).map((page) => {
+      {(["stats", "film", "settings"] as const).map((page) => {
         const current = (screen as string) === page;
         return (
           <button

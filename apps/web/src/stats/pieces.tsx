@@ -4,7 +4,7 @@ import { motion, nth, Stage } from "./motion.js";
 import styles from "./Stats.module.css";
 
 /**
- * Pieces shared by the report pages (Stats and Lab). See the table of
+ * Pieces shared by the report pages, Stats first. See the table of
  * pieces in docs/design.md: each exists once, here or in charts.tsx.
  */
 
