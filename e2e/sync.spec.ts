@@ -56,6 +56,34 @@ test.describe("accounts and sync", () => {
     await second.close();
   });
 
+  test("a run that fails to send is sent again without waiting for the next visit", async ({
+    page,
+  }) => {
+    await signUp(page, freshEmail());
+    // The first upload fails as if the network dropped; the ones after go through.
+    let refused = 0;
+    await page.route("**/api/runs", async (route) => {
+      if (route.request().method() === "POST" && refused === 0) {
+        refused++;
+        await route.fulfill({ status: 503, body: "" });
+      } else await route.continue();
+    });
+    const saved = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/runs") &&
+        response.request().method() === "POST" &&
+        response.ok(),
+      { timeout: 15_000 },
+    );
+    await finishLesson(page);
+    await saved;
+    expect(refused).toBe(1);
+    const runs = await page.evaluate(
+      async () => (await (await fetch("/api/runs")).json()) as unknown,
+    );
+    expect(JSON.stringify(runs)).toContain("learn");
+  });
+
   test("an old build can not overwrite migrated progress", async ({ page }) => {
     await signUp(page, freshEmail());
     await finishLesson(page);

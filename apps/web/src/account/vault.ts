@@ -53,6 +53,9 @@ let lastPull = 0;
 let pushing = false;
 /** Set when a change arrives during a push, so nothing waits for the next one. */
 let pushAgain = false;
+/** A failed send tries again on its own, waiting longer each time, up to a minute. */
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let retryDelay = 2000;
 
 function update(patch: Partial<VaultState>): void {
   state = { ...state, ...patch };
@@ -406,6 +409,13 @@ async function push(): Promise<void> {
   }
   pushing = false;
   if (pushAgain && !failed) return push();
+  clearTimeout(retryTimer);
+  if (failed && state.account) {
+    // Something changed while this send failed, or it failed on its own:
+    // either way the outbox would otherwise wait for the next visit.
+    retryTimer = setTimeout(() => void push(), retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 60_000);
+  } else retryDelay = 2000;
   if (state.account) update({ status: failed ? "offline" : "synced" });
 }
 
