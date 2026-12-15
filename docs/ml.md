@@ -110,10 +110,13 @@ take over.
   pulls toward the prior instead of toward zero. Where your evidence is
   thin, you look like typists in general; where it's strong, you look like
   you. This is the classic hierarchical idea, done online.
-- **Sooner.** A model that started from the prior is ready after 500 keys
-  instead of 1,500. In the tests, a new typist with a prior from five
-  others predicts better from the first run, and is ready after three runs
-  when a cold model isn't.
+- **Sooner.** A model that started from the prior needs 500 keys instead
+  of 1,500 before it shows anything. In the experiment, a new typist with
+  a prior from the other typists predicts later runs better after a median
+  of 1 run instead of 3, and the app shows their slip habits after a
+  median of 6 runs (3 minutes). Without a prior, most simulated typists
+  don't reach that within 20 runs, partly because 1,500 keys is about 16
+  of their 30 second runs.
 - **Privacy.** Sharing is off unless you turn it on. Only the average is
   ever served, never a single model, and only once at least five typists
   are in it, so no one model can be read back out. It's 32 numbers: no
@@ -295,8 +298,10 @@ checks that it gives the same numbers on every commit. The full table is in
   model relies most on the space bar, pairs like `ed`, the outer keys,
   and row and side changes; the rest make no clear difference on the simulated typists.
 - **Starting sooner.** With the prior, slip predictions beat your average
-  by 1% after a median of 1 run instead of 3, and for 38 of 40 typists by
-  run 3 instead of 23.
+  on later runs by 1% after a median of 1 run instead of 3, and for 38 of
+  40 typists by run 3 instead of 23. Under the app's own rule, which also
+  waits for enough keys, slip habits show after a median of 6 runs with
+  the prior; without it, 22 of 40 typists don't see them within 20 runs.
 - **Choosing drills.** Thompson sampling cuts regret by more than half
   against picking at random, and plays the best kind of drill in about
   70% of the last 50 drills.

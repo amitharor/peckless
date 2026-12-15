@@ -32,14 +32,30 @@ with a 90% interval from resampling the 40 typists.
 ## 2. How soon a model is useful
 
 The number of runs before a model first predicts the unseen runs at least
-1% better than your own average, the bar each side of the model has to
-clear in the app before it shows anything. Typists who never clear it by
+1% better than your own average. That is the same 1% bar the app uses,
+but measured on held out runs; the next table applies the app's own rule,
+key minimums included. Typists who never clear it by
 run 20 count as run 21 in the median.
 
 | Model                | Slips: median runs | Slips: by run 3 | Time: median runs | Time: by run 3 |
 | -------------------- | ------------------ | --------------- | ----------------- | -------------- |
 | Typing model         | 3                  | 23 of 40        | 1                 | 37 of 40       |
 | Typing model + prior | 1                  | 38 of 40        | 1                 | 39 of 40       |
+
+### When the app shows it
+
+The held out test above asks whether a model is better. The app is
+stricter: it also waits for 1,500 keys (500 with a prior) and judges the 1%
+on keys it predicted before learning from them. This replays that rule
+after every run of 30 seconds. "Stays" counts typists whose side, once
+shown, never drops back below the bar by run 20.
+
+| Side and model               | Median runs to show | Median keys then | Never shown by run 20 | Stays shown |
+| ---------------------------- | ------------------- | ---------------- | --------------------- | ----------- |
+| Slips, typing model          | not by run 20       | 1,558            | 22 of 40              | 17 of 18    |
+| Slips, typing model + prior  | 6 (3 min)           | 536              | 0 of 40               | 38 of 40    |
+| Timing, typing model         | 16 (8 min)          | 1,553            | 9 of 40               | 30 of 31    |
+| Timing, typing model + prior | 6 (3 min)           | 536              | 1 of 40               | 39 of 39    |
 
 ## 3. What the slip model leans on
 
