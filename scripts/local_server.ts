@@ -45,7 +45,7 @@ createServer(async (req, res) => {
   const path = normalize(new URL(url).pathname);
   const file = join(
     DIST,
-    ["/", "/connect", "/stats", "/history", "/settings", "/account"].includes(path)
+    ["/", "/connect", "/stats", "/history", "/lab", "/settings", "/account"].includes(path)
       ? "index.html"
       : path,
   );

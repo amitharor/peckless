@@ -23,7 +23,8 @@ export function loadModel(): TypistModel {
 
 const PRIOR_KEY = "peckless.prior.v1";
 
-function cachedPrior(): Prior | null {
+/** The average of other typists' models, if one has been fetched. */
+export function cachedPrior(): Prior | null {
   try {
     const stored = JSON.parse(window.localStorage.getItem(PRIOR_KEY) ?? "null") as Prior | null;
     return stored?.slip && stored.time ? stored : null;

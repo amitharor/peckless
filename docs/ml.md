@@ -309,6 +309,17 @@ The Stats captures in the README come from `scripts/seed_typist.ts`:
 four simulated months from a typist with planted habits, run through the
 app's own code.
 
+## See it for yourself
+
+The Lab page (`/lab` in the app) runs these pieces live, on models that
+exist only on the page. Train one with a round of your typing, starting
+from nothing, from the prior, or from a copy of your own. Look inside any
+word key by key. Watch a fresh model learn a simulated typist whose habits
+are known, with each planted value drawn as a tick, and watch Thompson
+sampling choose drills against picking at random. The typists and the
+drill simulation are the same code the experiment uses
+(`packages/core/src/simulate.ts`).
+
 ## Model card
 
 **What it's for.** Telling one typist which keyboard patterns go with

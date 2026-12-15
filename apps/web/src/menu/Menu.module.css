@@ -1,3 +1,10 @@
+/* Stats, Lab and Settings: one group of links that wraps as a whole. */
+.pages {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
 .trigger {
   min-height: 2.75rem;
   padding: 0 1rem;

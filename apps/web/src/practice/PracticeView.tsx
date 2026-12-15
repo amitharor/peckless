@@ -70,13 +70,14 @@ import { playKey, playMiss, playThock } from "./sound.js";
 import { TypingField } from "./TypingField.js";
 import { targetWpm } from "./target.js";
 
-// Stats, Settings and Account load when first opened, so typing starts sooner.
+// Stats, Lab, Settings and Account load when first opened, so typing starts sooner.
 const StatsPage = lazy(() =>
   import("../stats/StatsPage.js").then((m) => ({ default: m.StatsPage })),
 );
 const SettingsPage = lazy(() =>
   import("../settings/SettingsPage.js").then((m) => ({ default: m.SettingsPage })),
 );
+const LabPage = lazy(() => import("../lab/LabPage.js").then((m) => ({ default: m.LabPage })));
 const AccountPage = lazy(() =>
   import("../account/AccountPage.js").then((m) => ({ default: m.AccountPage })),
 );
@@ -196,11 +197,11 @@ function loadLanguage(): CodeLanguage {
   }
 }
 
-type Screen = "practice" | "stats" | "settings" | "account";
+type Screen = "practice" | "stats" | "lab" | "settings" | "account";
 
-const PAGES: ReadonlyArray<Screen> = ["stats", "settings", "account"];
+const PAGES: ReadonlyArray<Screen> = ["stats", "lab", "settings", "account"];
 
-/** Stats, Settings and Account are pages with their own address. */
+/** Stats, Lab, Settings and Account are pages with their own address. */
 function screenFromPath(): Screen {
   const path = window.location.pathname.replace(/\/+$/, "").slice(1);
   // History was the old name for Stats; old links still land there.
@@ -783,6 +784,7 @@ export function PracticeView() {
 
       <Suspense fallback={<p className={styles.loadingPage}>Loading…</p>}>
         {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
+        {screen === "lab" && <LabPage onPractice={(words) => start("drill", words)} />}
         {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
         {screen === "account" && vault.account && <AccountPage />}
       </Suspense>
