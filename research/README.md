@@ -2,10 +2,12 @@
 
 `pnpm experiment` runs everything here and rewrites
 [docs/experiment.md](../docs/experiment.md). Every number comes from seeded
-simulations (`simulate.ts`) run through the app's own code, so the same
+simulations (`packages/core/src/simulate.ts`, shared with the Lab page) run
+through the app's own code, so the same
 commit always gives the same file, and CI fails if it doesn't.
 
-- `simulate.ts` makes typists with planted habits and types runs for them.
+- `packages/core/src/simulate.ts` makes typists with planted habits, types
+  runs for them, and simulates the drill picker.
 - `experiment.ts` compares the model with simpler predictors, measures how
   soon each becomes useful, switches habits off one at a time to see what
   the slip model leans on, and tests the drill bandit.

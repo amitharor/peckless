@@ -4,7 +4,7 @@
  *
  *   pnpm experiment          # prints the results and rewrites docs/experiment.md
  *
- * Every number comes from seeded simulations (research/simulate.ts) run
+ * Every number comes from seeded simulations (packages/core/src/simulate.ts) run
  * through the app's own code, so the same commit always gives the same
  * table. See docs/experiment.md for the method and what it does not show.
  */
@@ -14,23 +14,20 @@ import { fileURLToPath } from "node:url";
 import {
   averageModels,
   baseKey,
-  chooseArm,
   createRandom,
-  DRILL_ARMS,
-  type DrillArm,
-  emptyBandit,
   emptyModel,
   expectedMs,
   FEATURES,
   keystrokes,
-  playArm,
-  rewardArm,
+  makeTypist,
   type SessionState,
+  simulateDrills,
   slipChance,
+  type Typist,
   type TypistModel,
   trainModel,
+  typeRun,
 } from "../packages/core/src/index.js";
-import { makeTypist, type Typist, typeRun } from "./simulate.js";
 
 const TYPISTS = 40;
 const TRAIN_RUNS = 20;
@@ -274,27 +271,9 @@ const leaning = FEATURES.slice(1).map((feature, at) => {
 // 2. Choosing drills: regret of the bandit against picking at random.
 const ROUNDS = 150;
 function regret(policy: "thompson" | "random", seed: number) {
-  const random = createRandom(seed);
-  const normal = () =>
-    Math.sqrt(-2 * Math.log(Math.max(1e-9, random()))) * Math.cos(2 * Math.PI * random());
-  const truth = Object.fromEntries(DRILL_ARMS.map((arm) => [arm, 0.3 * normal()])) as Record<
-    DrillArm,
-    number
-  >;
-  const best = Math.max(...Object.values(truth));
-  let bandit = emptyBandit();
-  let lost = 0;
-  let bestLate = 0;
-  for (let round = 0; round < ROUNDS; round++) {
-    const arm =
-      policy === "thompson"
-        ? chooseArm(bandit, DRILL_ARMS, seed * 1000 + round)
-        : (DRILL_ARMS[Math.floor(random() * DRILL_ARMS.length)] as DrillArm);
-    lost += best - truth[arm];
-    if (round >= ROUNDS - 50 && truth[arm] === best) bestLate += 1;
-    bandit = rewardArm(playArm(bandit, arm), truth[arm] + normal());
-  }
-  return { lost, bestLate: bestLate / 50 };
+  const trial = simulateDrills(policy, seed, ROUNDS);
+  const bestLate = trial.picks.slice(-50).filter((arm) => trial.truth[arm] === trial.best).length;
+  return { lost: trial.lost, bestLate: bestLate / 50 };
 }
 const thompson = Array.from({ length: 200 }, (_, seed) => regret("thompson", seed + 1));
 const uniform = Array.from({ length: 200 }, (_, seed) => regret("random", seed + 1));
@@ -332,7 +311,7 @@ always gives the same table. Rerun it after changing the model.
 
 ## Setup
 
-- **${TYPISTS} simulated typists** (research/simulate.ts), each with their own
+- **${TYPISTS} simulated typists** (packages/core/src/simulate.ts), each with their own
   speed, their own effect for every habit (varied around habits most
   typists share), their own noise, and their own hands: ${handsCount("touch")} touch type,
   ${handsCount("no-pinky")} use their ring fingers for pinky keys, ${handsCount("two-finger")} use two fingers a hand.

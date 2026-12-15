@@ -71,6 +71,7 @@ export {
   factors,
   hardestWords,
   type Keystroke,
+  keyPredictions,
   keystrokes,
   MIN_LIFT,
   MIN_TYPISTS_FOR_PRIOR,
@@ -165,6 +166,15 @@ export { measureTimerResolution } from "./timer.js";
 
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
 export const SCORER_VERSION = "scorer_2";
+export {
+  actualFinger,
+  type Hands,
+  makeTypist,
+  plantedEffects,
+  simulateDrills,
+  type Typist,
+  typeRun,
+} from "./simulate.js";
 export {
   applyLesson,
   chooseFocus,

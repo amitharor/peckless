@@ -460,19 +460,28 @@ export function riskRatio(odds: number, usual: number): number {
 }
 
 /**
+ * What the model expects for each key of a word, typed mid run: the chance
+ * of a slip, and the typical (median) time since the key before. The first
+ * key has no key before it, so no time.
+ */
+export function keyPredictions(model: TypistModel, word: string) {
+  let prev: string | undefined;
+  return [...word].map((char) => {
+    const x = describe(prev, char, { progress: 0.5, afterSlip: false });
+    const ms = prev === undefined ? null : expectedMs(model, x);
+    prev = char;
+    return { char, slipChance: slipChance(model, x), ms };
+  });
+}
+
+/**
  * The chance of at least one slip in a word, and its typical time: the sum
  * of each key's median time, since the model predicts log time.
  */
 export function wordDifficulty(model: TypistModel, word: string) {
-  let clean = 1;
-  let ms = 0;
-  let prev: string | undefined;
-  for (const char of word) {
-    const x = describe(prev, char, { progress: 0.5, afterSlip: false });
-    clean *= 1 - slipChance(model, x);
-    ms += prev === undefined ? 0 : expectedMs(model, x);
-    prev = char;
-  }
+  const keys = keyPredictions(model, word);
+  const clean = keys.reduce((product, key) => product * (1 - key.slipChance), 1);
+  const ms = keys.reduce((sum, key) => sum + (key.ms ?? 0), 0);
   return { slipChance: 1 - clean, ms };
 }
 
