@@ -20,6 +20,7 @@ import {
   FEATURES,
   keystrokes,
   makeTypist,
+  modelQuality,
   type SessionState,
   simulateDrills,
   slipChance,
@@ -238,6 +239,44 @@ const medianOf = (values: ReadonlyArray<number | null>) => {
 const reached = (values: ReadonlyArray<number | null>, by: number) =>
   values.filter((v) => v !== null && v <= by).length;
 
+// 2b. When the app itself starts showing a side. The held out test above
+// asks whether the model is better; the app also waits for enough keys
+// (1,500, or 500 from a prior) and judges the 1% on keys it predicted
+// before learning from them. This replays exactly that rule after each run.
+type Shown = { run: number | null; keys: number | null; stays: boolean };
+const appShows = (prior: boolean, side: "slipsTrusted" | "timingTrusted"): Shown[] =>
+  runsOf.map((runs, who) => {
+    let model = prior
+      ? emptyModel(averageModels(fullModels.filter((_, other) => other !== who)))
+      : emptyModel();
+    let first: number | null = null;
+    let keys: number | null = null;
+    let stays = true;
+    for (let count = 1; count <= MAX_RUNS; count++) {
+      model = train(model, runs.slice(count - 1, count));
+      const shown = modelQuality(model)[side];
+      if (shown && first === null) {
+        first = count;
+        keys = model.score.keys;
+      } else if (!shown && first !== null) stays = false;
+    }
+    return { run: first, keys, stays: first !== null && stays };
+  });
+const shownCold = appShows(false, "slipsTrusted");
+const shownWarm = appShows(true, "slipsTrusted");
+const timedCold = appShows(false, "timingTrusted");
+const timedWarm = appShows(true, "timingTrusted");
+const shownRow = (name: string, shown: ReadonlyArray<Shown>) => {
+  const runs = shown.map((s) => s.run);
+  const keys = shown.flatMap((s) => (s.keys === null ? [] : [s.keys])).sort((a, b) => a - b);
+  const midKeys = keys.length ? (keys[Math.floor((keys.length - 1) / 2)] ?? 0) : null;
+  const median = medianOf(runs);
+  const never = runs.filter((r) => r === null).length;
+  const stays = shown.filter((s) => s.stays).length;
+  const shownAt = median > MAX_RUNS ? `not by run ${MAX_RUNS}` : `${median} (${median / 2} min)`;
+  return `| ${name} | ${shownAt} | ${midKeys === null ? "none" : midKeys.toLocaleString("en-US")} | ${never} of ${TYPISTS} | ${stays} of ${TYPISTS - never} |`;
+};
+
 // 1c. What the slip model leans on: switch one habit off at prediction time
 // and see how much worse the Brier score gets on the unseen runs. This is
 // reliance, not cause, and not what retraining without it would give.
@@ -334,14 +373,30 @@ ${["Your average", "Per key counts", "Typing model", "Typing model + prior"].map
 ## 2. How soon a model is useful
 
 The number of runs before a model first predicts the unseen runs at least
-1% better than your own average, the bar each side of the model has to
-clear in the app before it shows anything. Typists who never clear it by
+1% better than your own average. That is the same 1% bar the app uses,
+but measured on held out runs; the next table applies the app's own rule,
+key minimums included. Typists who never clear it by
 run ${MAX_RUNS} count as run ${MAX_RUNS + 1} in the median.
 
 | Model | Slips: median runs | Slips: by run 3 | Time: median runs | Time: by run 3 |
 | --- | --- | --- | --- | --- |
 | Typing model | ${medianOf(coldSlips)} | ${reached(coldSlips, 3)} of ${TYPISTS} | ${medianOf(coldTime)} | ${reached(coldTime, 3)} of ${TYPISTS} |
 | Typing model + prior | ${medianOf(warmSlips)} | ${reached(warmSlips, 3)} of ${TYPISTS} | ${medianOf(warmTime)} | ${reached(warmTime, 3)} of ${TYPISTS} |
+
+### When the app shows it
+
+The held out test above asks whether a model is better. The app is
+stricter: it also waits for 1,500 keys (500 with a prior) and judges the 1%
+on keys it predicted before learning from them. This replays that rule
+after every run of 30 seconds. "Stays" counts typists whose side, once
+shown, never drops back below the bar by run ${MAX_RUNS}.
+
+| Side and model | Median runs to show | Median keys then | Never shown by run ${MAX_RUNS} | Stays shown |
+| --- | --- | --- | --- | --- |
+${shownRow("Slips, typing model", shownCold)}
+${shownRow("Slips, typing model + prior", shownWarm)}
+${shownRow("Timing, typing model", timedCold)}
+${shownRow("Timing, typing model + prior", timedWarm)}
 
 ## 3. What the slip model leans on
 
