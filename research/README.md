@@ -2,7 +2,7 @@
 
 `pnpm experiment` runs everything here and rewrites
 [docs/experiment.md](../docs/experiment.md). Every number comes from seeded
-simulations (`packages/core/src/simulate.ts`, shared with the Lab page) run
+simulations (`packages/core/src/simulate.ts`) run
 through the app's own code, so the same
 commit always gives the same file, and CI fails if it doesn't.
 
