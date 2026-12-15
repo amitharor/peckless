@@ -839,3 +839,9 @@
     transition: none;
   }
 }
+
+/* A choice that isn't available yet stays visible, plainly out of reach. */
+.segment:disabled {
+  color: var(--pending);
+  cursor: not-allowed;
+}
