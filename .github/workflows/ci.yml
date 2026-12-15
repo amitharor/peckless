@@ -53,6 +53,8 @@ jobs:
         run: pnpm experiment > /dev/null && git diff --exit-code docs/experiment.md
       - name: Enforce the first route bundle budget (200 KB gzip)
         run: node scripts/bundle_budget.mjs
+      - name: The engine packs, installs and runs in an empty project
+        run: node scripts/check_package.mjs
 
   e2e:
     name: e2e (${{ matrix.browser }})
