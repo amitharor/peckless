@@ -784,7 +784,9 @@ export function PracticeView() {
 
       <Suspense fallback={<p className={styles.loadingPage}>Loading…</p>}>
         {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
-        {screen === "lab" && <LabPage onPractice={(words) => start("drill", words)} />}
+        {screen === "lab" && (
+          <LabPage onPractice={(words) => start("drill", words)} onFlow={() => start("flow")} />
+        )}
         {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
         {screen === "account" && vault.account && <AccountPage />}
       </Suspense>

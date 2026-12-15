@@ -48,14 +48,14 @@ Keep these in mind on every screen. They're the reason the app exists.
   everything while a run is going. Learn celebrates each screen.
 - Per key data goes on a picture of the keyboard, so a slow corner looks
   like a slow hand.
-- The Lab shows the machine learning working instead of describing it:
-  train a model with a round of your own, look inside any word, watch a
-  model find habits we planted in a made up typist, and watch the drill
-  picker settle. Every model there lives on the page only, so it saves
-  nothing, sends nothing and can't change your progress. It keeps the
-  app's rules: the model stays quiet until it beats your averages, ticks
-  show what was there before or what was planted, and each tick's value is
-  written beside it.
+- The Lab explains the machine learning in about a minute, to someone
+  who has never typed here: a made up typist types on their own, then four
+  numbered steps say what happens to those keys, each with one sentence
+  and one picture: every key is timed, the model finds the habits behind
+  them, it picks the next drill, then it does the same for you. Nobody has
+  to type or understand a term first. The typist's habits were planted, so
+  the page can check the model against the truth and says how many it
+  found and how many it got wrong. Nothing there is saved.
 
 ## Colors and type
 
