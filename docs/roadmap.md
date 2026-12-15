@@ -58,6 +58,7 @@ more than the code does.
 | Problem words: slipped on or slow against the same run, one click drill | Implemented |
 | This week: the last seven days on one card, saved or shared as an image | Implemented |
 | Stats, Settings and Account load on demand; every screen passes axe AA  | Implemented |
+| Lab: train a throwaway model, look inside words, planted habits, drills | Implemented |
 
 ## Coming next
 

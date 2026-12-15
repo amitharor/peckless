@@ -48,6 +48,14 @@ Keep these in mind on every screen. They're the reason the app exists.
   everything while a run is going. Learn celebrates each screen.
 - Per key data goes on a picture of the keyboard, so a slow corner looks
   like a slow hand.
+- The Lab shows the machine learning working instead of describing it:
+  train a model with a round of your own, look inside any word, watch a
+  model find habits we planted in a made up typist, and watch the drill
+  picker settle. Every model there lives on the page only, so it saves
+  nothing, sends nothing and can't change your progress. It keeps the
+  app's rules: the model stays quiet until it beats your averages, ticks
+  show what was there before or what was planted, and each tick's value is
+  written beside it.
 
 ## Colors and type
 
@@ -107,23 +115,24 @@ We've made each of these mistakes at least once.
 
 Each of these exists once in the code. Use it instead of restyling a copy.
 
-| Piece          | What it is                                           | Where                                       |
-| -------------- | ---------------------------------------------------- | ------------------------------------------- |
-| Strip          | Up to five numbers on one surface, split by lines    | `practice/Results.module.css` `.strip`      |
-| Card with rows | One surface, one row per choice, action on the right | `practice/Results.module.css` `.card`       |
-| Run chart      | Speed so far, raw each second, slips, best dashed    | `practice/RunChart.tsx`                     |
-| Key map        | Data drawn on the keyboard's shape                   | `menu/KeySpeeds.tsx`                        |
-| Pill choices   | Two to four options in one pill                      | `settings/Settings.module.css` `.segmented` |
-| Tiles          | Things you own, with an add tile last                | `account/AccountPage.module.css` `.tile`    |
-| Buttons        | Yolk primary, outlined quiet, plain link             | `practice/Results.module.css`               |
-| Chip           | A key or pair in mono on yolk                        | `.chip`                                     |
-| Long page      | Title, numbered index, sections of words and picture | `page/Page.tsx`                             |
-| Labelled bars  | Label, bar, value written beside it, optional tick   | `stats/charts.tsx` `Bars`                   |
-| Columns        | Vertical bars, value on top, name under              | `stats/charts.tsx` `Columns`                |
-| Plot           | Axes in ink, dots in yolk, the fitted line in ink    | `stats/charts.tsx` `Frame` and its users    |
-| Number strip   | Numbers in a row on one surface, each with context   | `stats/StatsPage.tsx` `Strip`               |
-| Not yet        | Dashed area saying how much more data a chart needs  | `stats/Stats.module.css` `.empty`           |
-| Motion         | Once, on scroll, landing on the real value           | `stats/motion.tsx`                          |
+| Piece          | What it is                                           | Where                                    |
+| -------------- | ---------------------------------------------------- | ---------------------------------------- |
+| Strip          | Up to five numbers on one surface, split by lines    | `practice/Results.module.css` `.strip`   |
+| Card with rows | One surface, one row per choice, action on the right | `practice/Results.module.css` `.card`    |
+| Run chart      | Speed so far, raw each second, slips, best dashed    | `practice/RunChart.tsx`                  |
+| Key map        | Data drawn on the keyboard's shape                   | `menu/KeySpeeds.tsx`                     |
+| Pill choices   | Two to four options in one pill                      | `page/Segmented.tsx`                     |
+| Tiles          | Things you own, with an add tile last                | `account/AccountPage.module.css` `.tile` |
+| Buttons        | Yolk primary, outlined quiet, plain link             | `practice/Results.module.css`            |
+| Chip           | A key or pair in mono on yolk                        | `.chip`                                  |
+| Long page      | Title, numbered index, sections of words and picture | `page/Page.tsx`                          |
+| Labelled bars  | Label, bar, value written beside it, optional tick   | `stats/charts.tsx` `Bars`                |
+| Habit bars     | A bar each way from a centre line, optional tick     | `stats/pieces.tsx` `HabitBars`           |
+| Columns        | Vertical bars, value on top, name under              | `stats/charts.tsx` `Columns`             |
+| Plot           | Axes in ink, dots in yolk, the fitted line in ink    | `stats/charts.tsx` `Frame` and its users |
+| Number strip   | Numbers in a row on one surface, each with context   | `stats/pieces.tsx` `Strip`               |
+| Not yet        | Dashed area saying how much more data a chart needs  | `stats/pieces.tsx` `Empty`, `Needs`      |
+| Motion         | Once, on scroll, landing on the real value           | `stats/motion.tsx`                       |
 
 ## Starting a new screen
 

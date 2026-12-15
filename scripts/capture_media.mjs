@@ -291,6 +291,41 @@ for (const [id, name] of [
   await statsShot(name);
 }
 
+// 9. The Lab, on the same seeded account: one round trained on a copy of
+// that model, then a simulated typist's planted habits found.
+await stats.goto(`${base}/lab`);
+await stats.getByRole("heading", { name: "Lab", level: 1 }).waitFor();
+await stats.waitForTimeout(1500);
+await stats
+  .getByRole("radiogroup", { name: "Start the model from" })
+  .getByRole("radio", { name: "Yours" })
+  .click();
+await stats.locator("[data-lab-stage]").click();
+const labText = (await stats.locator("[data-lab-text]").textContent()) ?? "";
+await stats.keyboard.type(labText, { delay: 120 });
+await stats.waitForTimeout(800);
+for (const [id, name, action] of [
+  ["train", "lab-train", null],
+  ["planted", "lab-planted", "Watch it learn"],
+]) {
+  await stats.evaluate((section) => {
+    // For a round, what it learned matters more than the words typed.
+    const target =
+      section === "train"
+        ? document.querySelector("[data-lab-stage]")?.nextElementSibling
+        : document.getElementById(section);
+    target?.scrollIntoView({ block: "start" });
+  }, id);
+  if (action) {
+    await stats.getByRole("button", { name: action }).click();
+    // Twenty runs, a third of a second each, then the bars land.
+    await stats.waitForTimeout(9000);
+  } else {
+    await stats.waitForTimeout(2500);
+  }
+  await statsShot(name);
+}
+
 for (const each of clips) toGif(each);
 rmSync(videoDir, { recursive: true, force: true });
 await browser.close();

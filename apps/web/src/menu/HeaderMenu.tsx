@@ -1,8 +1,10 @@
 import styles from "./Menu.module.css";
 
-type Page = "stats" | "settings";
+const PAGE_NAMES = { stats: "Stats", lab: "Lab", settings: "Settings" } as const;
 
-/** Stats and Settings are pages; the header links to them. */
+type Page = "stats" | "lab" | "settings";
+
+/** Stats, Lab and Settings are pages; the header links to them. */
 export function HeaderMenu<S extends string>({
   screen,
   onPage,
@@ -11,8 +13,9 @@ export function HeaderMenu<S extends string>({
   onPage: (page: Page) => void;
 }) {
   return (
-    <>
-      {(["stats", "settings"] as const).map((page) => {
+    // One group, so the page links wrap together and never split apart.
+    <nav className={styles.pages} aria-label="Pages">
+      {(["stats", "lab", "settings"] as const).map((page) => {
         const current = (screen as string) === page;
         return (
           <button
@@ -22,10 +25,10 @@ export function HeaderMenu<S extends string>({
             aria-current={current ? "page" : undefined}
             onClick={() => onPage(page)}
           >
-            {page === "stats" ? "Stats" : "Settings"}
+            {PAGE_NAMES[page]}
           </button>
         );
       })}
-    </>
+    </nav>
   );
 }
