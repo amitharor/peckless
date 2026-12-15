@@ -13,7 +13,10 @@ node scripts/package_core.mjs
 npm pack ./packages/core/dist
 ```
 
-Then install the tarball by its path in another project.
+Then install the tarball by its path in another project. CI does the same
+on every pull request (`node scripts/check_package.mjs`): it installs the
+tarball into an empty project and runs the example below, as JavaScript
+and as strict TypeScript.
 
 ```js
 import { createTypist, replaySession } from "@peckless/core";
