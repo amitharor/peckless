@@ -1,17 +1,12 @@
-import {
-  createRandom,
-  describe as describeKey,
-  FEATURES,
-  replaySession,
-  type SessionEvent,
-  type SessionState,
-  WORDS,
-} from "../packages/core/src/index.js";
-import { fingerFor, keyPosition } from "../packages/core/src/layout.js";
+import { chooseArm, DRILL_ARMS, type DrillArm, emptyBandit, playArm, rewardArm } from "./bandit.js";
+import { createRandom, WORDS } from "./corpus.js";
+import { fingerFor, keyPosition } from "./layout.js";
+import { describe as describeKey, FEATURES } from "./model.js";
+import { replaySession, type SessionEvent, type SessionState } from "./session.js";
 
 /**
  * Simulated typists with known, hidden habits, for the experiment in
- * research/experiment.ts. Every typist is different: their own speed,
+ * research/experiment.ts and the Lab page. Every typist is different: their own speed,
  * their own effect for each habit, and their own way of using their
  * fingers. Their runs are keystroke events, replayed through the app's own
  * session code, so everything downstream sees exactly what the app sees.
@@ -151,4 +146,53 @@ export function typeRun(typist: Typist, seed: number): SessionState {
   }
   events.push({ type: "tick", at: baseMs + durationMs + 5 });
   return replaySession({ target, durationMs }, events);
+}
+
+/**
+ * What a typist's planted habits come to, in the units the app shows: how
+ * many times as likely a slip is (at the typist's own base rate) and how
+ * many times as long a key takes. One finger travelling is planted through
+ * the typist's real fingers, so for that habit this is the effect at one
+ * key of travel on the model's own reading of fingers.
+ */
+export function plantedEffects(typist: Typist) {
+  const sameFinger = index("sameFinger");
+  return FEATURES.map((feature, at) => {
+    const scale = at === sameFinger ? 1.2 : 1;
+    const odds = Math.exp((typist.slipEffects[at] ?? 0) * scale);
+    return {
+      id: feature.id,
+      slipTimes: odds / (1 - typist.baseSlip + odds * typist.baseSlip),
+      timeFactor: Math.exp((typist.timeEffects[at] ?? 0) * scale),
+    };
+  }).slice(1);
+}
+
+/**
+ * One simulated typist choosing drills: each kind of drill has a hidden
+ * true effect on the next Flow run, and every reward is that plus noise.
+ * The policy is Thompson sampling, as in the app, or a random pick.
+ */
+export function simulateDrills(policy: "thompson" | "random", seed: number, rounds = 150) {
+  const random = createRandom(seed);
+  const normal = () =>
+    Math.sqrt(-2 * Math.log(Math.max(1e-9, random()))) * Math.cos(2 * Math.PI * random());
+  const truth = Object.fromEntries(DRILL_ARMS.map((arm) => [arm, 0.3 * normal()])) as Record<
+    DrillArm,
+    number
+  >;
+  const best = Math.max(...Object.values(truth));
+  let bandit = emptyBandit();
+  const picks: DrillArm[] = [];
+  let lost = 0;
+  for (let round = 0; round < rounds; round++) {
+    const arm =
+      policy === "thompson"
+        ? chooseArm(bandit, DRILL_ARMS, seed * 1000 + round)
+        : (DRILL_ARMS[Math.floor(random() * DRILL_ARMS.length)] as DrillArm);
+    picks.push(arm);
+    lost += best - truth[arm];
+    bandit = rewardArm(playArm(bandit, arm), truth[arm] + normal());
+  }
+  return { truth, best, picks, lost, bandit };
 }

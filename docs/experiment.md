@@ -6,7 +6,7 @@ always gives the same table. Rerun it after changing the model.
 
 ## Setup
 
-- **40 simulated typists** (research/simulate.ts), each with their own
+- **40 simulated typists** (packages/core/src/simulate.ts), each with their own
   speed, their own effect for every habit (varied around habits most
   typists share), their own noise, and their own hands: 17 touch type,
   12 use their ring fingers for pinky keys, 11 use two fingers a hand.
