@@ -10,6 +10,7 @@ import {
 } from "react";
 import { applyTheme, loadTheme, type Theme } from "../menu/theme.js";
 import { Page, Section } from "../page/Page.js";
+import { Segmented } from "../page/Segmented.js";
 import { beatInterval, startBeat, stopBeat } from "../practice/beat.js";
 import { loadHistory } from "../practice/history.js";
 import { targetWpm } from "../practice/target.js";
@@ -110,36 +111,6 @@ function Shown({ id, children }: { id: Id; children: ReactNode }) {
 const MIN_WPM = 20;
 const MAX_WPM = 160;
 const PACE_KEY = "peckless.pace.v1";
-
-function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: ReadonlyArray<readonly [T, string]>;
-  value: T;
-  onChange: (next: T) => void;
-}) {
-  return (
-    <div className={styles.segmented} role="radiogroup" aria-label={label}>
-      {options.map(([option, text]) => (
-        // biome-ignore lint/a11y/useSemanticElements: a pill group reads better than native radios
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={value === option}
-          className={value === option ? styles.segmentOn : styles.segment}
-          onClick={() => onChange(option)}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 const THEMES: ReadonlyArray<readonly [Theme, string]> = [
   ["light", "Light"],

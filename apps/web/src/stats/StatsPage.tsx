@@ -26,7 +26,7 @@ import {
   timeOfDay,
   warmUp,
 } from "@peckless/core";
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { fetchRuns, getState, type Run, runsThisVisit, settings } from "../account/vault.js";
 import menu from "../menu/Menu.module.css";
 import { Page, Section } from "../page/Page.js";
@@ -55,6 +55,7 @@ import { Hands, handSpeed, zones } from "./Hands.js";
 import { KeySpeeds, keySpeeds } from "./KeySpeeds.js";
 import { motion, nth, Stage } from "./motion.js";
 import { Numbers } from "./Numbers.js";
+import { Empty, HabitBars, Needs, notableHabits, Strip, Toward } from "./pieces.js";
 import { Race } from "./Race.js";
 import { Recap } from "./Recap.js";
 import { Records } from "./Records.js";
@@ -105,7 +106,6 @@ const round = (value: number) => Math.round(value);
 const signed = (value: number, digits = 0) =>
   `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(digits)}`;
 const cap = (text: string) => (text[0]?.toUpperCase() ?? "") + text.slice(1);
-const css = (vars: Record<string, number | string>) => vars as CSSProperties;
 
 function duration(minutes: number): string {
   const whole = Math.round(minutes);
@@ -132,34 +132,6 @@ function useRuns() {
       .catch(() => setFailed(true));
   }, [account]);
   return { runs, failed, account };
-}
-
-function Needs({ children }: { children: ReactNode }) {
-  return <p className={styles.needs}>{children}</p>;
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <div className={styles.empty}>{children}</div>;
-}
-
-/** Numbers in a row on one surface, each with a line of context. */
-function Strip({
-  cells,
-}: {
-  cells: ReadonlyArray<{ label: string; value: ReactNode; note?: ReactNode; spark?: ReactNode }>;
-}) {
-  return (
-    <dl className={styles.strip} style={css({ "--cells": cells.length })}>
-      {cells.map((cell) => (
-        <div key={cell.label}>
-          <dt>{cell.label}</dt>
-          <dd>{cell.value}</dd>
-          {cell.note && <dd className={styles.stripNote}>{cell.note}</dd>}
-          {cell.spark}
-        </div>
-      ))}
-    </dl>
-  );
 }
 
 /** Adds up each run's gap histogram (see clock.ts) over the last runs. */
@@ -889,13 +861,7 @@ function Habits() {
   const byTime = [...found].sort((a, b) => b.timeFactor - a.timeFactor);
   const worstSlip = bySlip[0];
   const worstTime = byTime[0];
-  const notable = (value: number) => Math.abs(Math.log(value)) > Math.log(1.1);
-  const rows = [...found]
-    .filter((factor) => notable(factor.slipTimes) || notable(factor.timeFactor))
-    .sort(
-      (a, b) => Math.max(b.slipTimes, b.timeFactor ** 3) - Math.max(a.slipTimes, a.timeFactor ** 3),
-    );
-  const scale = (value: number) => Math.min(1, Math.abs(Math.log(value)) / Math.log(4));
+  const rows = notableHabits(found);
   const points = calibration(model);
   const error = calibrationError(model);
   // A model that started from other typists' prior needs less of your own typing.
@@ -943,8 +909,8 @@ function Habits() {
           <>
             <p className={page.statement}>{statement}</p>
             <p className={page.lead}>
-              Each habit with all the others held equal, learned from your Flow and Drill runs and
-              tested on keys it hadn't seen.
+              Each habit with all the others held equal, learned from your Flow, Code and Drill runs
+              and tested on keys it hadn't seen.
             </p>
           </>
         ) : (
@@ -1005,38 +971,11 @@ function Habits() {
                     No habit changes your slips or speed by more than 10%.
                   </p>
                 ) : (
-                  <Stage as="ul" className={styles.factors}>
-                    {rows.slice(0, 7).map((factor, row) => (
-                      <li key={factor.id}>
-                        <span className={styles.factorName}>{cap(factor.label)}</span>
-                        {(
-                          [
-                            ["slip", factor.slipTimes, `${factor.slipTimes.toFixed(1)}×`],
-                            ["time", factor.timeFactor, `${factor.timeFactor.toFixed(2)}×`],
-                          ] as const
-                        )
-                          .filter(([kind]) =>
-                            kind === "slip" ? quality.slipsTrusted : quality.timingTrusted,
-                          )
-                          .map(([kind, value, text]) => (
-                            <span
-                              key={kind}
-                              className={styles.factorBar}
-                              data-kind={kind}
-                              data-side={value >= 1 ? "worse" : "better"}
-                              style={css({ "--size": scale(value) })}
-                            >
-                              <i
-                                className={`${styles.factorFill} ${motion.grow}`}
-                                style={nth(row, { "--step": "110ms" })}
-                                aria-hidden="true"
-                              />
-                              <b className={styles.factorValue}>{text}</b>
-                            </span>
-                          ))}
-                      </li>
-                    ))}
-                  </Stage>
+                  <HabitBars
+                    habits={rows.slice(0, 7)}
+                    slips={quality.slipsTrusted}
+                    timing={quality.timingTrusted}
+                  />
                 )}
                 <p className={styles.caption}>
                   Right of the line costs you, left helps. 1× means no effect.
@@ -1060,10 +999,7 @@ function Habits() {
           </div>
         ) : (
           <Empty>
-            <span
-              className={styles.progress}
-              style={css({ "--done": Math.min(1, quality.keystrokes / needed) })}
-            />
+            <Toward done={quality.keystrokes / needed} />
             {Math.round(Math.min(1, quality.keystrokes / needed) * 100)}% of the way
           </Empty>
         )

@@ -618,7 +618,8 @@
   position: absolute;
   top: 0.35rem;
   height: 0.7rem;
-  width: calc(var(--size) * var(--grow, 1) * 50%);
+  /* Room is kept at each end for the value written there. */
+  width: calc(var(--size) * var(--grow, 1) * (50% - 3.5rem));
   border-radius: 99rem;
 }
 
@@ -904,4 +905,30 @@
   .filters button {
     flex: none;
   }
+}
+
+/* A reference value on a habit's bar: an ink tick across the track. */
+.factorMark {
+  position: absolute;
+  top: 0.05rem;
+  width: 3px;
+  height: 1.3rem;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.factorMark[data-side="worse"] {
+  left: calc(50% + 2px + var(--at) * (50% - 3.5rem) - 1.5px);
+}
+
+.factorMark[data-side="better"] {
+  right: calc(50% + 2px + var(--at) * (50% - 3.5rem) - 1.5px);
+}
+
+.factorMarkNote {
+  margin-left: 0.6rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
 }
