@@ -17,7 +17,13 @@ const asText = (data: unknown) => ({
 const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
 
 function serverFor(userId: string): McpServer {
-  const server = new McpServer({ name: "peckless", version: "1.0.0" });
+  // The tools never change, so say so. A client that asks to be told when
+  // they do then gets an answer at once, instead of a stream held open
+  // until the function is cut off at five minutes.
+  const server = new McpServer(
+    { name: "peckless", version: "1.0.0" },
+    { capabilities: { tools: { listChanged: false } } },
+  );
   server.registerTool(
     "get_overview",
     {
