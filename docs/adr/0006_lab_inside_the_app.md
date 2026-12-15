@@ -1,6 +1,6 @@
 # 0006: The Lab is a page of the app, and saves nothing
 
-Status: accepted
+Status: superseded by [0007](0007_film_replaces_the_lab.md)
 
 ## Context
 

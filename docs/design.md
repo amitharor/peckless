@@ -48,14 +48,15 @@ Keep these in mind on every screen. They're the reason the app exists.
   everything while a run is going. Learn celebrates each screen.
 - Per key data goes on a picture of the keyboard, so a slow corner looks
   like a slow hand.
-- The Lab explains the machine learning in about a minute, to someone
-  who has never typed here: a made up typist types on their own, then four
-  numbered steps say what happens to those keys, each with one sentence
-  and one picture: every key is timed, the model finds the habits behind
-  them, it picks the next drill, then it does the same for you. Nobody has
-  to type or understand a term first. The typist's habits were planted, so
-  the page can check the model against the truth and says how many it
-  found and how many it got wrong. Nothing there is saved.
+- The Film page shows the app in half a minute to someone who has never
+  typed here. It should not look like a video dropped onto a page. The
+  footage has no frame and no words burned in; its dotted paper lines up
+  with the page's, and its edges fade into it. Title cards turn the whole
+  page dark, numbers slide in as a slab over the footage, and all of that
+  text is the page's own, timed from the video's clock. It plays muted
+  with Pause, Sound and Skip in the corners. The last card becomes the
+  page: the header comes back and there is a button to start typing. With
+  reduced motion it opens on that last card.
 
 ## Colors and type
 

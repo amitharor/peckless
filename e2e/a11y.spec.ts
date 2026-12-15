@@ -49,10 +49,10 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
       await scan(page, "settings");
 
-      await page.goto("/lab");
-      await expect(page.getByRole("heading", { name: "Lab", level: 1 })).toBeVisible();
-      await expect(page.getByText(/We planted \d+ habits/)).toBeVisible();
-      await scan(page, "lab");
+      // With reduced motion the film page opens on its last card, the page itself.
+      await page.goto("/film");
+      await expect(page.getByRole("button", { name: "Start typing" })).toBeVisible();
+      await scan(page, "film");
 
       await page.goto("/account");
       await expect(page.getByRole("heading", { name: "Account", level: 1 })).toBeVisible();
