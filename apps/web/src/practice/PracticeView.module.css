@@ -1130,3 +1130,14 @@
   color: var(--ink-soft);
   text-align: center;
 }
+
+/* With reduced motion, the page steps back and returns at once, without a fade. */
+@media (prefers-reduced-motion: reduce) {
+  .page::before,
+  .header,
+  .why,
+  .footer,
+  .stage > .hint:last-child {
+    transition: none;
+  }
+}

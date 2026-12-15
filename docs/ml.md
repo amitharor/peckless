@@ -311,13 +311,12 @@ app's own code.
 
 ## See it for yourself
 
-The Lab page (`/lab` in the app) runs these pieces live, on models that
-exist only on the page. Train one with a round of your typing, starting
-from nothing, from the prior, or from a copy of your own. Look inside any
-word key by key. Watch a fresh model learn a simulated typist whose habits
-are known, with each planted value drawn as a tick, and watch Thompson
-sampling choose drills against picking at random. The typists and the
-drill simulation are the same code the experiment uses
+The Lab page (`/lab` in the app) shows these pieces at work in about a
+minute, with no typing needed. A simulated typist with planted habits
+types on their own; the page then shows every key's speed, the habits the
+model found next to the ones we planted (and how many it got right and
+wrong), the drill it picks, and how far your own model has come. The
+typist is the same code the experiment uses
 (`packages/core/src/simulate.ts`).
 
 ## Model card

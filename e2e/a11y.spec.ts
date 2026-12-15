@@ -51,9 +51,7 @@ for (const scheme of ["light", "dark"] as const) {
 
       await page.goto("/lab");
       await expect(page.getByRole("heading", { name: "Lab", level: 1 })).toBeVisible();
-      await page.getByRole("button", { name: "Watch it learn" }).click();
-      await page.getByRole("button", { name: "Play 150 drills" }).click();
-      await expect(page.getByText(/of the last 50/)).toBeVisible();
+      await expect(page.getByText(/We planted \d+ habits/)).toBeVisible();
       await scan(page, "lab");
 
       await page.goto("/account");
