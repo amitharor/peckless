@@ -6,7 +6,7 @@ import { replaySession, type SessionEvent, type SessionState } from "./session.j
 
 /**
  * Simulated typists with known, hidden habits, for the experiment in
- * research/experiment.ts and the Lab page. Every typist is different: their own speed,
+ * research/experiment.ts. Every typist is different: their own speed,
  * their own effect for each habit, and their own way of using their
  * fingers. Their runs are keystroke events, replayed through the app's own
  * session code, so everything downstream sees exactly what the app sees.
