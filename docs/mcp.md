@@ -57,7 +57,8 @@ app already keeps. The rules are in [learning.md](learning.md).
 
 ## Tested
 
-`e2e/mcp.spec.ts` runs the whole flow in three browsers on every pull
-request: discovery, registration, the consent page, the code exchange with
-PKCE, `tools/list`, a `tools/call` that returns the typist's own numbers,
-refusing, and disconnecting.
+`e2e/mcp.spec.ts` runs the whole flow in Chromium on every pull request,
+and in Firefox and WebKit too after each merge: discovery, registration,
+the consent page, the code exchange with PKCE, `tools/list`, a `tools/call`
+that returns the typist's own numbers, a `subscriptions/listen` that is
+answered at once, refusing, and disconnecting.

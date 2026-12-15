@@ -152,6 +152,34 @@ test.describe("MCP connector", () => {
       learningCurve: { forecast: null },
     });
 
+    // A newer client asks to hear when the tools change. They never do, so the
+    // answer comes at once rather than as a stream left open.
+    const revision = "2026-07-28";
+    const listen = await request.post("/api/mcp", {
+      headers: {
+        authorization: `Bearer ${accessToken}`,
+        accept: "application/json, text/event-stream",
+        "mcp-protocol-version": revision,
+        "mcp-method": "subscriptions/listen",
+      },
+      data: {
+        jsonrpc: "2.0",
+        id: 7,
+        method: "subscriptions/listen",
+        params: {
+          notifications: { toolsListChanged: true },
+          _meta: {
+            "io.modelcontextprotocol/protocolVersion": revision,
+            "io.modelcontextprotocol/clientCapabilities": {},
+            "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" },
+          },
+        },
+      },
+      timeout: 5000,
+    });
+    expect(listen.status()).toBe(200);
+    expect(await listen.text()).toContain('"resultType":"complete"');
+
     // The account panel lists the assistant, and disconnecting it stops renewal.
     await page.goto("/");
     await page.getByRole("button", { name: "Test", exact: true }).click();
