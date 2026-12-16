@@ -17,6 +17,7 @@ import {
   modelQuality,
   msFromWpm,
   rankTargets,
+  repairModel,
   type SkillProfile,
   START_KEYS,
   stamina,
@@ -247,7 +248,7 @@ export async function recentRuns(userId: string, limit: number, mode?: string) {
  */
 export async function habits(userId: string) {
   const [docs, all] = await Promise.all([documents(userId), runs(userId)]);
-  const model = docs.model?.version === MODEL_VERSION ? docs.model : emptyModel();
+  const model = docs.model?.version === MODEL_VERSION ? repairModel(docs.model) : emptyModel();
   const quality = modelQuality(model);
   const target = targetFor(docs, all);
 

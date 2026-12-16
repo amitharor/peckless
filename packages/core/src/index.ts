@@ -73,6 +73,7 @@ export {
   type Keystroke,
   keyPredictions,
   keystrokes,
+  MAX_WEIGHT,
   MIN_LIFT,
   MIN_TYPISTS_FOR_PRIOR,
   MODEL_READY,
@@ -81,8 +82,10 @@ export {
   type ModelQuality,
   modelQuality,
   type Prior,
+  repairModel,
   riskRatio,
   slipChance,
+  soundWeights,
   type TypistModel,
   trainModel,
   wordDifficulty,
@@ -167,6 +170,7 @@ export { measureTimerResolution } from "./timer.js";
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
 export const SCORER_VERSION = "scorer_2";
 export {
+  fitSlips,
   keepRecent,
   learnRun,
   REFIT,
@@ -174,6 +178,7 @@ export {
   type RecentKey,
   recentKeys,
   refitModel,
+  type SlipFit,
   startRecent,
 } from "./refit.js";
 export {

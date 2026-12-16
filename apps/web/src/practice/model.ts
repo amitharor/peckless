@@ -6,6 +6,7 @@ import {
   MODEL_VERSION,
   type Prior,
   type Recent,
+  repairModel,
   type SessionState,
   startRecent,
   type TypistModel,
@@ -19,7 +20,7 @@ import { deviceKey, read, write } from "../account/vault.js";
 export function loadModel(): TypistModel {
   const stored = read<Partial<TypistModel>>("model");
   return stored?.version === MODEL_VERSION && stored.slip && stored.time && stored.score
-    ? (stored as TypistModel)
+    ? repairModel(stored as TypistModel)
     : emptyModel(cachedPrior());
 }
 

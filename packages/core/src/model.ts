@@ -109,8 +109,13 @@ export interface Keystroke {
   readonly gapMs: number | null;
 }
 
-const START_SLIP = Math.log(0.05 / 0.95);
-const START_TIME = Math.log(220);
+export const START_SLIP = Math.log(0.05 / 0.95);
+export const START_TIME = Math.log(220);
+/**
+ * No sound weight comes near this: 20 on the slip side is odds of five
+ * hundred million to one, and on the time side a factor of e^20.
+ */
+export const MAX_WEIGHT = 20;
 const RATE = 0.05;
 const L2 = 1e-4;
 const MAX_GAP_MS = 2000;
@@ -134,6 +139,32 @@ export interface Prior {
 
 /** Typists a prior needs before it is shared, so no one model can be read back from it. */
 export const MIN_TYPISTS_FOR_PRIOR = 5;
+
+/** Weights of the right length, every one finite and below MAX_WEIGHT. */
+export const soundWeights = (w: ReadonlyArray<number> | undefined): boolean =>
+  !!w && w.length === SIZE && w.every((v) => Number.isFinite(v) && Math.abs(v) <= MAX_WEIGHT);
+
+/**
+ * A stored model with weights that can't be right (a bug, a damaged
+ * copy) gets those weights back from where it started, the prior or the
+ * defaults. Its counts, score and drill history are kept.
+ */
+export function repairModel(model: TypistModel): TypistModel {
+  const slipOk = soundWeights(model.slip.w);
+  const timeOk = soundWeights(model.time.w);
+  if (slipOk && timeOk) return model;
+  const anchor = model.anchor;
+  const start = emptyModel(
+    anchor && soundWeights(anchor.slip) && soundWeights(anchor.time)
+      ? { slip: anchor.slip, time: anchor.time, typists: 0 }
+      : null,
+  );
+  return {
+    ...model,
+    slip: slipOk ? model.slip : { ...model.slip, w: start.slip.w },
+    time: timeOk ? model.time : { ...model.time, w: start.time.w },
+  };
+}
 
 export function emptyModel(prior?: Prior | null): TypistModel {
   const zero = () => new Array<number>(SIZE).fill(0);
@@ -333,8 +364,8 @@ export function averageModels(models: ReadonlyArray<TypistModel>): Prior | null 
   const ready = models.filter(
     (model) =>
       model.version === MODEL_VERSION &&
-      model.slip.w.length === SIZE &&
-      model.time.w.length === SIZE &&
+      soundWeights(model.slip.w) &&
+      soundWeights(model.time.w) &&
       modelQuality(model).ready,
   );
   if (ready.length < MIN_TYPISTS_FOR_PRIOR) return null;
