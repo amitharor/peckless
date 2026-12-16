@@ -147,20 +147,21 @@ export const soundWeights = (w: ReadonlyArray<number> | undefined): boolean =>
 /**
  * A stored model with weights that can't be right (a bug, a damaged
  * copy) gets those weights back from where it started, the prior or the
- * defaults. Its counts, score and drill history are kept.
+ * defaults. A prior it started from that can't be right is dropped. Its
+ * counts, score and drill history are kept.
  */
 export function repairModel(model: TypistModel): TypistModel {
   const slipOk = soundWeights(model.slip.w);
   const timeOk = soundWeights(model.time.w);
-  if (slipOk && timeOk) return model;
-  const anchor = model.anchor;
-  const start = emptyModel(
-    anchor && soundWeights(anchor.slip) && soundWeights(anchor.time)
-      ? { slip: anchor.slip, time: anchor.time, typists: 0 }
-      : null,
-  );
+  const { anchor, ...rest } = model;
+  const anchorOk = !anchor || (soundWeights(anchor.slip) && soundWeights(anchor.time));
+  if (slipOk && timeOk && anchorOk) return model;
+  // A damaged anchor is dropped: weights would be pulled toward it forever.
+  const kept = anchor && anchorOk ? anchor : null;
+  const start = emptyModel(kept ? { slip: kept.slip, time: kept.time, typists: 0 } : null);
   return {
-    ...model,
+    ...rest,
+    ...(kept ? { anchor: kept } : {}),
     slip: slipOk ? model.slip : { ...model.slip, w: start.slip.w },
     time: timeOk ? model.time : { ...model.time, w: start.time.w },
   };
@@ -168,7 +169,7 @@ export function repairModel(model: TypistModel): TypistModel {
 
 export function emptyModel(prior?: Prior | null): TypistModel {
   const zero = () => new Array<number>(SIZE).fill(0);
-  const usable = prior && prior.slip.length === SIZE && prior.time.length === SIZE;
+  const usable = prior && soundWeights(prior.slip) && soundWeights(prior.time);
   return {
     version: MODEL_VERSION,
     slip: { w: usable ? [...prior.slip] : [START_SLIP, ...zero().slice(1)], n: 0 },
