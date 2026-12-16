@@ -102,9 +102,11 @@ Some smaller choices matter just as much:
 - **On your device.** Your keystrokes never leave the browser to train it.
   The recent keys the refit uses are kept on that device only, as habit
   flags, outcomes and timings, not letters. About 1 KB of weights syncs
-  with your account. A device that didn't learn the model itself (a new
-  laptop) leaves the refit off until it has 30 runs of its own, so a few
-  local runs can't overwrite months of learning. When two devices disagree,
+  with your account. When the model has learned on another device since
+  this one last practised (a new laptop, or switching between two), the
+  keys kept here no longer tell its recent story: they are dropped, and the
+  model learns key by key until this device has 30 runs of its own. So a
+  few local runs can't overwrite what another device learned. When two devices disagree,
   the one that has seen more keys wins.
 
 ## Starting from everyone, ending with you
