@@ -13,6 +13,7 @@ import {
   makeTypist,
   type SessionState,
   slipChance,
+  startRecent,
   type Typist,
   typeRun,
 } from "../packages/core/src/index.js";
@@ -43,7 +44,7 @@ const online = (model: Online): Learner => ({
 function app(): Learner {
   let state: ReturnType<typeof learnRun> = {
     model: emptyModel(),
-    recent: { from: 0, n: 0, keys: [] },
+    recent: startRecent(emptyModel()),
   };
   return {
     learn(_run, session) {
