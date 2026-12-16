@@ -500,7 +500,8 @@ export async function pull(force = false): Promise<void> {
     }
     if (changed) update({ revision: state.revision + 1 });
     await push();
-    if (!signal.aborted && state.account && state.status !== "offline") update({ status: "synced" });
+    if (!signal.aborted && state.account && state.status !== "offline")
+      update({ status: "synced" });
   } catch {
     if (!signal.aborted) update({ status: "offline" });
   }
@@ -529,7 +530,8 @@ function watch(on: boolean): void {
     )
     .then((stop) => {
       // The typist may have left or signed out while this was starting.
-      if (!signal.aborted && state.account && document.visibilityState === "visible") stopLive = stop;
+      if (!signal.aborted && state.account && document.visibilityState === "visible")
+        stopLive = stop;
       else stop();
     })
     .catch(() => {
@@ -622,6 +624,7 @@ export async function refreshSession(): Promise<void> {
   const check = ++sessionCheck;
   try {
     const response = await fetch("/api/auth/get-session");
+    if (!response.ok && response.status !== 401) throw new Error("session check failed");
     const body = response.ok ? ((await response.json()) as { user?: Account } | null) : null;
     if (check !== sessionCheck) return;
     const user = body?.user;
