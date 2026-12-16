@@ -11,3 +11,9 @@ description = "The guest recent-history localStorage key used by the model persi
 condition = "AND"
 paths = ['''^apps/web/src/practice/model\.test\.ts$''']
 regexes = ['''^peckless\.recent\.v1\.guest$''']
+
+[[rules.allowlists]]
+description = "The localStorage key for the Learn hand guide preference"
+condition = "AND"
+paths = ['''^apps/web/src/practice/LearnView\.tsx$''']
+regexes = ['''^peckless\.hands\.v1$''']
