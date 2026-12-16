@@ -304,11 +304,20 @@ export async function fetchRuns(): Promise<Run[]> {
   return ((await response.json()) as { runs: Run[] }).runs;
 }
 
+/**
+ * A key for something kept only on this device, for the signed in account
+ * or the guest. Forgotten with the account's other device data.
+ */
+export const deviceKey = (name: string): string =>
+  `peckless.${name}.${state.account?.id ?? "guest"}`;
+const DEVICE_ONLY = ["recent.v1"] as const;
+
 function forgetDevice(userId: string): void {
   for (const key of [
     ...KINDS.map((kind) => cacheKey(userId, kind)),
     ...learnCaches(userId),
     outboxKey(userId),
+    ...DEVICE_ONLY.map((name) => `peckless.${name}.${userId}`),
   ]) {
     try {
       window.localStorage.removeItem(key);

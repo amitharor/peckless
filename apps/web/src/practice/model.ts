@@ -2,13 +2,15 @@ import {
   type Bandit,
   emptyBandit,
   emptyModel,
+  learnRun,
   MODEL_VERSION,
   type Prior,
+  type Recent,
   type SessionState,
+  startRecent,
   type TypistModel,
-  trainModel,
 } from "@peckless/core";
-import { read, write } from "../account/vault.js";
+import { deviceKey, read, write } from "../account/vault.js";
 
 /**
  * The typist model, and the drill bandit that travels with it in the same
@@ -58,9 +60,58 @@ export function saveBandit(bandit: Bandit): void {
   write("model", { ...loadModel(), bandit });
 }
 
-/** Learns from a finished run and keeps the result with the account. */
+/** Kept keys, compactly: [habit bits, slipped, gap in ms or -1, run]. */
+type StoredRecent = { from: number; keys: [number, 0 | 1, number, number][] };
+
+/**
+ * The recent keys the refit learns from. They stay on this device: only the
+ * model's weights sync. Keys that can't belong to this model (it was reset,
+ * or the account changed) start again from nothing.
+ */
+function loadRecent(model: TypistModel): Recent {
+  try {
+    const stored = JSON.parse(
+      window.localStorage.getItem(deviceKey("recent.v1")) ?? "null",
+    ) as StoredRecent | null;
+    if (!stored || !Array.isArray(stored.keys) || stored.from > model.slip.n) {
+      return startRecent(model);
+    }
+    if (model.slip.n === 0 && stored.keys.length > 0) return startRecent(model);
+    return {
+      from: stored.from,
+      keys: stored.keys.map(([bits, slipped, gap, run]) => ({
+        bits,
+        slipped: slipped === 1,
+        gapMs: gap < 0 ? null : gap,
+        run,
+      })),
+    };
+  } catch {
+    return startRecent(model);
+  }
+}
+
+function saveRecent(recent: Recent): void {
+  const stored: StoredRecent = {
+    from: recent.from,
+    keys: recent.keys.map((key) => [key.bits, key.slipped ? 1 : 0, key.gapMs ?? -1, key.run]),
+  };
+  try {
+    window.localStorage.setItem(deviceKey("recent.v1"), JSON.stringify(stored));
+  } catch {
+    // Without storage the model still learns key by key.
+  }
+}
+
+/**
+ * Learns from a finished run: key by key, then a refit on this device's
+ * recent runs (packages/core/src/refit.ts). The model goes with the account;
+ * the recent keys stay here.
+ */
 export function learnFrom(state: SessionState): TypistModel {
-  const model = trainModel(loadModel(), state);
+  const before = loadModel();
+  const { model, recent } = learnRun(before, loadRecent(before), state);
+  saveRecent(recent);
   write("model", { ...model, bandit: loadBandit() });
   return model;
 }
