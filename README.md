@@ -119,7 +119,7 @@ shrinks.
   the [experiment](docs/experiment.md) that makes slip predictions beat
   your own average on later runs after a median of 1 run instead of 2.
   The app waits longer before it shows anything: slip habits show after a
-  median of 6 runs (3 minutes) with the prior, and 18 without it.
+  median of 6 runs (3 minutes) with the prior, and 17.5 without it.
 - **Used everywhere.** On the Stats page, in Drill when no single key
   stands out, and in your own AI assistant through the MCP connector.
 - **Out in the open.** The Film page shows it in half a minute: the real

@@ -88,10 +88,12 @@ Some smaller choices matter just as much:
   key as it comes, which is cheap but converges slowly: on its own, after
   20 runs it gave pairs like `ed` odds of 1.19 when the simulated typists'
   real median is 2.31, and a fixed habit barely faded in 20 more runs. So
-  after every run the app also fits both regressions exactly on the last
+  after every run the app also fits both regressions again on the last
   30 runs (at most 6,000 keys), each run counting half as much as one 12
-  runs newer, with a light ridge pull. That takes about 8 ms. The same
-  habit then reads 1.74, a fixed habit's effect halves in 14 runs, and
+  runs newer, with a light ridge pull. Key times are solved exactly; slips
+  by Newton's method with a line search, which settles in 3 or 4 steps
+  (experiment section 7). That takes about 7 ms. The same habit then
+  reads 1.72, a fixed habit's effect halves in 14 runs, and
   predictions on unseen runs improve (experiment sections 5 and 6).
 - **L2 regularisation.** Habits you rarely hit, like symbols and capitals,
   can't swing to extreme values on thin evidence.
@@ -124,7 +126,7 @@ take over.
   of 1,500 before it shows anything. In the experiment, a new typist with
   a prior from the other typists predicts later runs better after a median
   of 1 run instead of 2, and the app shows their slip habits after a
-  median of 6 runs (3 minutes). Without a prior it takes a median of 18
+  median of 6 runs (3 minutes). Without a prior it takes a median of 17.5
   runs, and 15 of 40 simulated typists don't get there within 20, partly
   because 1,500 keys is about 16 of their 30 second runs.
 - **Privacy.** Sharing is off unless you turn it on. Only the average is
@@ -223,13 +225,13 @@ always the right one here, so each row says what it beat and the reason.
 
 ### The typing model
 
-| Chosen                                                                                                                      | Over                                                            | Why it fits here                                                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Logistic regression** for slips                                                                                           | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal (shown as a change in chance at your own slip rate), which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap.                    |
-| **Linear regression on log time**                                                                                           | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                                                                                                   |
-| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)`, **then an exact refit** on the last 30 runs | SGD alone, refitting on everything, Adam                        | SGD alone was measured to converge too slowly and to let go of a fixed habit too slowly (experiment section 6). The refit is Newton's method for slips and a closed form ridge solve for time, on recent keys weighted by age, so it is exact, quick (about 8 ms) and needs no learning rate. Only the weights sync. |
-| **L2 (ridge) penalty**                                                                                                      | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.                                                                                  |
-| **15 hand built habits** plus a baseline                                                                                    | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                                                                                                |
+| Chosen                                                                                                               | Over                                                            | Why it fits here                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Logistic regression** for slips                                                                                    | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal (shown as a change in chance at your own slip rate), which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap.                                                                                                                                                         |
+| **Linear regression on log time**                                                                                    | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                                                                                                                                                                                                                                        |
+| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)`, **then a refit** on the last 30 runs | SGD alone, refitting on everything, Adam                        | SGD alone was measured to converge too slowly and to let go of a fixed habit too slowly (experiment section 6). The refit is Newton's method with a line search for slips and a closed form ridge solve for time, on recent keys weighted by age, so it runs to convergence, is quick (about 7 ms) and needs no learning rate. The slip baseline has a weak ridge too, because a window with no slips has no finite best baseline. Only the weights sync. |
+| **L2 (ridge) penalty**                                                                                               | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.                                                                                                                                                                                                                       |
+| **15 hand built habits** plus a baseline                                                                             | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                                                                                                                                                                                                                                     |
 
 ### Starting point
 
@@ -329,7 +331,7 @@ checks that it gives the same numbers on every commit. The full table is in
   on later runs by 1% after a median of 1 run instead of 2, and for 39 of
   40 typists by run 3 instead of 28. Under the app's own rule, which also
   waits for enough keys, slip habits show after a median of 6 runs with
-  the prior and 18 without; 15 of 40 typists without a prior don't see
+  the prior and 17.5 without; 15 of 40 typists without a prior don't see
   them within 20 runs.
 - **Choosing drills.** Thompson sampling cuts regret by more than half
   against picking at random, and plays the best kind of drill in about
