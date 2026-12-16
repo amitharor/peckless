@@ -62,12 +62,12 @@ interface Learning {
 }
 const fresh = (prior?: Prior | null): Learning => ({
   model: emptyModel(prior),
-  recent: { from: 0, keys: [] },
+  recent: { from: 0, n: 0, keys: [] },
 });
 const learn = (from: Learning, runs: ReadonlyArray<SessionState>) =>
   runs.reduce((state, run) => learnRun(state.model, state.recent, run), from);
 const train = (model: TypistModel, runs: ReadonlyArray<SessionState>) =>
-  learn({ model, recent: { from: 0, keys: [] } }, runs).model;
+  learn({ model, recent: { from: 0, n: 0, keys: [] } }, runs).model;
 
 /** The simple thing: per key counts, with the app's prior of 9 right and 1 wrong. */
 function tally(runs: ReadonlyArray<SessionState>) {
@@ -375,7 +375,7 @@ const leaning = FEATURES.slice(1).map((feature, at) => {
   // kept keys and the model fitted again on them.
   const retrained = fullLearning.map(({ model, recent }, who) => {
     const keys = recent.keys.map((key) => ({ ...key, bits: key.bits & ~(1 << index) }));
-    const without = refitModel(model, { from: 0, keys });
+    const without = refitModel(model, { from: 0, n: 0, keys });
     return mean(
       (tests[who] ?? []).map((row) => (slipChance(without, row.x) - Number(row.slipped)) ** 2),
     );
