@@ -30,10 +30,13 @@ Then it fits both regressions again on the device's recent keys:
   for the weights learned key by key.
 - About 7 ms a run (docs/model_speed.md).
 
-The recent keys stay on the device. Only the weights sync, as before. A
-device that didn't learn the model itself leaves the refit off until it
-has 30 runs of its own, so a few runs on a new laptop can't overwrite
-months of learning.
+The recent keys stay on the device. Only the weights sync, as before.
+The kept keys record how many keys the model had learned when this
+device last learned from a run. If the model has learned more since, it
+learned it on another device, so the kept keys are dropped and the model
+learns key by key until this device has 30 runs of its own. A few runs on
+one laptop can't overwrite what the other learned. A pasted, composed or
+unverified run changes nothing, not even by setting off a refit.
 
 ## Evidence
 
@@ -81,3 +84,20 @@ the model started and keeps its counts and score. Experiment section 7
 now runs typists through 2 to 20 perfect runs and then an ordinary one,
 and every fit settles. The only model stored in production was checked
 and was sound.
+
+## Revision: stale keys, flagged runs, damaged priors
+
+A second review found three more problems, each reproduced here first:
+
+- The refit only checked that the model had started on this device. A
+  laptop holding 4 old runs refit a model the other laptop had trained to
+  3,648 keys from those 4 runs alone. The kept keys now record the model
+  they belong to, as above.
+- A pasted or unverified run taught nothing key by key, but still set off
+  a refit, which could move the weights. It now returns before learning.
+- The repair checked the weights but not the prior a model was pulled
+  toward, so a damaged prior kept pulling. A prior that can't be right is
+  now dropped, when a model is loaded and when a new one starts.
+
+A slip fit that doesn't converge now keeps the weights learned key by
+key; none of the experiment's fits has failed to converge.
