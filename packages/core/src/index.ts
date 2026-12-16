@@ -167,6 +167,16 @@ export { measureTimerResolution } from "./timer.js";
 /** Bumped whenever a scoring rule in docs/data_and_metrics.md changes. */
 export const SCORER_VERSION = "scorer_2";
 export {
+  keepRecent,
+  learnRun,
+  REFIT,
+  type Recent,
+  type RecentKey,
+  recentKeys,
+  refitModel,
+  startRecent,
+} from "./refit.js";
+export {
   actualFinger,
   type Hands,
   makeTypist,
