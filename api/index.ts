@@ -53,6 +53,10 @@ export async function route(request: Request): Promise<Response> {
     }
     const session = await auth.api.getSession({ headers: request.headers });
     if (!session) return json({ error: "sign in required" }, 401);
+    const expectedAccount = request.headers.get("x-peckless-account");
+    if (expectedAccount !== null && expectedAccount !== session.user.id) {
+      return json({ error: "account changed" }, 412);
+    }
     if (path === "/api/live") return json({ live: await sealVersions(session.user.id) });
     if (path === "/api/runs") return handleRuns(request, session.user.id);
     if (assistants) {
