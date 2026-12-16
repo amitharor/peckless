@@ -104,6 +104,9 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
   const [muted, setMuted] = useState(true);
   const [paused, setPaused] = useState(false);
   const [watched, setWatched] = useState(false);
+  // With reduced motion the page opens on its last card and nothing plays on
+  // its own, so the film is only fetched if the visitor asks for it.
+  const [still] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const playRef = useRef<() => void>(() => {});
   const skipRef = useRef<() => void>(() => {});
 
@@ -367,7 +370,6 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
     layout();
 
     const recording = new URLSearchParams(window.location.search).has("record");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (recording) {
       hero.dataset.recording = "true";
       // For filming the page itself: draw any moment on demand, the footage seeked to match.
@@ -403,7 +405,7 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
       delete root.dataset.film;
       tint.remove();
     };
-  }, []);
+  }, [still]);
 
   const togglePause = () => {
     const video = videoRef.current;
@@ -434,7 +436,7 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
         src="/film.mp4"
         muted
         playsInline
-        preload="auto"
+        preload={still ? "none" : "auto"}
         tabIndex={-1}
         aria-hidden="true"
       />
