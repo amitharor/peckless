@@ -1,12 +1,6 @@
-import {
-  keystrokes,
-  repairModel,
-  START_SLIP,
-  soundWeights,
-  type TypistModel,
-  trainModel,
-} from "./model.js";
+import { keystrokes, START_SLIP, soundWeights, type TypistModel, trainModel } from "./model.js";
 import type { SessionState } from "./session.js";
+import { modelMark, repairModel } from "./stored.js";
 
 /**
  * A second pass after every run. Learning one key at a time with a falling
@@ -59,14 +53,14 @@ export function recentKeys(session: SessionState, run: number): RecentKey[] {
 /**
  * The keys this device keeps. `from` is how many keys the model had
  * already learned when this device started keeping them: 0 when the model
- * started here, more when it came from another device. `n` is how many the
- * model had learned when this device last learned from a run: if the model
- * has learned more since, it learned it on another device, and these keys
- * no longer tell its whole recent story.
+ * started here, more when it came from another device. `mark` is the
+ * model's mark (modelMark) when this device last learned from a run: if the
+ * model has changed since, it learned on another device, and these keys no
+ * longer tell its whole recent story.
  */
 export interface Recent {
   readonly from: number;
-  readonly n: number;
+  readonly mark: string;
   readonly keys: ReadonlyArray<RecentKey>;
 }
 
@@ -78,13 +72,13 @@ export function keepRecent(recent: Recent, session: SessionState): Recent {
   const keys = [...recent.keys, ...recentKeys(session, run)]
     .filter((key) => key.run > run - REFIT.runs)
     .slice(-REFIT.keys);
-  return { from: recent.from, n: recent.n, keys };
+  return { from: recent.from, mark: recent.mark, keys };
 }
 
 /** Nothing kept yet, for a model that has learned `from` keys elsewhere. */
 export const startRecent = (model: TypistModel): Recent => ({
   from: model.slip.n,
-  n: model.slip.n,
+  mark: modelMark(model),
   keys: [],
 });
 
@@ -106,10 +100,10 @@ export function learnRun(
   const { pasted, composed, unverified } = session.flags;
   if (pasted || composed || unverified) return { model, recent };
   const base = repairModel(model);
-  const current = recent.n === base.slip.n ? recent : startRecent(base);
+  const current = recent.mark === modelMark(base) ? recent : startRecent(base);
   const next = keepRecent(current, session);
   const learned = refitModel(trainModel(base, session), next);
-  return { model: learned, recent: { ...next, n: learned.slip.n } };
+  return { model: learned, recent: { ...next, mark: modelMark(learned) } };
 }
 
 const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
