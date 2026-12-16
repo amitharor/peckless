@@ -14,6 +14,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  release-history:
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Full history fetches remote branches and tags along with the PR merge candidate.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan reachable history for credentials
+        env:
+          GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9
+        run: |
+          test "$(git rev-parse --is-shallow-repository)" = false
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --user "$(id -u):$(id -g)" --workdir /repo \
+            --mount "type=bind,source=$GITHUB_WORKSPACE,target=/repo,readonly" \
+            "$GITLEAKS_IMAGE" git --redact --log-opts="--all --full-history -m" .
+
   commits:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -68,8 +88,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests test in Chromium; main runs all three after a merge.
-        browser: ${{ fromJSON(github.event_name == 'pull_request' && '["chromium"]' || '["chromium","firefox","webkit"]') }}
+        # Release candidates and main exercise all supported browsers.
+        browser: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/') && '["chromium"]' || '["chromium","firefox","webkit"]') }}
     services:
       postgres:
         image: postgres:16
