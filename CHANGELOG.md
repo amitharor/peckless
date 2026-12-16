@@ -38,6 +38,16 @@ everything it reads back from storage.
 - Pasted, composed and unverified runs no longer set off a refit.
 - Syncing between two devices checks both models before keeping the one
   that has learned more.
+- Switching straight from one account to another no longer carries the
+  first account's unsent changes into the second. Requests still running
+  for the old account are cancelled, and their late answers ignored; its
+  unsent changes wait on the device until it signs in again. The server
+  refuses a write meant for a different account than the one signed in.
+
+### Film
+
+- With reduced motion, the Film page opens on its last card as before, and
+  no longer downloads the 2.9 MB film unless you press play.
 
 ### Research
 
@@ -51,7 +61,7 @@ everything it reads back from storage.
 
 - Release branches run Chromium, Firefox and WebKit and scan the whole
   history for secrets. Browser tests run on Playwright's own image.
-- 210 unit tests and 43 browser tests.
+- 211 unit tests and 44 browser tests.
 
 ## 1.1.0
 
