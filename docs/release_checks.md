@@ -16,8 +16,9 @@ removed.
    Rotate any credential that ever appeared. Check fork and deployment
    settings separately.
 2. **Build.** From a clean checkout run `pnpm install --frozen-lockfile`,
-   `pnpm check`, `pnpm experiment` and `git diff --exit-code`. Review
-   dependency advisories, where the word lists come from, and the rights
+   `pnpm exec lefthook install` (see CONTRIBUTING.md), `pnpm check`,
+   `pnpm experiment` and `git diff --exit-code`. Review dependency
+   advisories, where the word lists come from, and the rights
    to every image and clip.
 3. **Accounts.** Follow CONTRIBUTING.md with a throwaway database. Run the
    browser tests, then check with test accounts: guest data stays

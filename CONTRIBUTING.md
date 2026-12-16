@@ -3,10 +3,16 @@
 ## Setup
 
 ```sh
-pnpm install     # also installs the git hooks
+pnpm install     # usually installs the git hooks too; see below
 pnpm check       # lint, dead code, typecheck, test, build
 pnpm dev         # the app on localhost, without an account
 ```
+
+lefthook installs the git hooks the first time pnpm builds it. On a
+machine where pnpm has built it before, pnpm reuses that build and the
+hooks are skipped, and `pnpm check` then reports lefthook as an unused
+dependency. Install them yourself with `pnpm exec lefthook install`;
+`ls .git/hooks` should list `pre-commit` and `commit-msg`.
 
 ### Browser tests and accounts
 
