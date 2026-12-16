@@ -72,8 +72,8 @@ that has to explain itself.
 
 | Option                             | Why not, or why                                                                                                                                                                                                                                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A neural network                   | In the experiment a small one (8 hidden units) predicted key times a little better after 20 runs and slips a little worse than the same linear model fitted well, at 4,000 times the cost of taking in a run. Explanation tools like SHAP approximate it after the fact; a linear weight _is_ the effect.                      |
-| Gradient boosted trees             | Best on key times after 20 runs in the experiment (16% better than your average, against 11% for the app), but 10% _worse_ on slips after 3 runs, refit from scratch after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                      |
+| A neural network                   | In the experiment a small one (8 hidden units) did a little worse than the app's model on both slips and key times after 20 runs, at about ten times the cost of taking in a run. Explanation tools like SHAP approximate it after the fact; a linear weight _is_ the effect.                                                  |
+| Gradient boosted trees             | In the experiment, close to the app on key times after 20 runs (16.0% better than your average, against 16.7%), but 10% _worse_ than your own average on slips after 3 runs, about 25 times slower to take in a run, and they rank habits rather than giving each one an effect you can put a number on.                       |
 | A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                                                                                                                                                       |
 | One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                                                                                                                                              |
 | Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                                                                                                                                                            |
@@ -84,20 +84,25 @@ Some smaller choices matter just as much:
 - **Time on a log scale.** Effects multiply (an outer key on a row jump is
   slow twice over), and one long pause shouldn't outweigh a hundred normal keys.
   On a log scale each weight reads as "times as long".
-- **Online learning, one key at a time.** Stochastic gradient descent
-  updates the model as soon as a run ends, in a fraction of a millisecond.
-  The learning rate falls slowly, so it settles once it knows you. The
-  price, measured in the experiment: it converges slowly. The same model
-  fitted offline on the same keys predicts slips 5.0% better than your
-  average after 20 runs, against 3.1%, and the app's model still gives
-  pairs like `ed` odds of 1.19 when the typists' real median is 2.31. So
-  the habits it shows are cautious, and they fade slowly once fixed.
+- **Key by key, then a refit.** Stochastic gradient descent learns each
+  key as it comes, which is cheap but converges slowly: on its own, after
+  20 runs it gave pairs like `ed` odds of 1.19 when the simulated typists'
+  real median is 2.31, and a fixed habit barely faded in 20 more runs. So
+  after every run the app also fits both regressions exactly on the last
+  30 runs (at most 6,000 keys), each run counting half as much as one 12
+  runs newer, with a light ridge pull. That takes about 8 ms. The same
+  habit then reads 1.74, a fixed habit's effect halves in 14 runs, and
+  predictions on unseen runs improve (experiment sections 5 and 6).
 - **L2 regularisation.** Habits you rarely hit, like symbols and capitals,
   can't swing to extreme values on thin evidence.
 - **Hand picked patterns.** Every feature has a fix: a pair, a row, a
   rhythm. If nobody could act on a feature, it isn't in the model.
 - **On your device.** Your keystrokes never leave the browser to train it.
-  About 1 KB of weights syncs with your account; when two devices disagree,
+  The recent keys the refit uses are kept on that device only, as habit
+  flags, outcomes and timings, not letters. About 1 KB of weights syncs
+  with your account. A device that didn't learn the model itself (a new
+  laptop) leaves the refit off until it has 30 runs of its own, so a few
+  local runs can't overwrite months of learning. When two devices disagree,
   the one that has seen more keys wins.
 
 ## Starting from everyone, ending with you
@@ -118,10 +123,10 @@ take over.
 - **Sooner.** A model that started from the prior needs 500 keys instead
   of 1,500 before it shows anything. In the experiment, a new typist with
   a prior from the other typists predicts later runs better after a median
-  of 1 run instead of 3, and the app shows their slip habits after a
-  median of 6 runs (3 minutes). Without a prior, most simulated typists
-  don't reach that within 20 runs, partly because 1,500 keys is about 16
-  of their 30 second runs.
+  of 1 run instead of 2, and the app shows their slip habits after a
+  median of 6 runs (3 minutes). Without a prior it takes a median of 18
+  runs, and 15 of 40 simulated typists don't get there within 20, partly
+  because 1,500 keys is about 16 of their 30 second runs.
 - **Privacy.** Sharing is off unless you turn it on. Only the average is
   ever served, never a single model, and only once at least five typists
   are in it, so no one model can be read back out. It's 32 numbers: no
@@ -218,13 +223,13 @@ always the right one here, so each row says what it beat and the reason.
 
 ### The typing model
 
-| Chosen                                                                         | Over                                                            | Why it fits here                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Logistic regression** for slips                                              | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal (shown as a change in chance at your own slip rate), which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap. |
-| **Linear regression on log time**                                              | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                                                                                |
-| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)` | Refitting from all stored keystrokes, Adam                      | No keystroke history has to be kept or synced, the state is about 1 KB, and it follows you as you improve. The falling rate lets it settle once it knows you without freezing.                                                                                                                    |
-| **L2 (ridge) penalty**                                                         | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.                                                               |
-| **15 hand built habits** plus a baseline                                       | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                                                                             |
+| Chosen                                                                                                                      | Over                                                            | Why it fits here                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Logistic regression** for slips                                                                                           | Per key slip rates, naive Bayes, trees, a neural network        | Gives a real probability, so "3% chance" can be checked. Each weight is an odds ratio with every other habit held equal (shown as a change in chance at your own slip rate), which per key rates and naive Bayes can't do: naive Bayes assumes the habits are independent, and here they overlap.                    |
+| **Linear regression on log time**                                                                                           | Regression on raw milliseconds, a per key median, a Gamma model | Key times are skewed and effects multiply. On a log scale a weight reads as "1.5 times as long" and one long pause can't drag the fit. A Gamma model would say much the same with a harder update.                                                                                                                   |
+| **Online SGD**, one key at a time, rate falling as `0.05 / sqrt(1 + n / 2000)`, **then an exact refit** on the last 30 runs | SGD alone, refitting on everything, Adam                        | SGD alone was measured to converge too slowly and to let go of a fixed habit too slowly (experiment section 6). The refit is Newton's method for slips and a closed form ridge solve for time, on recent keys weighted by age, so it is exact, quick (about 8 ms) and needs no learning rate. Only the weights sync. |
+| **L2 (ridge) penalty**                                                                                                      | L1 (lasso), no penalty                                          | Habits overlap (pairs like `ed` often jump a row). Lasso tends to keep one of two overlapping habits and zero the other, and to flip between them run to run. Ridge shares the credit smoothly and keeps rare habits from swinging.                                                                                  |
+| **15 hand built habits** plus a baseline                                                                                    | One hot letters and pairs, learned embeddings                   | Every habit has a fix you can practise. A feature per letter pair is about 700 weights, far more than one typist's data can pin down.                                                                                                                                                                                |
 
 ### Starting point
 
@@ -296,32 +301,36 @@ checks that it gives the same numbers on every commit. The full table is in
 [experiment.md](experiment.md). In short:
 
 - **Predicting unseen runs.** After 20 runs the typing model predicts key
-  times 11% better than your own average (90% interval 9% to 13%), ahead
-  of per key counts. After only 3 runs, counts are _worse_ than your
-  average while the model with a prior is already about 9% better.
+  times 16.7% better than your own average (90% interval 15.4% to
+  18.1%), and slips 4.8% better, ahead of per key counts. After only 3
+  runs, counts are _worse_ than your average while the model with a prior
+  is already about 13% better on times.
 - **What each habit adds.** Switching one habit off, and training again
-  without it, both show the slip model gets most from the space bar,
-  pairs like `ed`, the outer keys and row jumps. Two keys on the same side
-  matters switched off but not clearly once the model is trained without
-  it: other habits carry the same information.
+  without it, both show the slip model gets most from pairs like `ed`,
+  the outer keys, the space bar and row jumps. Two keys on the same side,
+  keys off the middle row and the last third of a run matter switched off
+  but not clearly once the model is trained without them: other habits
+  carry the same information.
 - **Other kinds of model.** On the same keys, a well fitted version of the
   same linear model, naive Bayes, a decision tree, 100 boosted trees and a
-  small neural network. None is better everywhere. After 20 runs the tree
-  models and the network predict key times 15 to 16% better than your
-  average, against 11% for the app's model and 14% for the same model
-  fitted offline. On slips the same model fitted offline is best (5.0%
-  against 3.1%), and the boosted trees and naive Bayes are worse than
-  your own average after 3 runs.
-- **When a habit goes away.** A typist fixes one habit after 20 runs. The
-  app's estimate barely moves in the next 20. Refitting on the last 10
-  runs halves it in 7, but wobbles almost four times as much when nothing
-  changed. A rate that never falls, and a change detector that restarts
-  the rate, didn't help.
+  small neural network. With the refit, the app's model is the best or
+  within the margin of the best on both sides at 3 and at 20 runs. Key by
+  key alone, it was behind the trees and the network on key times (11.2%
+  against 15 to 16%) and behind the offline fit on slips (3.1% against
+  5.0%). The boosted trees and naive Bayes are worse than your own
+  average on slips after 3 runs.
+- **When a habit goes away.** A typist fixes one habit after 20 runs.
+  With the refit, the app's learned effect halves in 14 runs; key by key
+  alone, it barely moved in 20. Refitting on only the last 10 runs halves
+  it in 7 but wobbles half again as much when nothing changed, and
+  predicts later runs worse. A rate that never falls, and a change
+  detector that restarts the rate, didn't help.
 - **Starting sooner.** With the prior, slip predictions beat your average
-  on later runs by 1% after a median of 1 run instead of 3, and for 38 of
-  40 typists by run 3 instead of 23. Under the app's own rule, which also
+  on later runs by 1% after a median of 1 run instead of 2, and for 39 of
+  40 typists by run 3 instead of 28. Under the app's own rule, which also
   waits for enough keys, slip habits show after a median of 6 runs with
-  the prior; without it, 22 of 40 typists don't see them within 20 runs.
+  the prior and 18 without; 15 of 40 typists without a prior don't see
+  them within 20 runs.
 - **Choosing drills.** Thompson sampling cuts regret by more than half
   against picking at random, and plays the best kind of drill in about
   70% of the last 50 drills.
@@ -366,7 +375,9 @@ Time effects scale the typical (median) key time.
 their own averages, with calibration in ten buckets. Offline, the
 [experiment](experiment.md) on 40 simulated typists, with 90% intervals.
 
-**Privacy.** Trained in the browser. Only about 1 KB of weights leaves it,
+**Privacy.** Trained in the browser. The recent keys for the refit stay
+on the device, as habit flags, outcomes and timings, never letters. Only
+about 1 KB of weights leaves it,
 to sync between the typist's devices. The shared prior is an average of at
 least five opted in models, so no one model can be read back out.
 
@@ -382,19 +393,16 @@ least five opted in models, so no one model can be read back out.
 - **Validated on simulated typists.** The simulator assumes the same kind
   of relationships the models do. Real typists may not follow them, and no
   test on real runs has been done yet.
-- **Slow to learn, slow to let go.** Learning a key at a time with a
-  falling rate shrinks habits toward no effect, and a habit a typist has
-  fixed keeps showing for many runs (experiment section 6).
+- **Slow to let go.** Even with the refit, a habit a typist has fixed
+  takes about 14 runs to halve, and keeps a smaller effect for a while
+  after that (experiment section 6). A shorter memory lets go faster but
+  wobbles more and predicts worse.
 - **QWERTY only, for now.** The habits are read from QWERTY positions.
 - **The prior needs people.** Until five typists opt in, new models start
   from zero.
 
 ## Next
 
-- Fit the same model again in the background after each run (13 ms on
-  2,000 keys), so habits reach their real size sooner, and weight recent
-  runs more so a fixed habit fades. Section 6 of the experiment is the test
-  it has to pass: faster to let go, without the wobble of a short window.
 - Choose drills by how much predicted time and slips a minute of practice
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
