@@ -43,7 +43,7 @@ const online = (model: Online): Learner => ({
 function app(): Learner {
   let state: ReturnType<typeof learnRun> = {
     model: emptyModel(),
-    recent: { from: 0, keys: [] },
+    recent: { from: 0, n: 0, keys: [] },
   };
   return {
     learn(_run, session) {
