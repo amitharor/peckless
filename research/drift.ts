@@ -6,7 +6,16 @@
  * fades after the fix, how much it wobbles when nothing changed, and how
  * well it predicts five later runs either way.
  */
-import { FEATURES, makeTypist, type Typist, typeRun } from "../packages/core/src/index.js";
+import {
+  emptyModel,
+  FEATURES,
+  learnRun,
+  makeTypist,
+  type SessionState,
+  slipChance,
+  type Typist,
+  typeRun,
+} from "../packages/core/src/index.js";
 import { batchLinear, Online, type Predictor, type Row, rows } from "./learners.js";
 
 const SIZE = FEATURES.length;
@@ -17,7 +26,7 @@ const TEST = 5;
 const WINDOW = 10;
 
 interface Learner {
-  learn(run: ReadonlyArray<Row>): void;
+  learn(run: ReadonlyArray<Row>, session: SessionState): void;
   weight(): number;
   predictor(): Predictor;
   restarts(): number;
@@ -29,6 +38,25 @@ const online = (model: Online): Learner => ({
   predictor: () => model,
   restarts: () => model.restarts.length,
 });
+
+/** The app: each run's keys learned one at a time, then a refit on the recent runs. */
+function app(): Learner {
+  let state: ReturnType<typeof learnRun> = {
+    model: emptyModel(),
+    recent: { from: 0, keys: [] },
+  };
+  return {
+    learn(_run, session) {
+      state = learnRun(state.model, state.recent, session);
+    },
+    weight: () => state.model.slip.w[HABIT] ?? 0,
+    predictor: () => ({
+      slip: (x) => slipChance(state.model, x),
+      logTime: (x) => state.model.time.w.reduce((sum, w, i) => sum + w * (x[i] ?? 0), 0),
+    }),
+    restarts: () => 0,
+  };
+}
 
 /** Fitted again after every run on the last few runs only. */
 function sliding(): Learner {
@@ -46,14 +74,15 @@ function sliding(): Learner {
 }
 
 export const WAYS: ReadonlyArray<readonly [string, () => Learner]> = [
-  ["The app: a rate that falls as it learns", () => online(new Online(SIZE))],
+  ["The app: key by key, then a refit on recent runs", app],
+  ["Key by key only, as before the refit", () => online(new Online(SIZE))],
   [
     "A rate that never falls (0.1)",
     () => online(new Online(SIZE, { kind: "constant", rate: 0.1 })),
   ],
   [`Refit on the last ${WINDOW} runs`, sliding],
   [
-    "The app, plus a change detector",
+    "Key by key, plus a change detector",
     () => online(new Online(SIZE, { kind: "restart", slack: 0.05, threshold: 6 })),
   ],
 ];
@@ -99,7 +128,8 @@ export function drift(typists: number): { rows: DriftRow[]; truth: number } {
         const path: number[] = [];
         for (let run = 1; run <= BEFORE + AFTER; run++) {
           const who = group === "fixed" && run > BEFORE ? fixed(typist) : typist;
-          learner.learn(rows(typeRun(who, run)));
+          const session = typeRun(who, run);
+          learner.learn(rows(session), session);
           path.push(learner.weight());
         }
         paths[group].push(path);
