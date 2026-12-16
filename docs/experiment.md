@@ -57,36 +57,42 @@ shown, never drops back below the bar by run 20.
 | Timing, typing model         | 16 (8 min)          | 1,553            | 9 of 40               | 30 of 31    |
 | Timing, typing model + prior | 6 (3 min)           | 536              | 1 of 40               | 39 of 39    |
 
-## 3. What the slip model leans on
+## 3. What each habit adds
 
-Each habit switched off in turn when predicting the unseen runs, with the
-model left as trained. The change is in the Brier score (mean squared error
-of the slip chance; the full model scores 0.0320), so
-positive means the predictions got worse without it. In brackets, a 90%
-interval from resampling the typists. This measures how much the model
-relies on a habit, not whether the habit causes slips.
+Two ways to ask what a habit is worth to the slip model, both scored by
+the Brier score on the unseen runs (mean squared error of the slip chance;
+the full model scores 0.0320). Positive means the predictions got worse
+without the habit. In brackets, a 90% interval from resampling the typists.
 
-| Habit switched off                        | Keys it applies to | Brier change                        |
-| ----------------------------------------- | ------------------ | ----------------------------------- |
-| the space bar                             | 3620               | 0.38% (0.35% to 0.42%)              |
-| pairs like ed, un, ki and ft              | 866                | 0.26% (0.16% to 0.38%)              |
-| two keys on the same side of the keyboard | 5152               | 0.20% (0.01% to 0.42%)              |
-| the outer keys, like q, a, z and p        | 1904               | 0.17% (0.04% to 0.31%)              |
-| moves up or down a row                    | 5584               | 0.17% (0.03% to 0.32%)              |
-| jumps between top and bottom rows         | 2887               | 0.14% (0.06% to 0.22%)              |
-| the last third of a run                   | 6757               | 0.02% (-0.01% to 0.06%), not clear  |
-| the key right after a slip                | 644                | 0.02% (0.00% to 0.04%), not clear   |
-| keys off the middle row                   | 12762              | 0.01% (-0.06% to 0.09%), not clear  |
-| the first seconds of a run                | 3283               | 0.01% (-0.02% to 0.04%), not clear  |
-| double letters (ll, ee)                   | 408                | 0.00% (0.00% to 0.01%), not clear   |
-| capitals and shifted symbols              | 0                  | never seen                          |
-| numbers and symbols                       | 0                  | never seen                          |
-| keys like w, s, x, o and l                | 3280               | -0.01% (-0.03% to 0.02%), not clear |
-| the first letter of a word                | 3781               | -0.02% (-0.05% to 0.01%), not clear |
+- **Switched off:** the trained model, with the habit set to zero when
+  predicting. How much the model relies on it.
+- **Trained without:** a model trained from the start without the habit,
+  so the others can take up what it carried. How much it adds that the
+  others can't.
+
+Neither says whether a habit causes slips.
+
+| Habit                                     | Keys it applies to | Switched off                        | Trained without                     |
+| ----------------------------------------- | ------------------ | ----------------------------------- | ----------------------------------- |
+| the space bar                             | 3620               | 0.38% (0.35% to 0.42%)              | 0.34% (0.32% to 0.36%)              |
+| pairs like ed, un, ki and ft              | 866                | 0.26% (0.16% to 0.38%)              | 0.25% (0.16% to 0.36%)              |
+| two keys on the same side of the keyboard | 5152               | 0.20% (0.01% to 0.42%)              | 0.12% (0.00% to 0.28%), not clear   |
+| the outer keys, like q, a, z and p        | 1904               | 0.17% (0.04% to 0.31%)              | 0.15% (0.04% to 0.27%)              |
+| moves up or down a row                    | 5584               | 0.17% (0.03% to 0.32%)              | 0.09% (0.02% to 0.18%)              |
+| jumps between top and bottom rows         | 2887               | 0.14% (0.06% to 0.22%)              | 0.11% (0.05% to 0.18%)              |
+| the last third of a run                   | 6757               | 0.02% (-0.01% to 0.06%), not clear  | 0.02% (-0.01% to 0.06%), not clear  |
+| the key right after a slip                | 644                | 0.02% (0.00% to 0.04%), not clear   | 0.02% (0.00% to 0.04%)              |
+| keys off the middle row                   | 12762              | 0.01% (-0.06% to 0.09%), not clear  | -0.03% (-0.06% to 0.01%), not clear |
+| the first seconds of a run                | 3283               | 0.01% (-0.02% to 0.04%), not clear  | 0.01% (-0.02% to 0.04%), not clear  |
+| double letters (ll, ee)                   | 408                | 0.00% (0.00% to 0.01%), not clear   | 0.00% (0.00% to 0.01%), not clear   |
+| capitals and shifted symbols              | 0                  | never seen                          | never seen                          |
+| numbers and symbols                       | 0                  | never seen                          | never seen                          |
+| keys like w, s, x, o and l                | 3280               | -0.01% (-0.03% to 0.02%), not clear | 0.00% (-0.03% to 0.03%), not clear  |
+| the first letter of a word                | 3781               | -0.02% (-0.05% to 0.01%), not clear | -0.01% (-0.04% to 0.01%), not clear |
 
 Simulated Flow runs are lowercase words, so capitals and symbols never come
-up. A habit can look unused here when another one carries the same
-information, since the model was trained with both.
+up. When a habit matters switched off but not when trained without, another
+habit carries the same information and takes over.
 
 ## 4. Choosing the kind of drill
 
@@ -97,6 +103,50 @@ rewards, over 150 drills. In brackets, a 90% interval from resampling them.
 | ----------------- | ------------------- | ------------------------- |
 | Random choice     | 35.2 (32.8 to 37.5) | 33.2 (32.5 to 34.0)%      |
 | Thompson sampling | 13.4 (12.5 to 14.3) | 69.1 (65.8 to 72.4)%      |
+
+## 5. Other kinds of model
+
+The same keys and the same 16 habits, learned other ways, scored like
+section 1 (improvement over your own average, 90% interval). "Numbers"
+is what the model keeps (for the trees, the median over every fit). Time and
+memory measured on one machine are in [model_speed.md](model_speed.md)
+(`pnpm research:speed`), since timings differ from run to run.
+
+| Model                      | Slip, after 3 runs       | Time, after 3 runs      | Slip, after 20 runs  | Time, after 20 runs     | Numbers    | Learns key by key | Says why |
+| -------------------------- | ------------------------ | ----------------------- | -------------------- | ----------------------- | ---------- | ----------------- | -------- |
+| Typing model               | -0.0% (-0.6% to 0.4%)    | 6.6% (3.6% to 9.2%)     | 3.1% (2.4% to 3.8%)  | 11.2% (8.9% to 13.4%)   | 32         | yes               | yes      |
+| Same model, fitted offline | 0.2% (-1.0% to 1.5%)     | 11.8% (10.2% to 13.5%)  | 5.0% (3.7% to 6.2%)  | 14.1% (12.5% to 15.9%)  | 32         | no                | yes      |
+| Naive Bayes                | -6.2% (-8.6% to -3.8%)   | -8.9% (-14.6% to -3.8%) | 3.2% (1.4% to 5.0%)  | -6.5% (-10.2% to -3.0%) | 50         | yes               | yes      |
+| Decision tree              | -1.3% (-2.8% to 0.1%)    | 8.1% (6.9% to 9.5%)     | 1.2% (-0.4% to 2.8%) | 14.7% (13.4% to 16.1%)  | 28 nodes   | no                | mostly   |
+| Gradient boosted trees     | -10.3% (-13.2% to -7.5%) | 8.5% (7.1% to 9.9%)     | 2.7% (0.8% to 4.5%)  | 16.0% (14.6% to 17.4%)  | 1996 nodes | no                | no       |
+| Small neural network       | 0.3% (0.1% to 0.5%)      | 9.2% (7.9% to 10.6%)    | 4.2% (3.2% to 5.3%)  | 15.6% (14.3% to 17.1%)  | 290        | no                | no       |
+
+"Says why" is whether a prediction can be read back as habits, as the app
+does ("2.1× as likely on pairs like ed"): each habit's weight in the
+regressions, each habit's ratio in naive Bayes, a few yes or no questions
+in a small tree, and no single reading for a hundred trees or a hidden
+layer.
+
+## 6. When a habit goes away
+
+Each typist types 20 runs, then fixes one habit (pairs like ed, un, ki and ft
+stop costing them slips) and types 20 more. The same typist without the fix
+is the control. The odds are the median, over typists, of the slip odds
+each way of learning gives the habit; the typists' real median before the
+fix is 2.31. "Halved" is how many runs after the fix the median
+learned effect takes to fall to half (on the log odds scale). "Wobble" is
+how much the learned effect moves from run to run in the control, as a
+standard deviation of log odds. Loss is the slip log loss on 5 later runs.
+
+| Way of learning                         | Odds at the fix | 10 runs later | 20 runs later | Halved in      | Control odds at the end | Wobble | Loss, fixed | Loss, control |
+| --------------------------------------- | --------------- | ------------- | ------------- | -------------- | ----------------------- | ------ | ----------- | ------------- |
+| The app: a rate that falls as it learns | 1.19            | 1.18          | 1.18          | not in 20 runs | 1.40                    | 0.051  | 0.1216      | 0.1399        |
+| A rate that never falls (0.1)           | 1.43            | 1.39          | 1.33          | not in 20 runs | 1.98                    | 0.126  | 0.1207      | 0.1394        |
+| Refit on the last 10 runs               | 1.37            | 1.02          | 0.99          | 7 runs         | 1.67                    | 0.188  | 0.1238      | 0.1410        |
+| The app, plus a change detector         | 1.12            | 1.14          | 1.14          | not in 20 runs | 1.22                    | 0.063  | 0.1215      | 0.1407        |
+
+The change detector restarted the learning rate 12 times across the
+typists who fixed the habit and 29 times across those who didn't.
 
 ## What this does not show
 
