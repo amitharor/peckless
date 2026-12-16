@@ -60,6 +60,11 @@ jobs:
     name: e2e (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Playwright's own image has every browser and its system libraries, so
+    # nothing waits on apt. Keep its tag equal to @playwright/test.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -71,17 +76,16 @@ jobs:
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: peckless
-        ports:
-          - 5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      OWNER_URL: postgres://postgres:postgres@localhost:5432/peckless
+      OWNER_URL: postgres://postgres:postgres@postgres:5432/peckless
+      APP_PASSWORD: ci-only
       # The app runs as the restricted role, exactly as it does in production.
-      DATABASE_URL: postgres://peckless_app:ci-only@localhost:5432/peckless
+      DATABASE_URL: postgres://peckless_app:ci-only@postgres:5432/peckless
       BROWSERS: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
@@ -91,12 +95,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Install the browser
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - name: Create the app role and the database schema
-        run: |
-          psql "$OWNER_URL" -v ON_ERROR_STOP=1 -q -c "create role peckless_app login password 'ci-only'"
-          for file in db/*.sql; do psql "$OWNER_URL" -v ON_ERROR_STOP=1 -q -f "$file"; done
+        run: node scripts/ci_database.mjs
       - run: pnpm build
       - run: pnpm e2e
       - name: Keep traces of failed tests
