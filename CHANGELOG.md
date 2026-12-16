@@ -1,0 +1,70 @@
+# Changelog
+
+## 1.2.0
+
+The typing model learns faster, lets go of fixed habits, and checks
+everything it reads back from storage.
+
+### The model
+
+- **A refit after every run.** The model still learns each key as it comes,
+  then fits both regressions again on your last 30 runs on this device (at
+  most 6,000 keys), each run counting half as much as one 12 runs newer.
+  Key times are solved exactly; slips by Newton's method with a line
+  search, run until it settles. It takes about 7 ms
+  ([ADR 0008](docs/adr/0008_refit_after_each_run.md)).
+- **Better predictions.** In the experiment, after 20 runs the model
+  predicts unseen runs' slips 4.8% and key times 16.7% better than a
+  typist's own averages, up from 3.1% and 11.2%. On 40 simulated typists,
+  not real ones ([experiment](docs/experiment.md)).
+- **It lets go.** When a typist fixes a habit, its learned effect halves
+  in 14 runs, where before it hadn't halved after 20.
+- **Recent keys stay on the device.** They hold habit flags, slips and
+  timings, never letters, and only the model's weights sync. A device whose
+  model has learned elsewhere since it last practised drops its kept keys
+  and learns key by key until it has 30 runs of its own. Switching devices
+  every 10 runs or more often loses most of what the refit adds
+  ([devices](docs/devices.md)).
+
+### Reliability
+
+- The slip refit could run away after runs with no slips. It now has a
+  line search, a weak pull on the baseline, a convergence test and a
+  fallback. No stored model was affected.
+- Every stored model is checked field by field when the app, the stats API
+  or the shared prior reads it: weights, counts, scores and calibration,
+  the prior and drill choices. What can be put right is; what's sound is
+  kept.
+- Pasted, composed and unverified runs no longer set off a refit.
+- Syncing between two devices checks both models before keeping the one
+  that has learned more.
+
+### Research
+
+- Each habit taken away when training as well as when predicting.
+- The app's model against naive Bayes, a tree, boosted trees and a small
+  neural network, with what each costs to train
+  ([model speed](docs/model_speed.md)).
+- A habit that goes away, a refit's hard cases, and switching devices.
+
+### Engineering
+
+- Release branches run Chromium, Firefox and WebKit and scan the whole
+  history for secrets. Browser tests run on Playwright's own image.
+- 210 unit tests and 43 browser tests.
+
+## 1.1.0
+
+- Film: half a minute of the real app, where the page itself is the film.
+  It replaces the Lab; old /lab links still work.
+- MCP: newer assistants no longer hold a connection open until it times
+  out.
+- Sync: a run that fails to upload is sent again on its own.
+- CI: pull requests test in Chromium; main still tests Chromium, Firefox
+  and WebKit.
+
+## 1.0.0
+
+The first public release: Flow, Drill, Code and Learn; stats; a typing
+model trained in the browser after every run; a drill bandit and spaced
+review; offline first sync with passkeys or GitHub; and an MCP connector.

@@ -111,7 +111,7 @@ shrinks.
   from it, and the score is measured against your own averages. It says
   nothing until it beats them.
 - **Private and free.** Learned in your browser after every run, key by
-  key and then by an exact refit on your recent runs, which stay on your
+  key and then by a refit on your recent runs, which stay on your
   device. The model is about 1 KB of weights, and it syncs with the rest of your
   progress when you sign in ([what syncs](docs/accounts_and_sync.md)).
   New typists can start from an opt in
@@ -128,16 +128,16 @@ shrinks.
 
 ### Every method, picked for one typist in a browser
 
-| Job                           | Method                                                            | Chosen over, because                                                                    |
-| ----------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Why you slip, why you're slow | Logistic regression, and linear regression on log time            | Trees and neural nets need more data, retrain slower, and explain through a second tool |
-| Learning after every run      | Online SGD with an L2 penalty                                     | Refitting needs your whole keystroke history; lasso flips between habits that overlap   |
-| A useful model from day one   | Shrinkage toward an average of other typists                      | A shared model only knows the average typist; this one hands over to you                |
-| Knowing when it's right       | Progressive validation, calibration, your own averages as the bar | A held out set wastes scarce data; accuracy alone can't check a stated chance           |
-| Which drill to give you       | Thompson sampling with a robust reward                            | Epsilon greedy needs a tuned rate; RL needs thousands of episodes                       |
-| What to review, and when      | Beta prior, 14 day fading, a review half life per key             | SM-2 and FSRS expect graded answers; typing gives clean or not                          |
-| When a Learn key is learned   | Wilson lower bound on accuracy                                    | 10 out of 10 isn't proof, and the normal interval breaks at 100%                        |
-| Whether a pattern is real     | Bootstrap medians, Welch and Student t, a power law of practice   | Means with fixed cutoffs call noise a trend on a handful of runs                        |
+| Job                           | Method                                                                    | Chosen over, because                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Why you slip, why you're slow | Logistic regression, and linear regression on log time                    | Trees and neural nets need more data, retrain slower, and explain through a second tool             |
+| Learning after every run      | Online SGD with an L2 penalty, then a weighted refit on your last 30 runs | SGD alone was slow to learn and to let go of a fixed habit; lasso flips between habits that overlap |
+| A useful model from day one   | Shrinkage toward an average of other typists                              | A shared model only knows the average typist; this one hands over to you                            |
+| Knowing when it's right       | Progressive validation, calibration, your own averages as the bar         | A held out set wastes scarce data; accuracy alone can't check a stated chance                       |
+| Which drill to give you       | Thompson sampling with a robust reward                                    | Epsilon greedy needs a tuned rate; RL needs thousands of episodes                                   |
+| What to review, and when      | Beta prior, 14 day fading, a review half life per key                     | SM-2 and FSRS expect graded answers; typing gives clean or not                                      |
+| When a Learn key is learned   | Wilson lower bound on accuracy                                            | 10 out of 10 isn't proof, and the normal interval breaks at 100%                                    |
+| Whether a pattern is real     | Bootstrap medians, Welch and Student t, a power law of practice           | Means with fixed cutoffs call noise a trend on a handful of runs                                    |
 
 **[Read how Peckless learns you →](docs/ml.md)** Two typists with the same
 score and different problems, every method above against its alternatives,
@@ -168,7 +168,7 @@ flowchart LR
 | **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                 |
 | **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                        |
 | **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                       |
-| **Quality**     | 164 unit tests, 43 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
+| **Quality**     | 210 unit tests, 43 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
 | **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                   |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
@@ -219,6 +219,7 @@ docs              contracts, decisions, design system
 | [Decisions](docs/adr)                          | Architecture decision records                                       |
 | [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers   |
 | [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                                |
+| [Changelog](CHANGELOG.md)                      | What changed in each release                                        |
 | [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                        |
 | [Release checks](docs/release_checks.md)       | What to verify before each release                                  |
 

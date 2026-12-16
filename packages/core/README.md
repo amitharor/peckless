@@ -35,7 +35,10 @@ console.log(learner.analyze(), learner.predict("hello"), learner.recommend());
 - **Times** are milliseconds from a clock that only goes forward, like
   `performance.now()`.
 - **Learning.** Give `learn` each finished run once, oldest first. A new
-  learner starts empty, and the same run given twice trains twice.
+  learner starts empty, and the same run given twice trains twice. Like the
+  app, it learns each key, then refits on the last 30 runs it was given,
+  keeping those keys in memory only. Pasted, composed and unverified runs
+  are skipped.
 - **Silence first.** `analyze`, `predict` and `recommend` return empty
   lists or nulls until a side of the model predicts better than the
   typist's own averages, as in the app. With one side trusted, the other
