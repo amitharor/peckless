@@ -18,6 +18,7 @@ import {
   type Recent,
   type SessionState,
   slipChance,
+  startRecent,
   typeRun,
 } from "../packages/core/src/index.js";
 import {
@@ -90,7 +91,7 @@ for (const sessions of sessionsOf) {
   for (let repeat = 0; repeat < 3; repeat++) {
     let state: { model: ReturnType<typeof emptyModel>; recent: Recent } = {
       model: emptyModel(),
-      recent: { from: 0, n: 0, keys: [] },
+      recent: startRecent(emptyModel()),
     };
     for (const session of sessions.slice(0, -1)) {
       state = learnRun(state.model, state.recent, session);

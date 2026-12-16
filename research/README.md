@@ -21,6 +21,10 @@ commit always gives the same file, and CI fails if it doesn't.
 - `speed.ts` (`pnpm research:speed`) times each model on this machine and
   writes [docs/model_speed.md](../docs/model_speed.md). Timings vary, so
   CI doesn't compare them.
+- `devices.ts` (`pnpm research:devices`) measures what switching between
+  two devices costs the refit, and writes
+  [docs/devices.md](../docs/devices.md). Seeded and reproducible, but it
+  takes a minute, so it runs by hand rather than in CI.
 
 ## A study with real typists
 

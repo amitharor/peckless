@@ -21,6 +21,7 @@
     "e2e": "playwright test",
     "capture": "node scripts/capture_media.mjs",
     "experiment": "tsx research/experiment.ts",
+    "research:devices": "tsx research/devices.ts",
     "research:speed": "tsx research/speed.ts",
     "knip": "pnpm dlx knip@5.88.1 --no-progress"
   },
