@@ -59,10 +59,14 @@ export function recentKeys(session: SessionState, run: number): RecentKey[] {
 /**
  * The keys this device keeps. `from` is how many keys the model had
  * already learned when this device started keeping them: 0 when the model
- * started here, more when it came from another device.
+ * started here, more when it came from another device. `n` is how many the
+ * model had learned when this device last learned from a run: if the model
+ * has learned more since, it learned it on another device, and these keys
+ * no longer tell its whole recent story.
  */
 export interface Recent {
   readonly from: number;
+  readonly n: number;
   readonly keys: ReadonlyArray<RecentKey>;
 }
 
@@ -74,24 +78,38 @@ export function keepRecent(recent: Recent, session: SessionState): Recent {
   const keys = [...recent.keys, ...recentKeys(session, run)]
     .filter((key) => key.run > run - REFIT.runs)
     .slice(-REFIT.keys);
-  return { from: recent.from, keys };
+  return { from: recent.from, n: recent.n, keys };
 }
 
 /** Nothing kept yet, for a model that has learned `from` keys elsewhere. */
-export const startRecent = (model: TypistModel): Recent => ({ from: model.slip.n, keys: [] });
+export const startRecent = (model: TypistModel): Recent => ({
+  from: model.slip.n,
+  n: model.slip.n,
+  keys: [],
+});
 
 /**
  * What the app does after a finished run: learn its keys one at a time,
  * keep them, then refit on the recent keys. Returns both, so the caller
  * can store the keys on the device and the model with the account.
+ *
+ * A pasted, composed or unverified run changes nothing at all, not even
+ * by setting off a refit. And if the model has learned on another device
+ * since this one last did, the keys kept here are stale: they start again,
+ * and the model learns key by key until this device has a window of its own.
  */
 export function learnRun(
   model: TypistModel,
   recent: Recent,
   session: SessionState,
 ): { model: TypistModel; recent: Recent } {
-  const next = keepRecent(recent, session);
-  return { model: refitModel(trainModel(repairModel(model), session), next), recent: next };
+  const { pasted, composed, unverified } = session.flags;
+  if (pasted || composed || unverified) return { model, recent };
+  const base = repairModel(model);
+  const current = recent.n === base.slip.n ? recent : startRecent(base);
+  const next = keepRecent(current, session);
+  const learned = refitModel(trainModel(base, session), next);
+  return { model: learned, recent: { ...next, n: learned.slip.n } };
 }
 
 const sigmoid = (z: number) => 1 / (1 + Math.exp(-z));
@@ -225,8 +243,9 @@ export function fitSlips(model: TypistModel, recent: Recent, options: FitOptions
 /**
  * Fits both regressions on the recent keys, weighted by age, with a ridge
  * pull toward the prior the model started from (or toward no effect).
- * Too few keys, and the model is returned as it was. A fit whose weights
- * can't be right is thrown away for the weights learned key by key.
+ * Too few keys, and the model is returned as it was. A slip fit that
+ * doesn't settle, or any fit whose weights can't be right, is thrown away
+ * for the weights learned key by key.
  */
 export function refitModel(
   model: TypistModel,
@@ -245,7 +264,9 @@ export function refitModel(
   const anchorTime = model.anchor?.time ?? new Array<number>(size).fill(0);
   const ridge = (i: number) => (i === 0 ? 1e-6 : options.ridge);
 
-  const w = fitSlips(model, recent, options).w;
+  // A fit that didn't settle keeps the slip weights learned key by key.
+  const fit = fitSlips(model, recent, options);
+  const w = fit.converged ? fit.w : [...model.slip.w];
 
   // Times: weighted ridge regression on log time, solved exactly.
   const timed = kept.flatMap((key, k) => (key.gapMs === null ? [] : [k]));

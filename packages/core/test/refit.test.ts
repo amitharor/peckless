@@ -5,6 +5,7 @@ import {
   fitSlips,
   keepRecent,
   learnRun,
+  MAX_WEIGHT,
   makeTypist,
   REFIT,
   type Recent,
@@ -18,7 +19,7 @@ import {
 } from "../src/index.js";
 
 const HABIT = FEATURES.findIndex((feature) => feature.id === "sameFinger");
-const none: Recent = { from: 0, keys: [] };
+const none: Recent = { from: 0, n: 0, keys: [] };
 
 describe("the refit after each run", () => {
   it("keeps a window of recent runs and nothing from runs that teach nothing", () => {
@@ -84,7 +85,7 @@ describe("the refit after each run", () => {
     for (let run = 1; run <= 8; run++)
       state = learnRun(state.model, state.recent, typeRun(typist, run));
     const keys = state.recent.keys.map((key) => ({ ...key, bits: key.bits & ~(1 << HABIT) }));
-    const without = refitModel(state.model, { from: 0, keys });
+    const without = refitModel(state.model, { from: 0, n: 0, keys });
     expect(Math.abs(without.slip.w[HABIT] ?? 1)).toBeLessThan(1e-6);
     expect(Math.abs(without.time.w[HABIT] ?? 1)).toBeLessThan(1e-6);
   });
@@ -127,7 +128,7 @@ describe("the refit after each run", () => {
       Array.from({ length: 600 }, (_, k) => key(0, k === 599, 1 + Math.floor(k / 100))),
     ];
     for (const keys of windows) {
-      const recent = { from: 0, keys };
+      const recent = { from: 0, n: 0, keys };
       const fit = fitSlips(emptyModel(), recent);
       expect(fit.converged).toBe(true);
       expect(soundWeights(fit.w)).toBe(true);
@@ -169,5 +170,92 @@ describe("the refit after each run", () => {
     // Learning goes on from the repaired weights.
     const { model } = learnRun(damaged, none, typeRun(makeTypist(4), 2));
     expect(soundWeights(model.slip.w)).toBe(true);
+  });
+
+  it("leaves the model and the kept keys exactly as they were after a run that teaches nothing", () => {
+    const typist = makeTypist(9);
+    let state = { model: emptyModel(), recent: none };
+    for (let run = 1; run <= 6; run++)
+      state = learnRun(state.model, state.recent, typeRun(typist, run));
+    // Even with a stale window, which would otherwise be refit.
+    const synced = trainModel(state.model, typeRun(typist, 7));
+    for (const flag of ["pasted", "composed", "unverified"] as const) {
+      const session = typeRun(typist, 8);
+      const flagged = { ...session, flags: { ...session.flags, [flag]: true } };
+      const after = learnRun(synced, state.recent, flagged);
+      expect(after.model).toBe(synced);
+      expect(after.recent).toBe(state.recent);
+    }
+  });
+
+  it("drops this device's keys once the model has learned on another device", () => {
+    const typist = makeTypist(10);
+    // Two laptops, taking turns, each keeping its own keys.
+    let model = emptyModel();
+    const kept: Record<"air" | "pro", Recent> = { air: none, pro: none };
+    for (let run = 1; run <= 24; run++) {
+      const device = run % 3 === 0 ? "pro" : "air";
+      const session = typeRun(typist, run);
+      const stale = kept[device].n !== model.slip.n;
+      const after = learnRun(model, kept[device], session);
+      if (stale) {
+        // Keys from before the other laptop's runs are gone, and with less
+        // than a window of its own the model only learns key by key.
+        expect(after.recent.keys.every((key) => key.run === 1)).toBe(true);
+        expect(after.recent.from).toBe(model.slip.n);
+        expect(after.model.slip.w).toEqual(trainModel(model, session).slip.w);
+      }
+      expect(after.recent.n).toBe(after.model.slip.n);
+      model = after.model;
+      kept[device] = after.recent;
+    }
+    expect(soundWeights(model.slip.w)).toBe(true);
+  });
+
+  it("keeps the slip weights learned key by key when the fit doesn't settle", () => {
+    const typist = makeTypist(11);
+    let state = { model: emptyModel(), recent: none };
+    for (let run = 1; run <= 5; run++)
+      state = learnRun(state.model, state.recent, typeRun(typist, run));
+    const trained = trainModel(state.model, typeRun(typist, 6));
+    const recent = keepRecent(state.recent, typeRun(typist, 6));
+    const once = { ...REFIT, steps: 1 };
+    expect(fitSlips(trained, recent, once).converged).toBe(false);
+    expect(refitModel(trained, recent, once).slip.w).toEqual(trained.slip.w);
+  });
+
+  it("stays sound through 100 perfect runs, then runs full of slips", () => {
+    let state = { model: emptyModel(), recent: none };
+    for (let run = 1; run <= 100; run++)
+      state = learnRun(state.model, state.recent, typeRun(perfectly(12), run));
+    const calm = state.model.slip.w[0] ?? 0;
+    expect(soundWeights(state.model.slip.w)).toBe(true);
+    const sloppy = { ...makeTypist(12), baseSlip: 0.3 };
+    for (let run = 101; run <= 110; run++) {
+      state = learnRun(state.model, state.recent, typeRun(sloppy, run));
+      expect(soundWeights(state.model.slip.w)).toBe(true);
+    }
+    // It notices: the baseline rises a long way.
+    expect((state.model.slip.w[0] ?? 0) - calm).toBeGreaterThan(2);
+  });
+
+  it("drops a prior that can't be right, even when the weights are sound", () => {
+    const learned = trainModel(emptyModel(), typeRun(makeTypist(13), 1));
+    const damaged = {
+      ...learned,
+      anchor: { slip: learned.slip.w.map((v, i) => (i === 0 ? -965000 : v)), time: learned.time.w },
+    };
+    const repaired = repairModel(damaged);
+    expect(repaired.anchor).toBeUndefined();
+    expect(repaired.slip.w).toEqual(learned.slip.w);
+    let state = { model: damaged as typeof learned, recent: none };
+    for (let run = 2; run <= 8; run++)
+      state = learnRun(state.model, state.recent, typeRun(makeTypist(13), run));
+    expect(state.model.anchor).toBeUndefined();
+    expect(Math.max(...state.model.slip.w.map(Math.abs))).toBeLessThan(MAX_WEIGHT);
+    // And a new model won't start from one.
+    const bad = { slip: damaged.anchor.slip, time: learned.time.w, typists: 9 };
+    expect(emptyModel(bad).anchor).toBeUndefined();
+    expect(emptyModel(bad).slip.w).toEqual(emptyModel().slip.w);
   });
 });

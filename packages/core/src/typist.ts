@@ -10,7 +10,7 @@ import type { SessionState } from "./session.js";
  */
 export function createTypist() {
   let model = emptyModel();
-  let recent: Recent = { from: 0, keys: [] };
+  let recent: Recent = { from: 0, n: 0, keys: [] };
   return {
     learn(session: SessionState) {
       if (session.status !== "finished") throw new Error("Finish the session before learning");
