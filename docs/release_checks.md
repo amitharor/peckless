@@ -1,7 +1,9 @@
 # Public release checks
 
 Record the candidate commit, the reviewer and the outcome of each step in
-the release PR. Keep the repository private until every step passes.
+the release PR. Use a `release/` branch for the candidate. Its PR runs the
+history scan and the Chromium, Firefox and WebKit suites. Record the results
+alongside the manual checks below. Keep the repository private until every step passes.
 
 1. **History.** In a fresh full clone, fetch every branch and tag and run
    `gitleaks git --redact --log-opts="--all" .`. Look through old
