@@ -59,7 +59,6 @@ export {
 } from "./layout.js";
 export { CHARS_PER_WORD, type SessionSummary, summarizeSession } from "./metrics.js";
 export {
-  averageModels,
   calibration,
   calibrationError,
   describe,
@@ -82,7 +81,6 @@ export {
   type ModelQuality,
   modelQuality,
   type Prior,
-  repairModel,
   riskRatio,
   slipChance,
   soundWeights,
@@ -190,6 +188,14 @@ export {
   type Typist,
   typeRun,
 } from "./simulate.js";
+export {
+  averageModels,
+  modelMark,
+  type ReadModel,
+  readBandit,
+  readModel,
+  repairModel,
+} from "./stored.js";
 export {
   applyLesson,
   chooseFocus,
