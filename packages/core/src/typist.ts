@@ -1,11 +1,5 @@
-import {
-  emptyModel,
-  factors,
-  hardestWords,
-  modelQuality,
-  trainModel,
-  wordDifficulty,
-} from "./model.js";
+import { emptyModel, factors, hardestWords, modelQuality, wordDifficulty } from "./model.js";
+import { learnRun, type Recent } from "./refit.js";
 import type { SessionState } from "./session.js";
 
 /**
@@ -16,10 +10,11 @@ import type { SessionState } from "./session.js";
  */
 export function createTypist() {
   let model = emptyModel();
+  let recent: Recent = { from: 0, keys: [] };
   return {
     learn(session: SessionState) {
       if (session.status !== "finished") throw new Error("Finish the session before learning");
-      model = trainModel(model, session);
+      ({ model, recent } = learnRun(model, recent, session));
       return modelQuality(model);
     },
     analyze() {
