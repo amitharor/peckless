@@ -13,12 +13,10 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   averageModels,
-  baseKey,
   createRandom,
   emptyModel,
   expectedMs,
   FEATURES,
-  keystrokes,
   makeTypist,
   modelQuality,
   type SessionState,
@@ -29,6 +27,17 @@ import {
   trainModel,
   typeRun,
 } from "../packages/core/src/index.js";
+import { DRIFT, drift } from "./drift.js";
+import {
+  batchLinear,
+  boosted,
+  mlp,
+  naiveBayes,
+  Online,
+  type Predictor,
+  type Row,
+  rows,
+} from "./learners.js";
 
 const TYPISTS = 40;
 const TRAIN_RUNS = 20;
@@ -39,22 +48,6 @@ const clamp = (p: number) => Math.min(1 - 1e-6, Math.max(1e-6, p));
 const logLoss = (p: number, y: boolean) => -(y ? Math.log(clamp(p)) : Math.log(1 - clamp(p)));
 const mean = (values: ReadonlyArray<number>) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
-
-interface Row {
-  readonly char: string;
-  readonly x: ReadonlyArray<number>;
-  readonly slipped: boolean;
-  readonly gapMs: number | null;
-}
-
-/** Each first try of a run, with the key it was for. */
-function rows(session: SessionState): Row[] {
-  const strokes = keystrokes(session);
-  return strokes.map((stroke, at) => ({
-    ...stroke,
-    char: baseKey(session.attempts[at]?.expected ?? " "),
-  }));
-}
 
 const train = (model: TypistModel, runs: ReadonlyArray<SessionState>) =>
   runs.reduce((current, run) => trainModel(current, run), model);
@@ -113,6 +106,50 @@ const runsOf = typists.map((typist) =>
 );
 const fullModels = runsOf.map((runs) => train(emptyModel(), runs.slice(0, TRAIN_RUNS)));
 
+// The research learners must match the app before anything is built on
+// them: the same weights as trainModel, to the last bit that matters.
+{
+  const check = new Online(FEATURES.length).learnAll(
+    (runsOf[0] ?? []).slice(0, TRAIN_RUNS).flatMap(rows),
+  );
+  const app = fullModels[0];
+  const gap = Math.max(
+    ...(app?.slip.w ?? []).map((w, i) => Math.abs(w - (check.slipW[i] ?? 0))),
+    ...(app?.time.w ?? []).map((w, i) => Math.abs(w - (check.timeW[i] ?? 0))),
+  );
+  if (!(gap < 1e-12)) throw new Error(`research learner drifted from the app by ${gap}`);
+}
+
+const SIZE = FEATURES.length;
+const trees = new Map<string, number[]>();
+const OTHERS: ReadonlyArray<readonly [string, (seen: ReadonlyArray<Row>) => Predictor]> = [
+  ["Same model, fitted offline", (seen) => batchLinear(seen, SIZE)],
+  ["Naive Bayes", (seen) => naiveBayes(seen, SIZE)],
+  [
+    "Decision tree",
+    (seen) => {
+      const model = boosted(seen, { rounds: 1, depth: 4, shrink: 1, minLeaf: 20 });
+      trees.set("Decision tree", [...(trees.get("Decision tree") ?? []), model.nodes]);
+      return model;
+    },
+  ],
+  [
+    "Gradient boosted trees",
+    (seen) => {
+      const model = boosted(seen, { rounds: 100, depth: 3, shrink: 0.1, minLeaf: 20 });
+      trees.set("Gradient boosted trees", [
+        ...(trees.get("Gradient boosted trees") ?? []),
+        model.nodes,
+      ]);
+      return model;
+    },
+  ],
+  [
+    "Small neural network",
+    (seen) => mlp(seen, SIZE, { hidden: 8, passes: 10, rate: 0.01, seed: 5 }),
+  ],
+];
+
 const results: Record<string, Record<number, Score[]>> = {};
 const add = (name: string, runs: number, value: Score) => {
   const byRuns = results[name] ?? {};
@@ -159,6 +196,19 @@ for (const [who, runs] of runsOf.entries()) {
         (row) => Math.log(expectedMs(cold, row.x)),
       ),
     );
+    // Other kinds of model on exactly the same keys (section 5).
+    for (const [name, make] of OTHERS) {
+      const model = make(trainRows);
+      add(
+        name,
+        count,
+        score(
+          test,
+          (row) => model.slip(row.x),
+          (row) => model.logTime(row.x),
+        ),
+      );
+    }
     const warm = train(emptyModel(prior), seen);
     add(
       "Typing model + prior",
@@ -299,11 +349,25 @@ const leaning = FEATURES.slice(1).map((feature, at) => {
   const change = (picked: ReadonlyArray<number>) =>
     mean(picked.map((i) => masked[i] ?? 0)) / mean(picked.map((i) => fullBrier[i] ?? 0)) - 1;
   const all = masked.map((_, i) => i);
+  // The same habit taken away before training, so the other weights can
+  // take up what it carried.
+  const retrained = runsOf.map((runs, who) => {
+    const model = new Online(SIZE, { kind: "app" }, new Set([index])).learnAll(
+      runs.slice(0, TRAIN_RUNS).flatMap(rows),
+    );
+    return mean((tests[who] ?? []).map((row) => (model.slip(row.x) - Number(row.slipped)) ** 2));
+  });
+  const added = (picked: ReadonlyArray<number>) =>
+    mean(picked.map((i) => retrained[i] ?? 0)) / mean(picked.map((i) => fullBrier[i] ?? 0)) - 1;
+  const without = interval(all.length, added, 41 + index);
   return {
     label: feature.label,
     used,
     change: change(all),
     ...interval(all.length, change, 21 + index),
+    added: added(all),
+    addedLow: without.low,
+    addedHigh: without.high,
   };
 });
 
@@ -324,6 +388,21 @@ const spread = (values: ReadonlyArray<number>, digits: number, seed: number) => 
   );
   return `${mean(values).toFixed(digits)} (${low.toFixed(digits)} to ${high.toFixed(digits)})`;
 };
+
+// 5 and 6. Other kinds of model, and a habit that goes away.
+const medianNodes = (name: string) => {
+  const sizes = [...(trees.get(name) ?? [])].sort((a, b) => a - b);
+  return sizes[Math.floor((sizes.length - 1) / 2)] ?? 0;
+};
+const OTHER_ROWS: ReadonlyArray<readonly [string, string, string, string]> = [
+  ["Typing model", `${2 * SIZE}`, "yes", "yes"],
+  ["Same model, fitted offline", `${2 * SIZE}`, "no", "yes"],
+  ["Naive Bayes", `${3 * SIZE + 2}`, "yes", "yes"],
+  ["Decision tree", `${medianNodes("Decision tree")} nodes`, "no", "mostly"],
+  ["Gradient boosted trees", `${medianNodes("Gradient boosted trees")} nodes`, "no", "no"],
+  ["Small neural network", `${2 * (8 * SIZE + 8 + 8 + 1)}`, "no", "no"],
+];
+const driftStudy = drift(TYPISTS);
 
 // The report.
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
@@ -398,28 +477,35 @@ ${shownRow("Slips, typing model + prior", shownWarm)}
 ${shownRow("Timing, typing model", timedCold)}
 ${shownRow("Timing, typing model + prior", timedWarm)}
 
-## 3. What the slip model leans on
+## 3. What each habit adds
 
-Each habit switched off in turn when predicting the unseen runs, with the
-model left as trained. The change is in the Brier score (mean squared error
-of the slip chance; the full model scores ${mean(fullBrier).toFixed(4)}), so
-positive means the predictions got worse without it. In brackets, a 90%
-interval from resampling the typists. This measures how much the model
-relies on a habit, not whether the habit causes slips.
+Two ways to ask what a habit is worth to the slip model, both scored by
+the Brier score on the unseen runs (mean squared error of the slip chance;
+the full model scores ${mean(fullBrier).toFixed(4)}). Positive means the predictions got worse
+without the habit. In brackets, a 90% interval from resampling the typists.
 
-| Habit switched off | Keys it applies to | Brier change |
-| --- | --- | --- |
+- **Switched off:** the trained model, with the habit set to zero when
+  predicting. How much the model relies on it.
+- **Trained without:** a model trained from the start without the habit,
+  so the others can take up what it carried. How much it adds that the
+  others can't.
+
+Neither says whether a habit causes slips.
+
+| Habit | Keys it applies to | Switched off | Trained without |
+| --- | --- | --- | --- |
 ${[...leaning]
   .sort((a, b) => b.change - a.change)
-  .map(
-    (row) =>
-      `| ${row.label} | ${row.used} | ${row.used === 0 ? "never seen" : `${pct2(row.change)} (${pct2(row.low)} to ${pct2(row.high)})${row.low > 0 ? "" : ", not clear"}`} |`,
+  .map((row) =>
+    row.used === 0
+      ? `| ${row.label} | 0 | never seen | never seen |`
+      : `| ${row.label} | ${row.used} | ${pct2(row.change)} (${pct2(row.low)} to ${pct2(row.high)})${row.low > 0 ? "" : ", not clear"} | ${pct2(row.added)} (${pct2(row.addedLow)} to ${pct2(row.addedHigh)})${row.addedLow > 0 ? "" : ", not clear"} |`,
   )
   .join("\n")}
 
 Simulated Flow runs are lowercase words, so capitals and symbols never come
-up. A habit can look unused here when another one carries the same
-information, since the model was trained with both.
+up. When a habit matters switched off but not when trained without, another
+habit carries the same information and takes over.
 
 ## 4. Choosing the kind of drill
 
@@ -446,6 +532,56 @@ rewards, over ${ROUNDS} drills. In brackets, a 90% interval from resampling them
   1,
   14,
 )}% |
+
+## 5. Other kinds of model
+
+The same keys and the same 16 habits, learned other ways, scored like
+section 1 (improvement over your own average, 90% interval). "Numbers"
+is what the model keeps (for the trees, the median over every fit). Time and
+memory measured on one machine are in [model_speed.md](model_speed.md)
+(\`pnpm research:speed\`), since timings differ from run to run.
+
+| Model | Slip, after ${EARLY_RUNS} runs | Time, after ${EARLY_RUNS} runs | Slip, after ${TRAIN_RUNS} runs | Time, after ${TRAIN_RUNS} runs | Numbers | Learns key by key | Says why |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${OTHER_ROWS.map(
+  ([name, numbers, online, why]) =>
+    `| ${name} | ${[EARLY_RUNS, TRAIN_RUNS]
+      .map((runs) => {
+        const slip = relative(name, runs, (s) => s.slipLoss);
+        const time = relative(name, runs, (s) => s.timeError);
+        return `${range(slip)} | ${range(time)}`;
+      })
+      .join(" | ")} | ${numbers} | ${online} | ${why} |`,
+).join("\n")}
+
+"Says why" is whether a prediction can be read back as habits, as the app
+does ("2.1× as likely on pairs like ed"): each habit's weight in the
+regressions, each habit's ratio in naive Bayes, a few yes or no questions
+in a small tree, and no single reading for a hundred trees or a hidden
+layer.
+
+## 6. When a habit goes away
+
+Each typist types ${DRIFT.BEFORE} runs, then fixes one habit (${DRIFT.habit}
+stop costing them slips) and types ${DRIFT.AFTER} more. The same typist without the fix
+is the control. The odds are the median, over typists, of the slip odds
+each way of learning gives the habit; the typists' real median before the
+fix is ${driftStudy.truth.toFixed(2)}. "Halved" is how many runs after the fix the median
+learned effect takes to fall to half (on the log odds scale). "Wobble" is
+how much the learned effect moves from run to run in the control, as a
+standard deviation of log odds. Loss is the slip log loss on ${DRIFT.TEST} later runs.
+
+| Way of learning | Odds at the fix | 10 runs later | 20 runs later | Halved in | Control odds at the end | Wobble | Loss, fixed | Loss, control |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+${driftStudy.rows
+  .map(
+    (row) =>
+      `| ${row.name} | ${row.oddsAtFix.toFixed(2)} | ${row.odds10.toFixed(2)} | ${row.odds20.toFixed(2)} | ${row.halvedIn === null ? `not in ${DRIFT.AFTER} runs` : `${row.halvedIn} runs`} | ${row.controlOdds.toFixed(2)} | ${row.wobble.toFixed(3)} | ${row.lossFixed.toFixed(4)} | ${row.lossControl.toFixed(4)} |`,
+  )
+  .join("\n")}
+
+The change detector restarted the learning rate ${driftStudy.rows[3]?.restartsFixed ?? 0} times across the
+typists who fixed the habit and ${driftStudy.rows[3]?.restartsControl ?? 0} times across those who didn't.
 
 ## What this does not show
 
