@@ -26,8 +26,8 @@ with a 90% interval from resampling the 40 typists.
 | -------------------- | ------------------------------ | ----------------------------- | --------------------------- | ------------------------------ |
 | Your average         | 0.1457, baseline               | 0.1211, baseline              | 0.1447, baseline            | 0.1206, baseline               |
 | Per key counts       | 0.1495, -2.6% (-4.4% to -1.0%) | 0.1229, -1.5% (-3.1% to 0.0%) | 0.1410, 2.6% (1.6% to 3.6%) | 0.1131, 6.2% (5.3% to 7.1%)    |
-| Typing model         | 0.1436, 1.5% (0.7% to 2.2%)    | 0.1066, 11.9% (8.8% to 14.5%) | 0.1378, 4.8% (3.8% to 5.7%) | 0.1005, 16.7% (15.4% to 18.1%) |
-| Typing model + prior | 0.1398, 4.0% (3.2% to 4.9%)    | 0.1057, 12.7% (9.9% to 15.1%) | 0.1365, 5.7% (4.7% to 6.6%) | 0.1004, 16.8% (15.5% to 18.2%) |
+| Typing model         | 0.1435, 1.5% (0.8% to 2.2%)    | 0.1066, 11.9% (8.8% to 14.5%) | 0.1378, 4.8% (3.9% to 5.7%) | 0.1005, 16.7% (15.4% to 18.1%) |
+| Typing model + prior | 0.1396, 4.2% (3.3% to 5.0%)    | 0.1057, 12.7% (9.9% to 15.1%) | 0.1364, 5.7% (4.8% to 6.7%) | 0.1004, 16.8% (15.5% to 18.2%) |
 
 ## 2. How soon a model is useful
 
@@ -52,7 +52,7 @@ shown, never drops back below the bar by run 20.
 
 | Side and model               | Median runs to show | Median keys then | Never shown by run 20 | Stays shown |
 | ---------------------------- | ------------------- | ---------------- | --------------------- | ----------- |
-| Slips, typing model          | 18 (9 min)          | 1,559            | 15 of 40              | 24 of 25    |
+| Slips, typing model          | 17.5 (8.75 min)     | 1,559            | 15 of 40              | 23 of 25    |
 | Slips, typing model + prior  | 6 (3 min)           | 541              | 0 of 40               | 39 of 40    |
 | Timing, typing model         | 16 (8 min)          | 1,538            | 8 of 40               | 32 of 32    |
 | Timing, typing model + prior | 6 (3 min)           | 535              | 0 of 40               | 40 of 40    |
@@ -74,21 +74,21 @@ Neither says whether a habit causes slips.
 
 | Habit                                     | Keys it applies to | Switched off                        | Trained without                     |
 | ----------------------------------------- | ------------------ | ----------------------------------- | ----------------------------------- |
-| pairs like ed, un, ki and ft              | 866                | 0.62% (0.37% to 0.91%)              | 0.59% (0.35% to 0.85%)              |
-| two keys on the same side of the keyboard | 5152               | 0.35% (0.02% to 0.72%)              | 0.16% (-0.04% to 0.40%), not clear  |
-| the outer keys, like q, a, z and p        | 1904               | 0.33% (0.07% to 0.61%)              | 0.20% (0.02% to 0.39%)              |
-| the space bar                             | 3620               | 0.29% (0.24% to 0.34%)              | 0.17% (0.14% to 0.21%)              |
-| jumps between top and bottom rows         | 2887               | 0.27% (0.12% to 0.42%)              | 0.11% (0.02% to 0.20%)              |
-| moves up or down a row                    | 5584               | 0.24% (0.09% to 0.40%)              | 0.07% (0.02% to 0.13%)              |
-| keys off the middle row                   | 12762              | 0.21% (0.08% to 0.34%)              | 0.00% (-0.04% to 0.03%), not clear  |
-| the last third of a run                   | 6757               | 0.09% (0.01% to 0.17%)              | -0.01% (-0.08% to 0.07%), not clear |
+| pairs like ed, un, ki and ft              | 866                | 0.61% (0.36% to 0.90%)              | 0.58% (0.35% to 0.84%)              |
+| the space bar                             | 3620               | 0.35% (0.30% to 0.40%)              | 0.20% (0.16% to 0.24%)              |
+| two keys on the same side of the keyboard | 5152               | 0.34% (0.02% to 0.71%)              | 0.16% (-0.03% to 0.41%), not clear  |
+| the outer keys, like q, a, z and p        | 1904               | 0.31% (0.06% to 0.58%)              | 0.19% (0.02% to 0.38%)              |
+| jumps between top and bottom rows         | 2887               | 0.25% (0.11% to 0.40%)              | 0.11% (0.02% to 0.20%)              |
+| moves up or down a row                    | 5584               | 0.22% (0.07% to 0.37%)              | 0.07% (0.02% to 0.12%)              |
+| keys off the middle row                   | 12762              | 0.14% (0.02% to 0.26%)              | 0.00% (-0.04% to 0.03%), not clear  |
+| the last third of a run                   | 6757               | 0.07% (0.00% to 0.15%)              | -0.01% (-0.08% to 0.07%), not clear |
 | the key right after a slip                | 644                | 0.07% (-0.03% to 0.16%), not clear  | 0.05% (-0.03% to 0.13%), not clear  |
-| the first seconds of a run                | 3283               | 0.00% (-0.08% to 0.10%), not clear  | -0.06% (-0.12% to 0.00%), not clear |
+| the first seconds of a run                | 3283               | 0.00% (-0.08% to 0.09%), not clear  | -0.06% (-0.13% to 0.00%), not clear |
 | double letters (ll, ee)                   | 408                | 0.00% (-0.01% to 0.01%), not clear  | 0.00% (-0.01% to 0.01%), not clear  |
 | capitals and shifted symbols              | 0                  | never seen                          | never seen                          |
 | numbers and symbols                       | 0                  | never seen                          | never seen                          |
-| the first letter of a word                | 3781               | -0.02% (-0.08% to 0.05%), not clear | -0.02% (-0.08% to 0.03%), not clear |
-| keys like w, s, x, o and l                | 3280               | -0.03% (-0.08% to 0.02%), not clear | -0.01% (-0.06% to 0.03%), not clear |
+| the first letter of a word                | 3781               | -0.02% (-0.08% to 0.04%), not clear | -0.02% (-0.08% to 0.03%), not clear |
+| keys like w, s, x, o and l                | 3280               | -0.02% (-0.08% to 0.03%), not clear | -0.01% (-0.05% to 0.03%), not clear |
 
 Simulated Flow runs are lowercase words, so capitals and symbols never come
 up. When a habit matters switched off but not when trained without, another
@@ -114,7 +114,7 @@ memory measured on one machine are in [model_speed.md](model_speed.md)
 
 | Model                              | Slip, after 3 runs       | Time, after 3 runs      | Slip, after 20 runs  | Time, after 20 runs     | Numbers    | Learns key by key | Says why |
 | ---------------------------------- | ------------------------ | ----------------------- | -------------------- | ----------------------- | ---------- | ----------------- | -------- |
-| Typing model                       | 1.5% (0.7% to 2.2%)      | 11.9% (8.8% to 14.5%)   | 4.8% (3.8% to 5.7%)  | 16.7% (15.4% to 18.1%)  | 32         | yes, then a refit | yes      |
+| Typing model                       | 1.5% (0.8% to 2.2%)      | 11.9% (8.8% to 14.5%)   | 4.8% (3.9% to 5.7%)  | 16.7% (15.4% to 18.1%)  | 32         | yes, then a refit | yes      |
 | Key by key only, without the refit | -0.0% (-0.6% to 0.4%)    | 6.6% (3.6% to 9.2%)     | 3.1% (2.4% to 3.8%)  | 11.2% (8.9% to 13.4%)   | 32         | yes               | yes      |
 | Same model, fitted offline         | 0.2% (-1.0% to 1.5%)     | 11.8% (10.2% to 13.5%)  | 5.0% (3.7% to 6.2%)  | 14.1% (12.5% to 15.9%)  | 32         | no                | yes      |
 | Naive Bayes                        | -6.2% (-8.6% to -3.8%)   | -8.9% (-14.6% to -3.8%) | 3.2% (1.4% to 5.0%)  | -6.5% (-10.2% to -3.0%) | 50         | yes               | yes      |
@@ -141,7 +141,7 @@ standard deviation of log odds. Loss is the slip log loss on 5 later runs.
 
 | Way of learning                                  | Odds at the fix | 10 runs later | 20 runs later | Halved in      | Control odds at the end | Wobble | Loss, fixed | Loss, control |
 | ------------------------------------------------ | --------------- | ------------- | ------------- | -------------- | ----------------------- | ------ | ----------- | ------------- |
-| The app: key by key, then a refit on recent runs | 1.74            | 1.41          | 1.17          | 14 runs        | 2.08                    | 0.125  | 0.1212      | 0.1387        |
+| The app: key by key, then a refit on recent runs | 1.72            | 1.40          | 1.16          | 14 runs        | 2.05                    | 0.125  | 0.1213      | 0.1387        |
 | Key by key only, as before the refit             | 1.19            | 1.18          | 1.18          | not in 20 runs | 1.40                    | 0.051  | 0.1216      | 0.1399        |
 | A rate that never falls (0.1)                    | 1.43            | 1.39          | 1.33          | not in 20 runs | 1.98                    | 0.126  | 0.1207      | 0.1394        |
 | Refit on the last 10 runs                        | 1.37            | 1.02          | 0.99          | 7 runs         | 1.67                    | 0.188  | 0.1238      | 0.1410        |
@@ -149,6 +149,29 @@ standard deviation of log odds. Loss is the slip log loss on 5 later runs.
 
 The change detector restarted the learning rate 12 times across the
 typists who fixed the habit and 29 times across those who didn't.
+
+## 7. Hard cases for the refit
+
+The slip refit is Newton's method with a line search. Across the 737 refits
+in training above (every typist, every run with enough keys), it settled
+in 737 of 737, in a median of 3 steps and at most 4.
+
+The simulated typists always slip now and then, so that doesn't test a
+window with no slips at all, where the slip baseline has no finite best
+value. Here each typist first types runs with no slips, then one ordinary
+run. "Baseline" is the range, over typists, of the slip chance for a key
+with no habits; the app starts at 5%.
+
+| Runs with no slips | Fits settled | Largest weight | Baseline       |
+| ------------------ | ------------ | -------------- | -------------- |
+| 2                  | 40 of 40     | 4.65           | 0.95% to 4.00% |
+| 5                  | 40 of 40     | 5.03           | 0.65% to 1.72% |
+| 10                 | 40 of 40     | 5.35           | 0.47% to 1.19% |
+| 20                 | 40 of 40     | 5.63           | 0.36% to 0.90% |
+
+Before the line search and the baseline's ridge, one such case (two runs
+with no slips, then one with two slips) set the baseline weight to about
+minus 965,000.
 
 ## What this does not show
 

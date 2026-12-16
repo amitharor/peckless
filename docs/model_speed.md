@@ -16,10 +16,10 @@ between rows is what holds. The quality of each model is in
 
 | Model                                              | Take in a run | Predict a key |
 | -------------------------------------------------- | ------------- | ------------- |
-| Typing model (the app: key by key, then the refit) | 7.72 ms       | 0.45 µs       |
-| Key by key only, without the refit                 | 0.02 ms       | 0.09 µs       |
-| Same model, fitted offline                         | 14.20 ms      | 0.09 µs       |
-| Naive Bayes                                        | 2.25 ms       | 0.26 µs       |
-| Decision tree                                      | 2.71 ms       | 0.08 µs       |
-| Gradient boosted trees                             | 183.94 ms     | 3.01 µs       |
-| Small neural network                               | 83.03 ms      | 1.10 µs       |
+| Typing model (the app: key by key, then the refit) | 6.83 ms       | 0.46 µs       |
+| Key by key only, without the refit                 | 0.02 ms       | 0.10 µs       |
+| Same model, fitted offline                         | 13.39 ms      | 0.09 µs       |
+| Naive Bayes                                        | 2.19 ms       | 0.23 µs       |
+| Decision tree                                      | 2.57 ms       | 0.10 µs       |
+| Gradient boosted trees                             | 202.83 ms     | 3.08 µs       |
+| Small neural network                               | 87.48 ms      | 1.07 µs       |
