@@ -9,8 +9,18 @@ commit always gives the same file, and CI fails if it doesn't.
 - `packages/core/src/simulate.ts` makes typists with planted habits, types
   runs for them, and simulates the drill picker.
 - `experiment.ts` compares the model with simpler predictors, measures how
-  soon each becomes useful, switches habits off one at a time to see what
-  the slip model leans on, and tests the drill bandit.
+  soon each becomes useful (on later runs, and by the app's own rule), takes
+  each habit away when predicting and when training, tests the drill
+  bandit, compares other kinds of model, and follows a habit that goes away.
+- `learners.ts` writes the app's online regressions out so they can be
+  varied, plus the models they are compared with: the same regressions
+  fitted offline, naive Bayes, a tree, boosted trees and a small neural
+  network. The experiment stops if its copy of the app's model ever gives
+  different weights from the app's own code.
+- `drift.ts` is the study of a habit that goes away.
+- `speed.ts` (`pnpm research:speed`) times each model on this machine and
+  writes [docs/model_speed.md](../docs/model_speed.md). Timings vary, so
+  CI doesn't compare them.
 
 ## A study with real typists
 
