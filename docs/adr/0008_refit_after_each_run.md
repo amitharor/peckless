@@ -31,9 +31,9 @@ Then it fits both regressions again on the device's recent keys:
 - About 7 ms a run (docs/model_speed.md).
 
 The recent keys stay on the device. Only the weights sync, as before.
-The kept keys record how many keys the model had learned when this
-device last learned from a run. If the model has learned more since, it
-learned it on another device, so the kept keys are dropped and the model
+The kept keys record which model they belong to, by a mark of its counts
+and weights (`modelMark`). If the model has changed since this device last
+learned from a run, it learned on another device, so the kept keys are dropped and the model
 learns key by key until this device has 30 runs of its own. A few runs on
 one laptop can't overwrite what the other learned. A pasted, composed or
 unverified run changes nothing, not even by setting off a refit.
@@ -101,3 +101,19 @@ A second review found three more problems, each reproduced here first:
 
 A slip fit that doesn't converge now keeps the weights learned key by
 key; none of the experiment's fits has failed to converge.
+
+## Revision: marks, stored models, switching devices
+
+A third review found that two models with the same number of keys
+learned, from different runs, passed the check above, and that a stored
+weight that was a string of the right length crashed the repair. The
+kept keys now record a mark of the model (a hash of its counts and
+weights, in a fixed order, leaving out the drill choices), and every field
+of a stored model is checked before use (`readModel`, `readBandit`).
+
+It also asked what switching devices costs. docs/devices.md measures it:
+on one device or switching every 30 runs, nothing; switching every 10
+runs or more often, a fixed habit no longer fades within 30 runs and key
+times are predicted 13.1% better than the typist's average instead of
+15.6%. The rule stays as it is for now. Syncing the recent keys would give
+frequent switchers the refit, at the cost of them leaving the device.

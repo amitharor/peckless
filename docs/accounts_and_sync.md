@@ -41,7 +41,8 @@ One thing stays on the device and never syncs: the recent keys the model
 refits on after each run, up to the last 30 runs. Each is kept as the
 habits that applied, whether it slipped and how long it took, not which
 letter it was. If the model learns on another device in the meantime,
-they are dropped and start again. Signing out, resetting progress or
+they are dropped and start again, so someone who switches devices often
+gets less from the refit ([devices.md](devices.md)). Signing out, resetting progress or
 deleting the account removes them.
 
 ## How sync works

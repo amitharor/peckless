@@ -106,7 +106,17 @@ Some smaller choices matter just as much:
   this one last practised (a new laptop, or switching between two), the
   keys kept here no longer tell its recent story: they are dropped, and the
   model learns key by key until this device has 30 runs of its own. So a
-  few local runs can't overwrite what another device learned. When two devices disagree,
+  few local runs can't overwrite what another device learned. Each window
+  records the model it belongs to by a mark of the model's counts and
+  weights, so two models that learned the same number of keys can't be
+  mistaken for each other. The cost falls on anyone who switches often:
+  switching every 10 runs, a fixed habit no longer fades within 30 runs
+  and key times are predicted 13.1% better than your average instead of
+  15.6% ([devices.md](devices.md)).
+- **Stored models are checked.** Every field of a model read from the
+  browser or the database is checked before it is used: weights, counts,
+  the per habit counts, the score and its calibration, the prior and the
+  drill choices. What can be put right is; what is still sound is kept. When two devices disagree,
   the one that has seen more keys wins.
 
 ## Starting from everyone, ending with you
