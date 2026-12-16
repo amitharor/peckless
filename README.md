@@ -168,7 +168,7 @@ flowchart LR
 | **Sync**        | Offline first. Additive per device counters merge without conflicts; versioned writes; live push between open devices.                                                                                                                                 |
 | **Auth**        | Passkeys and GitHub. An OAuth 2.1 server with consent, so assistants get read only access through MCP. [Connector](docs/mcp.md)                                                                                                                        |
 | **Data**        | Postgres reached through a role that can only touch rows. Export, reset and delete from the app.                                                                                                                                                       |
-| **Quality**     | 210 unit tests, 43 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
+| **Quality**     | 211 unit tests, 44 browser tests in Chromium, Firefox and WebKit against a real database, axe accessibility checks on every screen in both themes, strict TypeScript, Biome, a bundle budget, conventional commits.                                    |
 | **Design**      | A written [design system](docs/design.md) with templates every screen follows. Captures and clips are regenerated from the real app.                                                                                                                   |
 
 **Stack:** TypeScript · React 19 · Vite · CSS Modules · Vitest · Playwright ·
