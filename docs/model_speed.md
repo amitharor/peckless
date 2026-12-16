@@ -6,16 +6,20 @@ Timings change from run to run and machine to machine; the comparison
 between rows is what holds. The quality of each model is in
 [experiment.md](experiment.md), section 5.
 
-- **Take in a run:** the app's model learns the 20th run's keys on top of
-  the first 19; the others can't add keys one at a time, so they are
-  fitted again on all 20 runs (about 2,000 keys).
+- **Take in a run:** the app learns the 20th run's keys on top of the
+  first 19, then refits on its recent keys; key by key alone skips the
+  refit. The others are fitted again on all 20 runs (about 2,000 keys),
+  because that is how they are built here. That is a choice, not a limit:
+  naive Bayes could keep running counts, and the network could train on
+  the new keys only, which this doesn't measure.
 - **Predict a key:** one slip chance and one key time.
 
-| Model                      | Take in a run | Predict a key |
-| -------------------------- | ------------- | ------------- |
-| Typing model (the app)     | 0.02 ms       | 0.10 µs       |
-| Same model, fitted offline | 13.19 ms      | 0.10 µs       |
-| Naive Bayes                | 2.15 ms       | 0.26 µs       |
-| Decision tree              | 2.82 ms       | 0.08 µs       |
-| Gradient boosted trees     | 175.16 ms     | 3.05 µs       |
-| Small neural network       | 79.59 ms      | 1.11 µs       |
+| Model                                              | Take in a run | Predict a key |
+| -------------------------------------------------- | ------------- | ------------- |
+| Typing model (the app: key by key, then the refit) | 7.72 ms       | 0.45 µs       |
+| Key by key only, without the refit                 | 0.02 ms       | 0.09 µs       |
+| Same model, fitted offline                         | 14.20 ms      | 0.09 µs       |
+| Naive Bayes                                        | 2.25 ms       | 0.26 µs       |
+| Decision tree                                      | 2.71 ms       | 0.08 µs       |
+| Gradient boosted trees                             | 183.94 ms     | 3.01 µs       |
+| Small neural network                               | 83.03 ms      | 1.10 µs       |

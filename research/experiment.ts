@@ -17,8 +17,12 @@ import {
   emptyModel,
   expectedMs,
   FEATURES,
+  learnRun,
   makeTypist,
   modelQuality,
+  type Prior,
+  type Recent,
+  refitModel,
   type SessionState,
   simulateDrills,
   slipChance,
@@ -49,8 +53,19 @@ const logLoss = (p: number, y: boolean) => -(y ? Math.log(clamp(p)) : Math.log(1
 const mean = (values: ReadonlyArray<number>) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 
+/** What the app does after each run: learn the keys, keep them, refit on the recent ones. */
+interface Learning {
+  readonly model: TypistModel;
+  readonly recent: Recent;
+}
+const fresh = (prior?: Prior | null): Learning => ({
+  model: emptyModel(prior),
+  recent: { from: 0, keys: [] },
+});
+const learn = (from: Learning, runs: ReadonlyArray<SessionState>) =>
+  runs.reduce((state, run) => learnRun(state.model, state.recent, run), from);
 const train = (model: TypistModel, runs: ReadonlyArray<SessionState>) =>
-  runs.reduce((current, run) => trainModel(current, run), model);
+  learn({ model, recent: { from: 0, keys: [] } }, runs).model;
 
 /** The simple thing: per key counts, with the app's prior of 9 right and 1 wrong. */
 function tally(runs: ReadonlyArray<SessionState>) {
@@ -104,15 +119,19 @@ const typists: Typist[] = Array.from({ length: TYPISTS }, (_, id) => makeTypist(
 const runsOf = typists.map((typist) =>
   Array.from({ length: TRAIN_RUNS + TEST_RUNS }, (_, run) => typeRun(typist, run + 1)),
 );
-const fullModels = runsOf.map((runs) => train(emptyModel(), runs.slice(0, TRAIN_RUNS)));
+const fullLearning = runsOf.map((runs) => learn(fresh(), runs.slice(0, TRAIN_RUNS)));
+const fullModels = fullLearning.map((state) => state.model);
 
 // The research learners must match the app before anything is built on
-// them: the same weights as trainModel, to the last bit that matters.
+// them: the same weights as trainModel's key by key learning, to the last
+// bit that matters.
 {
   const check = new Online(FEATURES.length).learnAll(
     (runsOf[0] ?? []).slice(0, TRAIN_RUNS).flatMap(rows),
   );
-  const app = fullModels[0];
+  const app = (runsOf[0] ?? [])
+    .slice(0, TRAIN_RUNS)
+    .reduce((model, run) => trainModel(model, run), emptyModel());
   const gap = Math.max(
     ...(app?.slip.w ?? []).map((w, i) => Math.abs(w - (check.slipW[i] ?? 0))),
     ...(app?.time.w ?? []).map((w, i) => Math.abs(w - (check.timeW[i] ?? 0))),
@@ -123,6 +142,7 @@ const fullModels = runsOf.map((runs) => train(emptyModel(), runs.slice(0, TRAIN_
 const SIZE = FEATURES.length;
 const trees = new Map<string, number[]>();
 const OTHERS: ReadonlyArray<readonly [string, (seen: ReadonlyArray<Row>) => Predictor]> = [
+  ["Key by key only, without the refit", (seen) => new Online(SIZE).learnAll(seen)],
   ["Same model, fitted offline", (seen) => batchLinear(seen, SIZE)],
   ["Naive Bayes", (seen) => naiveBayes(seen, SIZE)],
   [
@@ -250,11 +270,10 @@ const MAX_RUNS = TRAIN_RUNS;
 const firstUseful = (prior: boolean, side: "slipLoss" | "timeError") =>
   runsOf.map((runs, who) => {
     const test = runs.slice(TRAIN_RUNS).flatMap(rows);
-    let model = prior
-      ? emptyModel(averageModels(fullModels.filter((_, other) => other !== who)))
-      : emptyModel();
+    let state = fresh(prior ? averageModels(fullModels.filter((_, other) => other !== who)) : null);
     for (let count = 1; count <= MAX_RUNS; count++) {
-      model = train(model, runs.slice(count - 1, count));
+      state = learn(state, runs.slice(count - 1, count));
+      const model = state.model;
       const trainRows = runs.slice(0, count).flatMap(rows);
       const rate = (trainRows.filter((row) => row.slipped).length + 1) / (trainRows.length + 2);
       const timed = trainRows.filter((row) => row.gapMs !== null);
@@ -296,14 +315,13 @@ const reached = (values: ReadonlyArray<number | null>, by: number) =>
 type Shown = { run: number | null; keys: number | null; stays: boolean };
 const appShows = (prior: boolean, side: "slipsTrusted" | "timingTrusted"): Shown[] =>
   runsOf.map((runs, who) => {
-    let model = prior
-      ? emptyModel(averageModels(fullModels.filter((_, other) => other !== who)))
-      : emptyModel();
+    let state = fresh(prior ? averageModels(fullModels.filter((_, other) => other !== who)) : null);
     let first: number | null = null;
     let keys: number | null = null;
     let stays = true;
     for (let count = 1; count <= MAX_RUNS; count++) {
-      model = train(model, runs.slice(count - 1, count));
+      state = learn(state, runs.slice(count - 1, count));
+      const model = state.model;
       const shown = modelQuality(model)[side];
       if (shown && first === null) {
         first = count;
@@ -351,11 +369,14 @@ const leaning = FEATURES.slice(1).map((feature, at) => {
   const all = masked.map((_, i) => i);
   // The same habit taken away before training, so the other weights can
   // take up what it carried.
-  const retrained = runsOf.map((runs, who) => {
-    const model = new Online(SIZE, { kind: "app" }, new Set([index])).learnAll(
-      runs.slice(0, TRAIN_RUNS).flatMap(rows),
+  // The refit decides the app's weights, so the habit is cleared from the
+  // kept keys and the model fitted again on them.
+  const retrained = fullLearning.map(({ model, recent }, who) => {
+    const keys = recent.keys.map((key) => ({ ...key, bits: key.bits & ~(1 << index) }));
+    const without = refitModel(model, { from: 0, keys });
+    return mean(
+      (tests[who] ?? []).map((row) => (slipChance(without, row.x) - Number(row.slipped)) ** 2),
     );
-    return mean((tests[who] ?? []).map((row) => (model.slip(row.x) - Number(row.slipped)) ** 2));
   });
   const added = (picked: ReadonlyArray<number>) =>
     mean(picked.map((i) => retrained[i] ?? 0)) / mean(picked.map((i) => fullBrier[i] ?? 0)) - 1;
@@ -395,7 +416,8 @@ const medianNodes = (name: string) => {
   return sizes[Math.floor((sizes.length - 1) / 2)] ?? 0;
 };
 const OTHER_ROWS: ReadonlyArray<readonly [string, string, string, string]> = [
-  ["Typing model", `${2 * SIZE}`, "yes", "yes"],
+  ["Typing model", `${2 * SIZE}`, "yes, then a refit", "yes"],
+  ["Key by key only, without the refit", `${2 * SIZE}`, "yes", "yes"],
   ["Same model, fitted offline", `${2 * SIZE}`, "no", "yes"],
   ["Naive Bayes", `${3 * SIZE + 2}`, "yes", "yes"],
   ["Decision tree", `${medianNodes("Decision tree")} nodes`, "no", "mostly"],
@@ -403,6 +425,7 @@ const OTHER_ROWS: ReadonlyArray<readonly [string, string, string, string]> = [
   ["Small neural network", `${2 * (8 * SIZE + 8 + 8 + 1)}`, "no", "no"],
 ];
 const driftStudy = drift(TYPISTS);
+const detector = driftStudy.rows.find((row) => row.name.includes("change detector"));
 
 // The report.
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
@@ -580,8 +603,8 @@ ${driftStudy.rows
   )
   .join("\n")}
 
-The change detector restarted the learning rate ${driftStudy.rows[3]?.restartsFixed ?? 0} times across the
-typists who fixed the habit and ${driftStudy.rows[3]?.restartsControl ?? 0} times across those who didn't.
+The change detector restarted the learning rate ${detector?.restartsFixed ?? 0} times across the
+typists who fixed the habit and ${detector?.restartsControl ?? 0} times across those who didn't.
 
 ## What this does not show
 
