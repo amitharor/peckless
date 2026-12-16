@@ -16,15 +16,19 @@ neural network predicted key times better (15 to 16%, against 11.2%).
 
 After every run the app still learns the run key by key, which keeps the
 honest score (each key predicted before it is learned) and the counts.
-Then it fits both regressions exactly on the device's recent keys:
+Then it fits both regressions again on the device's recent keys:
 
 - The last 30 runs, at most 6,000 keys, each kept as habit bits, whether
   it slipped and its timing. No letters.
 - Each run counts half as much as one 12 runs newer.
-- Newton's method for slips and a closed form ridge solve for log time,
-  with a ridge of 3 keys pulling toward the prior the model started from,
-  or toward no effect.
-- About 8 ms a run (docs/model_speed.md).
+- Newton's method with a backtracking line search for slips, run to
+  convergence (at most 25 steps; 3 or 4 in practice), and a closed form
+  ridge solve for log time. A ridge of 3 keys pulls each habit toward the
+  prior the model started from, or toward no effect, and a ridge of 1 key
+  pulls the slip baseline toward where it started.
+- A fit with any weight that isn't finite or is above 20 is thrown away
+  for the weights learned key by key.
+- About 7 ms a run (docs/model_speed.md).
 
 The recent keys stay on the device. Only the weights sync, as before. A
 device that didn't learn the model itself leaves the refit off until it
@@ -41,7 +45,7 @@ From docs/experiment.md, on 40 simulated typists:
 - A fixed habit's learned effect halves in 14 runs, against not at all
   in 20. A 10 run window halves it in 7 but wobbles half again as much
   when nothing changed, and predicts later runs worse.
-- Slip habits show after a median of 18 runs without a prior, against
+- Slip habits show after a median of 17.5 runs without a prior, against
   more than 20 for most typists before.
 
 ## Alternatives
@@ -58,3 +62,22 @@ From docs/experiment.md, on 40 simulated typists:
 Up to about 120 KB of recent keys in the browser's storage, and a few
 milliseconds after each run. A new device learns key by key only until
 it has 30 runs of its own.
+
+## Revision: the slip fit could run away
+
+The first version took plain Newton steps, 8 of them, with almost no
+ridge on the slip baseline. A window with no slips has no finite best
+baseline, and the curvature there is near zero, so one run with a slip
+after two perfect runs set the baseline weight to about minus 965,000:
+every key a 0% slip chance. An outside review reproduced it with perfect
+runs; the experiment's simulated typists always slip now and then, so it
+never came up there.
+
+The fix is in the decision above: the line search, so every step lowers
+the loss; the baseline's ridge, so the best baseline is always finite; a
+convergence test; the weight check with a fallback; and a repair when a
+stored model is loaded, which resets weights that can't be right to where
+the model started and keeps its counts and score. Experiment section 7
+now runs typists through 2 to 20 perfect runs and then an ordinary one,
+and every fit settles. The only model stored in production was checked
+and was sound.
