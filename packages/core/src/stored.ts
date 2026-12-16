@@ -24,7 +24,7 @@ const BUCKETS = 10;
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const count = (value: unknown): value is number =>
-  typeof value === "number" && Number.isInteger(value) && value >= 0;
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 const amount = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= 0;
 const counts = (value: unknown, length: number): value is number[] =>
@@ -35,7 +35,11 @@ const amounts = (value: unknown, length: number): value is number[] =>
 type Score = TypistModel["score"];
 
 /** The progressive score, if every number in it is possible. */
-function readScore(value: unknown): Score | null {
+function readScore(
+  value: unknown,
+  slipCount: number | null,
+  timeCount: number | null,
+): Score | null {
   if (!isObject(value)) return null;
   const { slipModel, slipBase, timeModel, timeBase, slips, keys, timed, logSum } = value;
   if (
@@ -49,7 +53,9 @@ function readScore(value: unknown): Score | null {
     typeof logSum !== "number" ||
     !Number.isFinite(logSum) ||
     slips > keys ||
-    timed > keys
+    timed > keys ||
+    (slipCount !== null && keys > slipCount) ||
+    (timeCount !== null && timed > timeCount)
   ) {
     return null;
   }
@@ -57,20 +63,22 @@ function readScore(value: unknown): Score | null {
 }
 
 /** Calibration buckets, if they add up: no bucket more slips or more predicted than keys. */
-function readCalibration(value: unknown, keys: number): Score["calibration"] | null {
+function readCalibration(value: unknown, score: Score): Score["calibration"] | null {
   if (!isObject(value)) return null;
   const { predicted, slips, keys: bucketKeys } = value;
-  if (
-    !amounts(predicted, BUCKETS) ||
-    !counts(slips, BUCKETS) ||
-    !counts(bucketKeys, BUCKETS) ||
-    bucketKeys.reduce((sum, n) => sum + n, 0) > keys
-  ) {
+  if (!amounts(predicted, BUCKETS) || !counts(slips, BUCKETS) || !counts(bucketKeys, BUCKETS)) {
     return null;
   }
+  // Calibration can cover only part of the score after an upgrade or repair.
+  let remainingSlips = score.slips;
+  let remainingClean = score.keys - score.slips;
   for (let i = 0; i < BUCKETS; i++) {
     const n = bucketKeys[i] ?? 0;
-    if ((slips[i] ?? 0) > n || (predicted[i] ?? 0) > n + 1e-6) return null;
+    const errors = slips[i] ?? 0;
+    if (errors > n || (predicted[i] ?? 0) > n + 1e-6) return null;
+    remainingSlips -= errors;
+    remainingClean -= n - errors;
+    if (remainingSlips < 0 || remainingClean < 0) return null;
   }
   return { predicted: [...predicted], slips: [...slips], keys: [...bucketKeys] };
 }
@@ -108,33 +116,39 @@ export function readModel(value: unknown): ReadModel | null {
   }
   const origin = anchor ? emptyModel({ slip: anchor.slip, time: anchor.time, typists: 0 }) : start;
 
-  const read = readScore(value.score);
+  const rawSlip = isObject(value.slip) ? value.slip : {};
+  const rawTime = isObject(value.time) ? value.time : {};
+  const slipCount = count(rawSlip.n) ? rawSlip.n : null;
+  const timeCount =
+    count(rawTime.n) && (slipCount === null || rawTime.n <= slipCount) ? rawTime.n : null;
+
+  // Training totals survive score resets, so they bound each validation history from above.
+  const read = readScore(value.score, slipCount, timeCount);
   if (!read) repaired.push("score");
   let score: Score = read ?? start.score;
   const calibrationValue = isObject(value.score) ? value.score.calibration : undefined;
   if (read && calibrationValue !== undefined) {
-    const calibration = readCalibration(calibrationValue, read.keys);
+    const calibration = readCalibration(calibrationValue, read);
     if (!calibration) repaired.push("calibration");
     const fresh = start.score.calibration;
     const kept = calibration ?? fresh;
     if (kept) score = { ...read, calibration: kept };
   }
-  const keys = score.keys;
 
-  const regression = (name: "slip" | "time") => {
-    const r = isObject(value[name]) ? value[name] : {};
-    const w = soundWeights(r.w) ? [...r.w] : null;
+  const regression = (
+    name: "slip" | "time",
+    raw: Record<string, unknown>,
+    n: number | null,
+    fallback: number,
+  ) => {
+    const w = soundWeights(raw.w) ? [...raw.w] : null;
     if (!w) repaired.push(`${name} weights`);
-    const n = count(r.n) ? r.n : null;
     if (n === null) repaired.push(`${name} count`);
-    return { w: w ?? [...origin[name].w], n: n ?? keys };
+    return { w: w ?? [...origin[name].w], n: n ?? fallback };
   };
-  const slip = regression("slip");
-  const time = regression("time");
-  if (time.n > slip.n) {
-    repaired.push("time count");
-    time.n = slip.n;
-  }
+  // Every timed observation was also a slip prediction.
+  const slip = regression("slip", rawSlip, slipCount, Math.max(score.keys, timeCount ?? 0));
+  const time = regression("time", rawTime, timeCount, score.timed);
 
   let seen = counts(value.seen, SIZE) ? [...value.seen] : null;
   if (!seen || seen.some((n) => n > slip.n)) {
