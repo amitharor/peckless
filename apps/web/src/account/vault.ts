@@ -1,3 +1,4 @@
+import { readModel } from "@peckless/core";
 import { type Counted, mergeLearnCounters } from "./learnCounters.js";
 import { detachLearnWriter, learnWriter, prepareLearnWriter } from "./learnWriter.js";
 
@@ -120,6 +121,18 @@ function newest(a: Record<string, Stat> = {}, b: Record<string, Stat> = {}): Rec
   return out;
 }
 
+function modelKeys(value: unknown): number {
+  const checked = readModel(value);
+  if (checked) return checked.model.score.keys;
+  // Other model versions can sync through this client without losing their data.
+  const doc = value as { version?: unknown; score?: { keys?: unknown } } | null;
+  if (typeof doc?.version !== "number" || !Number.isSafeInteger(doc.version) || doc.version < 1) {
+    return 0;
+  }
+  const keys = doc.score?.keys;
+  return typeof keys === "number" && Number.isSafeInteger(keys) && keys >= 0 ? keys : 0;
+}
+
 /** Combines two copies that changed on different devices. Exported for tests. */
 export function merge(
   kind: Kind,
@@ -155,9 +168,7 @@ export function merge(
   if (kind === "settings") return local;
   // A model can not be averaged with another: keep the one that has learned more.
   if (kind === "model") {
-    const keys = (model: unknown) =>
-      (model as { score?: { keys?: number } } | null)?.score?.keys ?? 0;
-    return keys(local) >= keys(server) ? local : server;
+    return modelKeys(local) >= modelKeys(server) ? local : server;
   }
   type Learn = Counted & {
     placed?: string[];

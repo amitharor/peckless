@@ -1,3 +1,4 @@
+import { emptyBandit, emptyModel, makeTypist, trainModel, typeRun } from "@peckless/core";
 import { describe, expect, it } from "vitest";
 import { merge } from "./vault.js";
 
@@ -9,6 +10,24 @@ const stat = (successes: number, lastAt: number) => ({
 });
 
 describe("merging two devices", () => {
+  it("keeps the healthy model and its drill choices when the other score is inflated", () => {
+    const model = trainModel(emptyModel(), typeRun(makeTypist(7), 1));
+    const healthy = { ...model, bandit: emptyBandit() };
+    const damaged = { ...model, score: { ...model.score, keys: model.slip.n + 5000 } };
+    expect(merge("model", healthy, damaged)).toBe(healthy);
+    expect(merge("model", damaged, healthy)).toBe(healthy);
+    expect(merge("model", healthy, { score: damaged.score })).toBe(healthy);
+    const local = { ...healthy, bandit: { ...healthy.bandit, pending: "model" } };
+    expect(merge("model", healthy, local)).toBe(local);
+  });
+
+  it("preserves other model versions when comparing their scores", () => {
+    const legacy = { version: 1, score: { keys: 30 }, extra: "kept" };
+    const empty = emptyModel();
+    expect(merge("model", legacy, empty)).toBe(legacy);
+    expect(merge("model", empty, legacy)).toBe(legacy);
+  });
+
   it("keeps the most recently practiced copy of each key", () => {
     const server = {
       version: 1,

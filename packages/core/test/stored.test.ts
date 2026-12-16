@@ -6,6 +6,7 @@ import {
   learnRun,
   makeTypist,
   modelMark,
+  modelQuality,
   readBandit,
   readModel,
   soundWeights,
@@ -99,15 +100,49 @@ describe("reading a stored model", () => {
   });
 
   it("takes a count that can't be right from the score", () => {
-    for (const n of [-1, 2.5, "40", null]) {
+    for (const n of [-1, 2.5, "40", null, Number.MAX_SAFE_INTEGER + 1]) {
       const read = readModel(damage(good, "slip.n", n));
       expect(read?.repaired).toEqual(["slip count"]);
       expect(read?.model.slip.n).toBe(good.score.keys);
       expect(read?.model.slip.w).toEqual(good.slip.w);
     }
-    const read = readModel(damage(good, "time.n", good.slip.n + 1));
-    expect(read?.repaired).toEqual(["time count"]);
-    expect(read?.model.time.n).toBe(good.slip.n);
+    expect(good.score.timed).toBeLessThan(good.score.keys);
+    for (const n of [undefined, -1, good.slip.n + 1, Number.MAX_SAFE_INTEGER + 1]) {
+      const read = readModel(damage(good, "time.n", n));
+      expect(read?.repaired).toEqual(["time count"]);
+      expect(read?.model.time).toEqual({ ...good.time, n: good.score.timed });
+      expect(read?.model.score).toEqual(good.score);
+      expect(readModel(read?.model)?.repaired).toEqual([]);
+    }
+  });
+
+  it("requires fresh evidence when score totals exceed training counts", () => {
+    const inflated = { ...good.score, keys: 5000, slipModel: 0, slipBase: 100 };
+    for (const score of [inflated, { ...good.score, timed: good.time.n + 1 }]) {
+      const read = readModel({ ...good, score });
+      if (!read) throw new Error("expected a recoverable model");
+      expect(read.repaired).toEqual(["score"]);
+      expect(read.model).toEqual({ ...good, score: emptyModel().score });
+      expect(modelQuality(read.model).ready).toBe(false);
+      expect(readModel(read.model)?.repaired).toEqual([]);
+      const next = trainModel(read.model, typeRun(makeTypist(21), 9));
+      expect(next.score.keys).toBeGreaterThan(0);
+      expect(next.score.keys).toBeLessThan(next.slip.n);
+      expect(readModel(next)?.repaired).toEqual([]);
+    }
+  });
+
+  it("never recovers a missing timing count from a rejected score", () => {
+    const saved = {
+      ...good,
+      time: { w: good.time.w },
+      score: { ...good.score, keys: good.slip.n + 1 },
+    };
+    const read = readModel(saved);
+    expect(read?.repaired).toEqual(["score", "time count"]);
+    expect(read?.model.time).toEqual({ w: good.time.w, n: 0 });
+    expect(read?.model.slip).toEqual(good.slip);
+    expect(readModel(read?.model)?.repaired).toEqual([]);
   });
 
   it("starts habit counts again when they can't be right", () => {
@@ -161,6 +196,30 @@ describe("reading a stored model", () => {
       expect(read?.model.score.calibration?.keys.every((n) => n === 0)).toBe(true);
       expect(read?.model.score.keys).toBe(good.score.keys);
       expect(read?.model.score.slipModel).toBe(good.score.slipModel);
+    }
+  });
+
+  it("accepts partial calibration only when both outcomes fit the score totals", () => {
+    const buckets = (first: number, second: number) => [first, second, ...Array<number>(8).fill(0)];
+    const clean = good.score.keys - good.score.slips;
+    expect(good.score.slips).toBeGreaterThan(1);
+    expect(clean).toBeGreaterThan(1);
+    const predicted = buckets(0.04, 0.12);
+    const partial = { predicted, keys: buckets(1, 1), slips: buckets(0, 1) };
+    const legacy = { ...good, score: { ...good.score, calibration: partial } };
+    expect(readModel(legacy)).toEqual({ model: legacy, repaired: [] });
+
+    for (const calibration of [
+      { predicted, keys: buckets(good.score.slips, 1), slips: buckets(good.score.slips, 1) },
+      { predicted, keys: buckets(clean, 1), slips: buckets(0, 0) },
+    ]) {
+      const read = readModel({ ...good, score: { ...good.score, calibration } });
+      expect(read?.repaired).toEqual(["calibration"]);
+      expect(read?.model.score).toEqual({
+        ...good.score,
+        calibration: emptyModel().score.calibration,
+      });
+      expect(readModel(read?.model)?.repaired).toEqual([]);
     }
   });
 
