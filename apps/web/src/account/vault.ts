@@ -50,6 +50,8 @@ const PULL_GAP_MS = 5000;
 const docs = new Map<Kind, Doc>();
 const listeners = new Set<() => void>();
 let state: VaultState = { account: null, status: "guest", revision: 0, ready: false };
+let requests = new AbortController();
+let sessionCheck = 0;
 let lastPull = 0;
 let pushing = false;
 /** Set when a change arrives during a push, so nothing waits for the next one. */
@@ -284,7 +286,21 @@ export function recordRun(run: Run): void {
   void push();
 }
 
-async function sendRuns(userId: string): Promise<void> {
+async function accountRequest(signal: AbortSignal, path: string, init: RequestInit = {}) {
+  signal.throwIfAborted();
+  if (!state.account) throw new Error("sign in required");
+  const headers = new Headers(init.headers);
+  headers.set("x-peckless-account", state.account.id);
+  const response = await fetch(path, { ...init, headers, signal });
+  signal.throwIfAborted();
+  if (response.status === 412) {
+    void refreshSession();
+    throw new Error("account changed");
+  }
+  return response;
+}
+
+async function sendRuns(userId: string, signal: AbortSignal): Promise<void> {
   const key = outboxKey(userId);
   const waiting = readStored<Run[]>(key) ?? [];
   if (waiting.length === 0) return;
@@ -298,21 +314,25 @@ async function sendRuns(userId: string): Promise<void> {
     batch.push(run);
     bytes += size;
   }
-  const response = await fetch("/api/runs", {
+  const response = await accountRequest(signal, "/api/runs", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ runs: batch }),
   });
   if (!response.ok) throw new Error("runs not sent");
+  signal.throwIfAborted();
   const left = (readStored<Run[]>(key) ?? []).slice(batch.length);
   window.localStorage.setItem(key, JSON.stringify(left));
 }
 
 /** Every run kept for this account, oldest first. */
 export async function fetchRuns(): Promise<Run[]> {
-  const response = await fetch("/api/runs");
+  const { signal } = requests;
+  const response = await accountRequest(signal, "/api/runs");
   if (!response.ok) throw new Error("history unavailable");
-  return ((await response.json()) as { runs: Run[] }).runs;
+  const { runs } = (await response.json()) as { runs: Run[] };
+  signal.throwIfAborted();
+  return runs;
 }
 
 /**
@@ -351,8 +371,9 @@ function learnCaches(userId: string): string[] {
 /** Erases progress and history everywhere; the account and passkeys stay. */
 export async function resetProgress(): Promise<boolean> {
   if (!state.account) return false;
-  const response = await fetch("/api/data", { method: "DELETE" });
-  if (!response.ok) return false;
+  const { signal } = requests;
+  const response = await accountRequest(signal, "/api/data", { method: "DELETE" });
+  if (signal.aborted || !response.ok) return false;
   const kept = docs.get("settings");
   forgetDevice(state.account.id);
   docs.clear();
@@ -365,8 +386,9 @@ export async function resetProgress(): Promise<boolean> {
 /** Deletes the account and everything stored for it. */
 export async function deleteAccount(): Promise<boolean> {
   if (!state.account) return false;
-  const response = await fetch("/api/account", { method: "DELETE" });
-  if (!response.ok) return false;
+  const { signal } = requests;
+  const response = await accountRequest(signal, "/api/account", { method: "DELETE" });
+  if (signal.aborted || !response.ok) return false;
   signedOut();
   return true;
 }
@@ -377,18 +399,20 @@ async function push(): Promise<void> {
     pushAgain = true;
     return;
   }
+  const { signal } = requests;
   pushing = true;
   pushAgain = false;
   update({ status: "syncing" });
   let failed = false;
   try {
-    await sendRuns(state.account.id);
+    await sendRuns(state.account.id, signal);
+    if (signal.aborted) return;
     for (const kind of KINDS) {
       for (let attempt = 0; attempt < 4; attempt++) {
         const doc = docs.get(kind);
         if (!doc?.dirty) break;
         const sent = doc.data;
-        const response = await fetch(`/api/data/${kind}`, {
+        const response = await accountRequest(signal, `/api/data/${kind}`, {
           method: "PUT",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
@@ -399,6 +423,7 @@ async function push(): Promise<void> {
         });
         if (response.ok) {
           const { version } = (await response.json()) as { version: number };
+          if (signal.aborted) return;
           // A change made while this request was in flight stays dirty.
           const now = docs.get(kind);
           if (kind === "learn" && now && now.version > version) continue;
@@ -408,6 +433,7 @@ async function push(): Promise<void> {
           const { current } = (await response.json()) as {
             current?: { data: unknown; version: number };
           };
+          if (signal.aborted) return;
           const local = docs.get(kind);
           if (kind === "learn" && current && local && local.version > current.version) continue;
           docs.set(kind, {
@@ -427,6 +453,7 @@ async function push(): Promise<void> {
   } catch {
     failed = true;
   }
+  if (signal.aborted) return;
   pushing = false;
   if (pushAgain && !failed) return push();
   clearTimeout(retryTimer);
@@ -442,14 +469,17 @@ async function push(): Promise<void> {
 /** Fetches the server copy and folds in anything not yet sent. */
 export async function pull(force = false): Promise<void> {
   if (!state.account || (!force && Date.now() - lastPull < PULL_GAP_MS)) return;
+  const { signal } = requests;
   lastPull = Date.now();
   try {
-    const response = await fetch("/api/data");
+    const response = await accountRequest(signal, "/api/data");
+    if (signal.aborted) return;
     if (response.status === 401) return signedOut();
     if (!response.ok) throw new Error("pull failed");
     const server = (await response.json()) as Partial<
       Record<Kind, { data: unknown; version: number }>
     >;
+    if (signal.aborted) return;
     let changed = false;
     for (const kind of KINDS) {
       const remote = server[kind];
@@ -470,9 +500,9 @@ export async function pull(force = false): Promise<void> {
     }
     if (changed) update({ revision: state.revision + 1 });
     await push();
-    if (state.account && state.status !== "offline") update({ status: "synced" });
+    if (!signal.aborted && state.account && state.status !== "offline") update({ status: "synced" });
   } catch {
-    update({ status: "offline" });
+    if (!signal.aborted) update({ status: "offline" });
   }
 }
 
@@ -487,29 +517,44 @@ function watch(on: boolean): void {
     return;
   }
   if (stopLive || liveStarting) return;
+  const { signal } = requests;
   liveStarting = true;
   import("./live.js")
     .then(({ startLive }) =>
       startLive((rows) => {
+        if (signal.aborted) return;
         const behind = rows.some((row) => docs.get(row.kind as Kind)?.version !== row.version);
         if (behind && !pushing) void pull(true);
       }),
     )
     .then((stop) => {
       // The typist may have left or signed out while this was starting.
-      if (state.account && document.visibilityState === "visible") stopLive = stop;
+      if (!signal.aborted && state.account && document.visibilityState === "visible") stopLive = stop;
       else stop();
     })
     .catch(() => {
       // No live push: sync on focus still keeps devices in step.
     })
     .finally(() => {
-      liveStarting = false;
+      if (!signal.aborted) liveStarting = false;
     });
 }
 
-function signedOut(): void {
+function stopAccountSync(): void {
+  requests.abort();
+  requests = new AbortController();
+  clearTimeout(retryTimer);
+  retryDelay = 2000;
+  lastPull = 0;
+  pushing = false;
+  pushAgain = false;
+  liveStarting = false;
   watch(false);
+}
+
+function signedOut(): void {
+  sessionCheck++;
+  stopAccountSync();
   if (state.account) forgetDevice(state.account.id);
   docs.clear();
   detachLearnWriter();
@@ -517,6 +562,12 @@ function signedOut(): void {
 }
 
 function signedIn(account: Account): void {
+  const guestSession = state.account === null;
+  if (!guestSession) {
+    stopAccountSync();
+    for (const kind of KINDS) if (docs.get(kind)?.dirty) cache(kind);
+    docs.clear();
+  }
   for (const kind of KINDS) {
     let cached = readStored<Doc>(
       kind === "learn" ? writerCacheKey(account.id) : cacheKey(account.id, kind),
@@ -545,7 +596,7 @@ function signedIn(account: Account): void {
     const guest = docs.get(kind);
     // Practice done before signing in, in this visit or in an older
     // release, is kept: it is merged into the account on the first pull.
-    const legacy = LEGACY[kind];
+    const legacy = guestSession ? LEGACY[kind] : undefined;
     const carried = guest?.data ?? (legacy ? readStored<unknown>(legacy) : null);
     if (cached) {
       docs.set(
@@ -568,13 +619,15 @@ function signedIn(account: Account): void {
 
 /** Checks who is signed in. Safe to call again after any sign in or out. */
 export async function refreshSession(): Promise<void> {
+  const check = ++sessionCheck;
   try {
     const response = await fetch("/api/auth/get-session");
     const body = response.ok ? ((await response.json()) as { user?: Account } | null) : null;
+    if (check !== sessionCheck) return;
     const user = body?.user;
     if (user && user.id !== state.account?.id) {
       await prepareLearnWriter();
-      if (user.id !== state.account?.id)
+      if (check === sessionCheck && user.id !== state.account?.id)
         signedIn({ id: user.id, name: user.name, email: user.email });
     } else if (!user && state.account) {
       signedOut();
