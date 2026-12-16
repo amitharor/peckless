@@ -19,9 +19,11 @@ Object.assign(globalThis, {
 const { learnFrom, loadModel } = await import("./model.js");
 const { write } = await import("../account/vault.js");
 
+const KEY = "peckless.recent.v1.guest";
 const kept = () =>
-  JSON.parse(store.get("peckless.recent.v1.guest") ?? "null") as {
+  JSON.parse(store.get(KEY) ?? "null") as {
     from: number;
+    n: number;
     keys: number[][];
   } | null;
 
@@ -57,5 +59,35 @@ describe("learning after a run", () => {
     const typist = makeTypist(3);
     for (let run = 1; run <= REFIT.runs + 3; run++) learnFrom(typeRun(typist, run));
     expect(new Set(kept()?.keys.map((key) => key[3])).size).toBe(REFIT.runs);
+  });
+
+  it("starts again from damaged or outdated kept keys, and the model stays sound", () => {
+    const typist = makeTypist(4);
+    learnFrom(typeRun(typist, 1));
+    learnFrom(typeRun(typist, 2));
+    const n = loadModel().slip.n;
+    for (const damaged of [
+      "{not json",
+      JSON.stringify({ from: 0, keys: [[1, 0, 120, 1]] }), // kept before `n` was recorded
+      JSON.stringify({ from: 0, n, keys: [[1, 0, null, 1]] }),
+      JSON.stringify({ from: 0, n, keys: [[-1, 0, 120, 1]] }),
+      JSON.stringify({ from: 0, n, keys: [[1, 2, 120, 1]] }),
+      JSON.stringify({ from: n + 5, n, keys: [] }),
+    ]) {
+      store.set(KEY, damaged);
+      const model = learnFrom(typeRun(typist, 3));
+      expect(model.slip.w.every(Number.isFinite)).toBe(true);
+      // The window started again at this run.
+      expect(new Set(kept()?.keys.map((key) => key[3]))).toEqual(new Set([1]));
+      expect(kept()?.n).toBe(model.slip.n);
+    }
+  });
+
+  it("repairs a stored model with weights that can't be right", () => {
+    learnFrom(typeRun(makeTypist(5), 1));
+    const model = loadModel();
+    write("model", { ...model, slip: { ...model.slip, w: model.slip.w.map(() => -965000) } });
+    expect(loadModel().slip.w.every((w) => Math.abs(w) < 20)).toBe(true);
+    expect(loadModel().slip.n).toBe(model.slip.n);
   });
 });
