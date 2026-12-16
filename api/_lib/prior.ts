@@ -1,4 +1,4 @@
-import { averageModels, type TypistModel } from "../../packages/core/src/index.js";
+import { averageModels } from "../../packages/core/src/index.js";
 import { pool } from "./db.js";
 
 /**
@@ -13,7 +13,8 @@ let cached: { at: number; body: string } | null = null;
 
 export async function handlePrior(): Promise<Response> {
   if (!cached || Date.now() - cached.at > HOUR) {
-    const result = await pool.query<{ data: TypistModel }>(
+    // Each stored model is checked before it counts (averageModels, readModel).
+    const result = await pool.query<{ data: unknown }>(
       `select m.data from user_data m
        join user_data s on s.user_id = m.user_id and s.kind = 'settings'
        where m.kind = 'model' and (s.data ->> 'shareModel') = 'true'

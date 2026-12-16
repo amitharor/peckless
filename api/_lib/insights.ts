@@ -13,11 +13,11 @@ import {
   KEYBOARD_ROWS,
   LEARN_WPM,
   learningCurve,
-  MODEL_VERSION,
   modelQuality,
   msFromWpm,
   rankTargets,
-  repairModel,
+  readBandit,
+  readModel,
   type SkillProfile,
   START_KEYS,
   stamina,
@@ -59,6 +59,8 @@ interface Documents {
   learn: { touch?: TouchState; settingsLearnWpm?: number } | null;
   settings: { targetWpm?: number | null } | null;
   model: TypistModel | null;
+  /** The drill choices stored with the model, if there are any. */
+  bandit: Bandit | null;
 }
 
 const LETTERS = KEYBOARD_ROWS.join("").replace(/[^a-z]/g, "");
@@ -83,7 +85,12 @@ async function documents(userId: string): Promise<Documents> {
     skills: (byKind.get("skills") as SkillProfile | undefined) ?? null,
     learn: (byKind.get("learn") as Documents["learn"] | undefined) ?? null,
     settings: (byKind.get("settings") as Documents["settings"] | undefined) ?? null,
-    model: (byKind.get("model") as TypistModel | undefined) ?? null,
+    // Stored JSON is checked field by field before it is trusted.
+    model: readModel(byKind.get("model"))?.model ?? null,
+    bandit: (() => {
+      const stored = (byKind.get("model") as { bandit?: unknown } | undefined)?.bandit;
+      return stored === undefined ? null : readBandit(stored);
+    })(),
   };
 }
 
@@ -248,7 +255,7 @@ export async function recentRuns(userId: string, limit: number, mode?: string) {
  */
 export async function habits(userId: string) {
   const [docs, all] = await Promise.all([documents(userId), runs(userId)]);
-  const model = docs.model?.version === MODEL_VERSION ? repairModel(docs.model) : emptyModel();
+  const model = docs.model ?? emptyModel();
   const quality = modelQuality(model);
   const target = targetFor(docs, all);
 
@@ -335,8 +342,8 @@ export async function habits(userId: string) {
     },
     slipsByKind: slips,
     drillsThatHelp: (() => {
-      const bandit = (docs.model as { bandit?: Bandit } | null)?.bandit;
-      if (!bandit?.arms) return null;
+      const bandit = docs.bandit;
+      if (!bandit) return null;
       return Object.fromEntries(
         DRILL_ARMS.map((arm) => [
           ARM_LABELS[arm],

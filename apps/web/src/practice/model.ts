@@ -1,12 +1,11 @@
 import {
   type Bandit,
-  emptyBandit,
   emptyModel,
   learnRun,
-  MODEL_VERSION,
   type Prior,
   type Recent,
-  repairModel,
+  readBandit,
+  readModel,
   type SessionState,
   soundWeights,
   startRecent,
@@ -19,10 +18,9 @@ import { deviceKey, read, write } from "../account/vault.js";
  * synced document. The model learns after every Flow, Code and Drill run.
  */
 export function loadModel(): TypistModel {
-  const stored = read<Partial<TypistModel>>("model");
-  return stored?.version === MODEL_VERSION && stored.slip && stored.time && stored.score
-    ? repairModel(stored as TypistModel)
-    : emptyModel(cachedPrior());
+  // Stored JSON is checked field by field: what can be put right is, and
+  // anything that isn't a model of this version starts a new one.
+  return readModel(read<unknown>("model"))?.model ?? emptyModel(cachedPrior());
 }
 
 const PRIOR_KEY = "peckless.prior.v1";
@@ -55,8 +53,7 @@ export async function primePrior(): Promise<void> {
 }
 
 export function loadBandit(): Bandit {
-  const stored = read<{ bandit?: Bandit }>("model");
-  return stored?.bandit?.arms ? stored.bandit : emptyBandit();
+  return readBandit(read<{ bandit?: unknown }>("model")?.bandit);
 }
 
 export function saveBandit(bandit: Bandit): void {
@@ -64,7 +61,7 @@ export function saveBandit(bandit: Bandit): void {
 }
 
 /** Kept keys, compactly: [habit bits, slipped, gap in ms or -1, run]. */
-type StoredRecent = { from: number; n: number; keys: [number, 0 | 1, number, number][] };
+type StoredRecent = { from: number; mark: string; keys: [number, 0 | 1, number, number][] };
 
 const whole = (value: unknown): value is number => Number.isInteger(value) && Number(value) >= 0;
 const storedKey = (key: unknown) =>
@@ -89,8 +86,7 @@ function loadRecent(model: TypistModel): Recent {
     if (
       !stored ||
       !whole(stored.from) ||
-      !whole(stored.n) ||
-      stored.from > stored.n ||
+      typeof stored.mark !== "string" ||
       !Array.isArray(stored.keys) ||
       !stored.keys.every(storedKey)
     ) {
@@ -98,7 +94,7 @@ function loadRecent(model: TypistModel): Recent {
     }
     return {
       from: stored.from,
-      n: stored.n,
+      mark: stored.mark,
       keys: stored.keys.map(([bits, slipped, gap, run]) => ({
         bits,
         slipped: slipped === 1,
@@ -114,7 +110,7 @@ function loadRecent(model: TypistModel): Recent {
 function saveRecent(recent: Recent): void {
   const stored: StoredRecent = {
     from: recent.from,
-    n: recent.n,
+    mark: recent.mark,
     keys: recent.keys.map((key) => [key.bits, key.slipped ? 1 : 0, key.gapMs ?? -1, key.run]),
   };
   try {
