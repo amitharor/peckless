@@ -20,6 +20,22 @@ test.describe("accounts and sync", () => {
     await expect(share).toHaveAttribute("aria-checked", "true");
   });
 
+  test("a write for an earlier account is refused before it reaches storage", async ({ page }) => {
+    await signUp(page, freshEmail());
+    const result = await page.evaluate(async () => {
+      const before = await (await fetch("/api/data")).json();
+      const response = await fetch("/api/data/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-peckless-account": "previous-account" },
+        body: JSON.stringify({ data: { stale: true }, baseVersion: 0 }),
+      });
+      const after = await (await fetch("/api/data")).json();
+      return { status: response.status, before: before.settings, after: after.settings };
+    });
+    expect(result.status).toBe(412);
+    expect(result.after).toEqual(result.before);
+  });
+
   test("progress earned on two devices while offline adds up", async ({ browser }) => {
     const email = freshEmail();
     const first = await browser.newContext();
