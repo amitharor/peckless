@@ -110,16 +110,16 @@ shrinks.
 - **Honest about itself.** Each key is predicted _before_ the model learns
   from it, and the score is measured against your own averages. It says
   nothing until it beats them.
-- **Private and free.** Trained online in your browser in milliseconds.
-  The model is about 1 KB of weights, and it syncs with the rest of your
+- **Private and free.** Learned in your browser after every run, key by
+  key and then by an exact refit on your recent runs, which stay on your
+  device. The model is about 1 KB of weights, and it syncs with the rest of your
   progress when you sign in ([what syncs](docs/accounts_and_sync.md)).
   New typists can start from an opt in
   average of other typists' models (served once five typists share). In
   the [experiment](docs/experiment.md) that makes slip predictions beat
-  your own average on later runs after a median of 1 run instead of 3.
-  The app waits longer before it shows anything: with the prior, a median
-  of 6 runs (3 minutes); without it, most simulated typists don't see
-  slip habits within 20 runs.
+  your own average on later runs after a median of 1 run instead of 2.
+  The app waits longer before it shows anything: slip habits show after a
+  median of 6 runs (3 minutes) with the prior, and 18 without it.
 - **Used everywhere.** On the Stats page, in Drill when no single key
   stands out, and in your own AI assistant through the MCP connector.
 - **Out in the open.** The Film page shows it in half a minute: the real

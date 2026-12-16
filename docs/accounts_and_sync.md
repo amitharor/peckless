@@ -37,6 +37,11 @@ Each is one JSON document per typist in the `user_data` table in Postgres
 speed second by second, and per key and per word counts. Raw keystrokes are
 never sent.
 
+One thing stays on the device and never syncs: the recent keys the model
+refits on after each run, up to the last 30 runs. Each is kept as the
+habits that applied, whether it slipped and how long it took, not which
+letter it was. Signing out or deleting the account removes them.
+
 ## How sync works
 
 ```mermaid
