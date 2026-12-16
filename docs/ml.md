@@ -72,8 +72,8 @@ that has to explain itself.
 
 | Option                             | Why not, or why                                                                                                                                                                                                                                                                                                                |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A neural network                   | Needs far more data than one typist produces. Explanation tools like SHAP exist, but they approximate the model after the fact; a linear weight _is_ the effect, which is what turns into practice.                                                                                                                            |
-| Gradient boosted trees             | Strong on big tables, but heavy to retrain after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                                                                                                                                                |
+| A neural network                   | In the experiment a small one (8 hidden units) predicted key times a little better after 20 runs and slips a little worse than the same linear model fitted well, at 4,000 times the cost of taking in a run. Explanation tools like SHAP approximate it after the fact; a linear weight _is_ the effect.                      |
+| Gradient boosted trees             | Best on key times after 20 runs in the experiment (16% better than your average, against 11% for the app), but 10% _worse_ on slips after 3 runs, refit from scratch after every run, and they rank habits rather than giving each one an effect you can put a number on.                                                      |
 | A large language model             | Writes fluent advice about anyone. Can't measure _you_, and costs a server call per run.                                                                                                                                                                                                                                       |
 | One model trained on everyone      | Learns the average typist, and you aren't one. That's the generic trainer again. It does make a good _starting point_; see below.                                                                                                                                                                                              |
 | Full reinforcement learning        | Learning a policy needs thousands of episodes; a typist gives a few runs a day. A bandit (below) is the right size.                                                                                                                                                                                                            |
@@ -85,8 +85,13 @@ Some smaller choices matter just as much:
   slow twice over), and one long pause shouldn't outweigh a hundred normal keys.
   On a log scale each weight reads as "times as long".
 - **Online learning, one key at a time.** Stochastic gradient descent
-  updates the model as soon as a run ends, so it follows you as you
-  improve. The learning rate falls slowly, so it settles once it knows you.
+  updates the model as soon as a run ends, in a fraction of a millisecond.
+  The learning rate falls slowly, so it settles once it knows you. The
+  price, measured in the experiment: it converges slowly. The same model
+  fitted offline on the same keys predicts slips 5.0% better than your
+  average after 20 runs, against 3.1%, and the app's model still gives
+  pairs like `ed` odds of 1.19 when the typists' real median is 2.31. So
+  the habits it shows are cautious, and they fade slowly once fixed.
 - **L2 regularisation.** Habits you rarely hit, like symbols and capitals,
   can't swing to extreme values on thin evidence.
 - **Hand picked patterns.** Every feature has a fix: a pair, a row, a
@@ -294,9 +299,24 @@ checks that it gives the same numbers on every commit. The full table is in
   times 11% better than your own average (90% interval 9% to 13%), ahead
   of per key counts. After only 3 runs, counts are _worse_ than your
   average while the model with a prior is already about 9% better.
-- **What it leans on.** Switching one habit off at a time shows the slip
-  model relies most on the space bar, pairs like `ed`, the outer keys,
-  and row and side changes; the rest make no clear difference on the simulated typists.
+- **What each habit adds.** Switching one habit off, and training again
+  without it, both show the slip model gets most from the space bar,
+  pairs like `ed`, the outer keys and row jumps. Two keys on the same side
+  matters switched off but not clearly once the model is trained without
+  it: other habits carry the same information.
+- **Other kinds of model.** On the same keys, a well fitted version of the
+  same linear model, naive Bayes, a decision tree, 100 boosted trees and a
+  small neural network. None is better everywhere. After 20 runs the tree
+  models and the network predict key times 15 to 16% better than your
+  average, against 11% for the app's model and 14% for the same model
+  fitted offline. On slips the same model fitted offline is best (5.0%
+  against 3.1%), and the boosted trees and naive Bayes are worse than
+  your own average after 3 runs.
+- **When a habit goes away.** A typist fixes one habit after 20 runs. The
+  app's estimate barely moves in the next 20. Refitting on the last 10
+  runs halves it in 7, but wobbles almost four times as much when nothing
+  changed. A rate that never falls, and a change detector that restarts
+  the rate, didn't help.
 - **Starting sooner.** With the prior, slip predictions beat your average
   on later runs by 1% after a median of 1 run instead of 3, and for 38 of
   40 typists by run 3 instead of 23. Under the app's own rule, which also
@@ -362,12 +382,19 @@ least five opted in models, so no one model can be read back out.
 - **Validated on simulated typists.** The simulator assumes the same kind
   of relationships the models do. Real typists may not follow them, and no
   test on real runs has been done yet.
+- **Slow to learn, slow to let go.** Learning a key at a time with a
+  falling rate shrinks habits toward no effect, and a habit a typist has
+  fixed keeps showing for many runs (experiment section 6).
 - **QWERTY only, for now.** The habits are read from QWERTY positions.
 - **The prior needs people.** Until five typists opt in, new models start
   from zero.
 
 ## Next
 
+- Fit the same model again in the background after each run (13 ms on
+  2,000 keys), so habits reach their real size sooner, and weight recent
+  runs more so a fixed habit fades. Section 6 of the experiment is the test
+  it has to pass: faster to let go, without the wobble of a short window.
 - Choose drills by how much predicted time and slips a minute of practice
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
