@@ -140,32 +140,11 @@ export interface Prior {
 /** Typists a prior needs before it is shared, so no one model can be read back from it. */
 export const MIN_TYPISTS_FOR_PRIOR = 5;
 
-/** Weights of the right length, every one finite and below MAX_WEIGHT. */
-export const soundWeights = (w: ReadonlyArray<number> | undefined): boolean =>
-  !!w && w.length === SIZE && w.every((v) => Number.isFinite(v) && Math.abs(v) <= MAX_WEIGHT);
-
-/**
- * A stored model with weights that can't be right (a bug, a damaged
- * copy) gets those weights back from where it started, the prior or the
- * defaults. A prior it started from that can't be right is dropped. Its
- * counts, score and drill history are kept.
- */
-export function repairModel(model: TypistModel): TypistModel {
-  const slipOk = soundWeights(model.slip.w);
-  const timeOk = soundWeights(model.time.w);
-  const { anchor, ...rest } = model;
-  const anchorOk = !anchor || (soundWeights(anchor.slip) && soundWeights(anchor.time));
-  if (slipOk && timeOk && anchorOk) return model;
-  // A damaged anchor is dropped: weights would be pulled toward it forever.
-  const kept = anchor && anchorOk ? anchor : null;
-  const start = emptyModel(kept ? { slip: kept.slip, time: kept.time, typists: 0 } : null);
-  return {
-    ...rest,
-    ...(kept ? { anchor: kept } : {}),
-    slip: slipOk ? model.slip : { ...model.slip, w: start.slip.w },
-    time: timeOk ? model.time : { ...model.time, w: start.time.w },
-  };
-}
+/** Weights of the right length, every one a finite number below MAX_WEIGHT. */
+export const soundWeights = (w: unknown): w is number[] =>
+  Array.isArray(w) &&
+  w.length === SIZE &&
+  w.every((v) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_WEIGHT);
 
 export function emptyModel(prior?: Prior | null): TypistModel {
   const zero = () => new Array<number>(SIZE).fill(0);
@@ -353,32 +332,6 @@ export function trainModel(model: TypistModel, session: SessionState): TypistMod
     ...(model.anchor ? { anchor: model.anchor } : {}),
     seen,
     score: { ...score, calibration },
-  };
-}
-
-/**
- * The prior from many typists' models: the mean of their weights. Only
- * models that are ready count, and fewer than MIN_TYPISTS_FOR_PRIOR gives
- * nothing, so no single typist's model can be read back out of it.
- */
-export function averageModels(models: ReadonlyArray<TypistModel>): Prior | null {
-  const ready = models.filter(
-    (model) =>
-      model.version === MODEL_VERSION &&
-      soundWeights(model.slip.w) &&
-      soundWeights(model.time.w) &&
-      modelQuality(model).ready,
-  );
-  if (ready.length < MIN_TYPISTS_FOR_PRIOR) return null;
-  const mean = (pick: (model: TypistModel) => ReadonlyArray<number>) =>
-    Array.from(
-      { length: SIZE },
-      (_, index) => ready.reduce((sum, model) => sum + (pick(model)[index] ?? 0), 0) / ready.length,
-    );
-  return {
-    slip: mean((model) => model.slip.w),
-    time: mean((model) => model.time.w),
-    typists: ready.length,
   };
 }
 
