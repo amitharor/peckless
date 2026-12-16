@@ -1,4 +1,4 @@
-import { makeTypist, REFIT, typeRun } from "@peckless/core";
+import { emptyBandit, makeTypist, modelMark, REFIT, typeRun } from "@peckless/core";
 import { beforeEach, describe, expect, it } from "vitest";
 
 // Tests run without a browser: a small stand in for localStorage is enough.
@@ -16,14 +16,14 @@ Object.assign(globalThis, {
     addEventListener: () => {},
   },
 });
-const { learnFrom, loadModel } = await import("./model.js");
+const { learnFrom, loadBandit, loadModel } = await import("./model.js");
 const { write } = await import("../account/vault.js");
 
 const KEY = "peckless.recent.v1.guest";
 const kept = () =>
   JSON.parse(store.get(KEY) ?? "null") as {
     from: number;
-    n: number;
+    mark: string;
     keys: number[][];
   } | null;
 
@@ -65,21 +65,22 @@ describe("learning after a run", () => {
     const typist = makeTypist(4);
     learnFrom(typeRun(typist, 1));
     learnFrom(typeRun(typist, 2));
-    const n = loadModel().slip.n;
     for (const damaged of [
       "{not json",
-      JSON.stringify({ from: 0, keys: [[1, 0, 120, 1]] }), // kept before `n` was recorded
-      JSON.stringify({ from: 0, n, keys: [[1, 0, null, 1]] }),
-      JSON.stringify({ from: 0, n, keys: [[-1, 0, 120, 1]] }),
-      JSON.stringify({ from: 0, n, keys: [[1, 2, 120, 1]] }),
-      JSON.stringify({ from: n + 5, n, keys: [] }),
+      JSON.stringify({ from: 0, keys: [[1, 0, 120, 1]] }), // kept before marks
+      JSON.stringify({ from: 0, n: 300, keys: [[1, 0, 120, 1]] }), // kept with a count
+      JSON.stringify({ from: 0, mark: modelMark(loadModel()), keys: [[1, 0, null, 1]] }),
+      JSON.stringify({ from: 0, mark: modelMark(loadModel()), keys: [[-1, 0, 120, 1]] }),
+      JSON.stringify({ from: 0, mark: modelMark(loadModel()), keys: [[1, 2, 120, 1]] }),
+      JSON.stringify({ from: -1, mark: modelMark(loadModel()), keys: [] }),
+      JSON.stringify({ from: 0, mark: "another model", keys: [[1, 0, 120, 1]] }),
     ]) {
       store.set(KEY, damaged);
       const model = learnFrom(typeRun(typist, 3));
       expect(model.slip.w.every(Number.isFinite)).toBe(true);
       // The window started again at this run.
       expect(new Set(kept()?.keys.map((key) => key[3]))).toEqual(new Set([1]));
-      expect(kept()?.n).toBe(model.slip.n);
+      expect(kept()?.mark).toBe(modelMark(model));
     }
   });
 
@@ -89,5 +90,19 @@ describe("learning after a run", () => {
     write("model", { ...model, slip: { ...model.slip, w: model.slip.w.map(() => -965000) } });
     expect(loadModel().slip.w.every((w) => Math.abs(w) < 20)).toBe(true);
     expect(loadModel().slip.n).toBe(model.slip.n);
+    // And the next run learns soundly from it.
+    expect(learnFrom(typeRun(makeTypist(5), 2)).slip.w.every((w) => Math.abs(w) < 20)).toBe(true);
+  });
+
+  it("starts a new model from stored JSON that isn't a model, and keeps drill choices apart", () => {
+    for (const stored of ["model", { version: 1 }, { version: 2, slip: "x".repeat(16) }]) {
+      write("model", stored);
+      expect(loadModel().slip.w.every(Number.isFinite)).toBe(true);
+      expect(loadBandit()).toEqual(emptyBandit());
+    }
+    learnFrom(typeRun(makeTypist(6), 1));
+    write("model", { ...loadModel(), bandit: { arms: "damaged", pending: null } });
+    expect(loadBandit()).toEqual(emptyBandit());
+    expect(loadModel().slip.n).toBeGreaterThan(0);
   });
 });
