@@ -92,6 +92,9 @@ test.describe("Film", () => {
     // With reduced motion nothing moves on its own: the page opens on its last card.
     await expect(page.getByRole("button", { name: "Watch the film" })).toBeVisible();
     expect(await video(page).evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    // And the film isn't fetched until someone asks for it.
+    await expect(video(page)).toHaveAttribute("preload", "none");
+    expect(await video(page).evaluate((v: HTMLVideoElement) => v.readyState)).toBe(0);
     await page.getByRole("button", { name: "Start typing" }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(
