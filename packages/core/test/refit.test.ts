@@ -7,6 +7,7 @@ import {
   learnRun,
   MAX_WEIGHT,
   makeTypist,
+  modelMark,
   REFIT,
   type Recent,
   type RecentKey,
@@ -19,7 +20,7 @@ import {
 } from "../src/index.js";
 
 const HABIT = FEATURES.findIndex((feature) => feature.id === "sameFinger");
-const none: Recent = { from: 0, n: 0, keys: [] };
+const none: Recent = startRecent(emptyModel());
 
 describe("the refit after each run", () => {
   it("keeps a window of recent runs and nothing from runs that teach nothing", () => {
@@ -85,7 +86,7 @@ describe("the refit after each run", () => {
     for (let run = 1; run <= 8; run++)
       state = learnRun(state.model, state.recent, typeRun(typist, run));
     const keys = state.recent.keys.map((key) => ({ ...key, bits: key.bits & ~(1 << HABIT) }));
-    const without = refitModel(state.model, { from: 0, n: 0, keys });
+    const without = refitModel(state.model, { from: 0, mark: "", keys });
     expect(Math.abs(without.slip.w[HABIT] ?? 1)).toBeLessThan(1e-6);
     expect(Math.abs(without.time.w[HABIT] ?? 1)).toBeLessThan(1e-6);
   });
@@ -128,7 +129,7 @@ describe("the refit after each run", () => {
       Array.from({ length: 600 }, (_, k) => key(0, k === 599, 1 + Math.floor(k / 100))),
     ];
     for (const keys of windows) {
-      const recent = { from: 0, n: 0, keys };
+      const recent = { from: 0, mark: "", keys };
       const fit = fitSlips(emptyModel(), recent);
       expect(fit.converged).toBe(true);
       expect(soundWeights(fit.w)).toBe(true);
@@ -196,7 +197,7 @@ describe("the refit after each run", () => {
     for (let run = 1; run <= 24; run++) {
       const device = run % 3 === 0 ? "pro" : "air";
       const session = typeRun(typist, run);
-      const stale = kept[device].n !== model.slip.n;
+      const stale = kept[device].mark !== modelMark(model);
       const after = learnRun(model, kept[device], session);
       if (stale) {
         // Keys from before the other laptop's runs are gone, and with less
@@ -205,7 +206,7 @@ describe("the refit after each run", () => {
         expect(after.recent.from).toBe(model.slip.n);
         expect(after.model.slip.w).toEqual(trainModel(model, session).slip.w);
       }
-      expect(after.recent.n).toBe(after.model.slip.n);
+      expect(after.recent.mark).toBe(modelMark(after.model));
       model = after.model;
       kept[device] = after.recent;
     }
@@ -257,5 +258,51 @@ describe("the refit after each run", () => {
     const bad = { slip: damaged.anchor.slip, time: learned.time.w, typists: 9 };
     expect(emptyModel(bad).anchor).toBeUndefined();
     expect(emptyModel(bad).slip.w).toEqual(emptyModel().slip.w);
+  });
+
+  it("tells apart two models that learned the same number of keys", () => {
+    // Two laptops, offline, each learning four runs from the same start.
+    const start = learnRun(emptyModel(), none, typeRun(makeTypist(14), 1));
+    let a = start;
+    let b = start;
+    for (let run = 2; run <= 5; run++) {
+      a = learnRun(a.model, a.recent, typeRun(makeTypist(14), run));
+      b = learnRun(b.model, b.recent, typeRun(makeTypist(14), 100 + run));
+    }
+    // Force the counts to agree, as in the review's reproduction.
+    const twin = {
+      ...b.model,
+      slip: { ...b.model.slip, n: a.model.slip.n },
+      time: { ...b.model.time, n: a.model.time.n },
+      score: { ...b.model.score, keys: a.model.score.keys },
+    };
+    expect(twin.slip.n).toBe(a.model.slip.n);
+    expect(modelMark(twin)).not.toBe(modelMark(a.model));
+    // B's model arrives on A: A's keys are stale and start again.
+    const next = typeRun(makeTypist(14), 50);
+    const after = learnRun(twin, a.recent, next);
+    expect(after.recent.keys.every((key) => key.run === 1)).toBe(true);
+    expect(after.model.slip.w).toEqual(trainModel(twin, next).slip.w);
+  });
+
+  it("gives the same mark to the same model, after a trip through storage too", () => {
+    let state = { model: emptyModel(), recent: none };
+    for (let run = 1; run <= 6; run++)
+      state = learnRun(state.model, state.recent, typeRun(makeTypist(15), run));
+    const stored = JSON.parse(JSON.stringify(state.model));
+    expect(modelMark(stored)).toBe(modelMark(state.model));
+    // Property order and drill choices don't matter.
+    const reordered = {
+      score: stored.score,
+      seen: stored.seen,
+      time: { n: stored.time.n, w: stored.time.w },
+      slip: { n: stored.slip.n, w: stored.slip.w },
+      version: stored.version,
+      bandit: { arms: { weak: { n: 3, sum: 1 } }, pending: "weak" },
+    };
+    expect(modelMark(reordered)).toBe(modelMark(state.model));
+    // So learning goes on with the same kept keys after a reload.
+    const after = learnRun(stored, state.recent, typeRun(makeTypist(15), 7));
+    expect(after.recent.keys.length).toBeGreaterThan(state.recent.keys.length);
   });
 });

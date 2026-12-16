@@ -1,5 +1,5 @@
 import { emptyModel, factors, hardestWords, modelQuality, wordDifficulty } from "./model.js";
-import { learnRun, type Recent } from "./refit.js";
+import { learnRun, type Recent, startRecent } from "./refit.js";
 import type { SessionState } from "./session.js";
 
 /**
@@ -10,7 +10,7 @@ import type { SessionState } from "./session.js";
  */
 export function createTypist() {
   let model = emptyModel();
-  let recent: Recent = { from: 0, n: 0, keys: [] };
+  let recent: Recent = startRecent(model);
   return {
     learn(session: SessionState) {
       if (session.status !== "finished") throw new Error("Finish the session before learning");
