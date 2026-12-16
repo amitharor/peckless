@@ -1,9 +1,14 @@
-# Public release checks
+# Release checks
+
+The repository is public, so everything that reaches `main` is published.
+Run these checks for every release, before it is tagged.
 
 Record the candidate commit, the reviewer and the outcome of each step in
 the release PR. Use a `release/` branch for the candidate. Its PR runs the
 history scan and the Chromium, Firefox and WebKit suites. Record the results
-alongside the manual checks below. Keep the repository private until every step passes.
+alongside the manual checks below. If a step fails, fix it before tagging;
+a credential that reached the public history must be rotated, not just
+removed.
 
 1. **History.** In a fresh full clone, fetch every branch and tag and run
    `gitleaks git --redact --log-opts="--all" .`. Look through old

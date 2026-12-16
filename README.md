@@ -220,7 +220,7 @@ docs              contracts, decisions, design system
 | [Experiment](docs/experiment.md)               | Does each piece of ML beat the simple thing? Reproducible numbers   |
 | [Roadmap](docs/roadmap.md)                     | What has shipped and what comes next                                |
 | [Contributing](CONTRIBUTING.md)                | Branches, commits and checks                                        |
-| [Release checks](docs/release_checks.md)       | What to verify before a public release                              |
+| [Release checks](docs/release_checks.md)       | What to verify before each release                                  |
 
 <br/>
 
