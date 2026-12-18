@@ -70,7 +70,9 @@ sequenceDiagram
   A stale write is refused with the current copy, merged, and sent again.
 - **Merging.** Skills keep the most recently practiced copy of each key and
   pair. History is joined without duplicates. If two devices practice the
-  same key at the same moment, the later round wins for that key.
+  same key at the same moment, the later round wins for that key. Two
+  copies of the typing model aren't combined: both are checked, and the one
+  that has learned from more keys is kept.
 - **Offline.** Changes are kept on the device and sent when it reconnects.
 - **Typing never waits.** Sync runs after a run ends, never during one.
 
@@ -80,6 +82,12 @@ sequenceDiagram
   typist's rows.
 - Writes must come from the app's own origin.
 - Signing out removes the cached copy from the device.
+- **Switching accounts.** Signing in as another account without signing
+  out first cancels every request still running for the first account and
+  ignores any late answers to them. The first account's unsent changes wait
+  on the device until it signs in again; they never carry over. Each write
+  names the account it is meant for, and the server refuses one that
+  doesn't match the account signed in.
 - **The app connects as a restricted role.** `peckless_app` can read and
   change rows in the app's seven tables and nothing else: it can not create,
   alter or drop anything, create roles, or see tables a later migration adds

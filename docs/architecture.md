@@ -13,7 +13,8 @@ flowchart TD
   G -->|yes| H[Predict the key, record the loss]
   H --> I[Update the regression weights]
   I -->|next key| H
-  I --> J[Check lift against your averages]
+  I --> R[Refit on your recent runs<br/>refit.ts]
+  R --> J[Check lift against your averages]
   J --> K[Stats and drill choice]
 ```
 
@@ -22,6 +23,9 @@ same events always give the same state, so nothing that varies, like the
 network, sits on the input path. The two sides of the model in `model.ts`
 earn trust separately. Timing can be useful even while slip prediction
 adds little, so each shows its findings only once it beats your averages.
+After the keys, `refit.ts` fits both models again on the runs this device
+keeps, and every stored model is checked by `stored.ts` before it is used
+([ADR 0008](adr/0008_refit_after_each_run.md)).
 
 ## Two devices, one count
 
