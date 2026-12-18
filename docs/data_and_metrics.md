@@ -1,8 +1,9 @@
 # Data and metrics contract
 
-Status: **implemented** for scoring (scorer version `scorer_1`), enforced by
-`packages/core/test/session.test.ts`. Sync, retention and API contracts are
-**planned** and will be added here in M2.
+Status: **implemented** for scoring (scorer version `scorer_2`), enforced by
+`packages/core/test/session.test.ts`. How runs sync is in
+[accounts_and_sync.md](accounts_and_sync.md), and what assistants can read
+in [mcp.md](mcp.md).
 
 This file is the source of truth for how Peckless scores typing. The reducer in
 `packages/core/src/session.ts` implements it. Change this document first, bump

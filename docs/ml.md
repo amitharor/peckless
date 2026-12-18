@@ -391,8 +391,7 @@ their own averages, with calibration in ten buckets. Offline, the
 
 **Privacy.** Trained in the browser. The recent keys for the refit stay
 on the device, as habit flags, outcomes and timings, never letters. Only
-about 1 KB of weights leaves it,
-to sync between the typist's devices. The shared prior is an average of at
+about 1 KB of weights leaves it, to sync between the typist's devices. The shared prior is an average of at
 least five opted in models, so no one model can be read back out.
 
 **Limits.**
@@ -411,6 +410,9 @@ least five opted in models, so no one model can be read back out.
   takes about 14 runs to halve, and keeps a smaller effect for a while
   after that (experiment section 6). A shorter memory lets go faster but
   wobbles more and predicts worse.
+- **Switching devices costs the refit.** Recent keys stay on each device,
+  so a typist who switches every 10 runs or more often gets key by key
+  learning only ([devices.md](devices.md)).
 - **QWERTY only, for now.** The habits are read from QWERTY positions.
 - **The prior needs people.** Until five typists opt in, new models start
   from zero.
@@ -421,7 +423,8 @@ least five opted in models, so no one model can be read back out.
   removes, not by the single biggest habit.
 - An embedding for letter pairs, so similar motions share evidence.
 
-Code: `packages/core/src/model.ts` (typing model), `bandit.ts` (drill
+Code: `packages/core/src/model.ts` (typing model), `refit.ts` (the refit
+after each run), `stored.ts` (checking stored models), `bandit.ts` (drill
 choice), `skills.ts` (per key evidence and review), `touch.ts` (Learn),
 `analysis.ts` and `stats.ts` (statistics). How each run is measured:
 [data_and_metrics.md](data_and_metrics.md).
