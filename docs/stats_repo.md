@@ -9,13 +9,14 @@ the deployment. Code: `api/_lib/statsRepo.ts`.
 
 ## What the repository holds
 
-| File                   | What's in it                                                                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `README.md`            | Where things stand: Flow speed, accuracy, target, runs and time typing, the typing model's lift and habits, Learn progress, the forecast. Charts of Flow speed and of how much the model beats your averages. |
-| `data/runs.csv`        | Every run long enough to measure, newest first: when, mode, wpm, raw wpm, accuracy, seconds, and whether it counts.                                                                                           |
-| `data/snapshots.jsonl` | One line per update: everything above at that moment, including each habit's effect, the model's lift and calibration, the learning curve and the drill bandit.                                               |
+| File                   | What's in it                                                                                                                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `README.md`            | The latest run in words (mode, wpm, first try, when), then the poster.                                                                                                                                                                                                                                        |
+| `progress.svg`         | The poster: the latest run, Flow speed run by run with its median, best and target, a practice calendar, streaks, runs by hour, how the typing model's predictions improved, what each habit does now and whether it grew or faded, and totals. Animated where the browser allows; still with reduced motion. |
+| `data/runs.csv`        | Every run long enough to measure, newest first: when, mode, wpm, raw wpm, accuracy, seconds, and whether it counts.                                                                                                                                                                                           |
+| `data/snapshots.jsonl` | One line per update: everything above at that moment, including each habit's effect, the model's lift and calibration, the learning curve and the drill bandit.                                                                                                                                               |
 
-`runs.csv` and the README are rebuilt from the account each time.
+`runs.csv`, the README and the poster are rebuilt each time.
 `snapshots.jsonl` only grows: it is the record of how the model and your
 numbers changed, which the account itself doesn't keep. A snapshot is
 added only when something other than the time changed.
@@ -53,6 +54,8 @@ way.
    - `STATS_REPO`: the repository, as `owner/name`.
    - `STATS_USER_ID`: your Peckless account's id.
    - `STATS_BRANCH`: optional, `main` by default.
+   - `STATS_TIME_ZONE`: optional, your time zone (`America/Toronto`, say)
+     for dates, the calendar and streaks; UTC by default.
 4. Redeploy. The next finished run writes the first commit.
 
 If nothing appears after a run, look in the project's runtime logs for
@@ -68,3 +71,13 @@ To stop, remove `STATS_GITHUB_TOKEN` and revoke the token on GitHub.
 The repository gets the same numbers the Stats page and the MCP connector
 already show, never the text you typed or single keystrokes. Keep it
 private unless you mean to publish your practice.
+
+## The poster
+
+GitHub shows README images through a proxy that runs no scripts and loads
+no web fonts, so the poster can't be clicked, and it carries its own
+fonts: Bricolage Grotesque and Atkinson Hyperlegible Mono, both under the
+SIL Open Font License, cut down to the characters it uses
+(`api/_lib/posterFonts.ts` says how). Its two series colours, orange for
+slips and violet for key times, pass contrast and colour blindness checks
+on its paper. Code: `api/_lib/statsPoster.ts`.

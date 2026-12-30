@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { poster } from "./statsPoster.js";
 import {
   appendSnapshot,
   readme,
@@ -9,7 +10,13 @@ import {
   writeStats,
 } from "./statsRepo.js";
 
-const config = { repo: "amit/stats", token: "t", userId: "u1", branch: "main" };
+const config = {
+  repo: "amit/stats",
+  token: "t",
+  userId: "u1",
+  branch: "main",
+  timeZone: "America/Toronto",
+};
 
 function snapshot(at: string, runs: number, slipLift = 4.2): Snapshot {
   return {
@@ -156,8 +163,14 @@ describe("stats repository", () => {
         token: "t",
         userId: "u",
         branch: "main",
+        timeZone: "UTC",
       },
     );
+    const zoned = { STATS_REPO: "a/b", STATS_GITHUB_TOKEN: "t", STATS_USER_ID: "u" };
+    expect(statsConfig({ ...zoned, STATS_TIME_ZONE: "America/Toronto" })?.timeZone).toBe(
+      "America/Toronto",
+    );
+    expect(statsConfig({ ...zoned, STATS_TIME_ZONE: "Mars/Olympus" })?.timeZone).toBe("UTC");
   });
 
   it("lists every run newest first, with blanks for what a run doesn't have", () => {
@@ -181,17 +194,43 @@ describe("stats repository", () => {
     ).toHaveLength(3);
   });
 
-  it("writes a README with where things stand and charts, never undefined or NaN", () => {
-    const text = readme(
-      [snapshot("2026-12-30T10:00:10Z", 3, 3.9), snapshot("2026-12-30T10:05:00Z", 4)],
-      runs,
+  it("writes a README with the latest run in words, then the poster", () => {
+    const text = readme([snapshot("2026-12-30T10:05:00Z", 4)], runs, "America/Toronto");
+    expect(text).toContain(
+      "**Latest run:** Flow, 74 wpm, 97.1% first try, Wed, Dec 30, 2026, 5:02 AM EST.",
     );
-    expect(text).toContain("| Flow best | 80 wpm |");
-    expect(text).toContain("xychart-beta");
-    expect(text).toContain("line [70, 74]");
-    expect(text).toContain("| pairs like ed | 2.1× | 1.5× | 300 |");
-    expect(text).toContain("7 of 10 keys in play learned; next key: g; focus: h.");
+    expect(text).toContain('<img src="progress.svg"');
     expect(text).not.toMatch(/undefined|NaN|null/);
+  });
+
+  it("draws a poster with the latest run, the charts and the habits, never undefined or NaN", () => {
+    const history = [snapshot("2026-12-30T10:00:10Z", 3, 3.9), snapshot("2026-12-30T10:05:00Z", 4)];
+    const svg = poster(history, runs, "America/Toronto", "2026-12-30");
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain("LATEST RUN · FLOW");
+    expect(svg).toContain(">74<"); // the latest run, big
+    expect(svg).toContain("pairs like ed");
+    expect(svg).toContain(">2.10<"); // slip chance, two decimals
+    expect(svg).toContain("2 snapshots");
+    expect(svg).toContain("prefers-reduced-motion");
+    expect(svg).not.toMatch(/undefined|NaN|Infinity/);
+    // Text is escaped, so a habit name can't break the SVG.
+    const odd = snapshot("2026-12-30T10:05:00Z", 4);
+    odd.model.habits[0] = {
+      ...odd.model.habits[0],
+      habit: "keys like < & >",
+    } as (typeof odd.model.habits)[0];
+    expect(poster([odd], runs, "UTC", "2026-12-30")).toContain("keys like &lt; &amp; &gt;");
+  });
+
+  it("draws a poster for a brand new account too", () => {
+    const fresh = {
+      ...snapshot("2026-12-30T10:00:10Z", 0),
+      model: { ...snapshot("x", 0).model, ready: false },
+    };
+    const svg = poster([fresh as Snapshot], [], "UTC", "2026-12-30");
+    expect(svg).toContain("No runs yet.");
+    expect(svg).not.toMatch(/undefined|NaN|Infinity/);
   });
 
   it("commits the README, the runs and the snapshots as one commit", async () => {
@@ -202,6 +241,7 @@ describe("stats repository", () => {
       "README.md",
       "data/runs.csv",
       "data/snapshots.jsonl",
+      "progress.svg",
     ]);
     expect(github.messages.at(-1)).toBe("stats: flow run, 74 wpm");
     // Nothing new: no commit at all.
