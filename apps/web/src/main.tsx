@@ -5,9 +5,11 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
 import { start, subscribe } from "./account/vault.js";
+import { startAnalytics } from "./analytics.js";
 import { followAccountTheme } from "./menu/theme.js";
 
 start();
+startAnalytics();
 subscribe(followAccountTheme);
 
 const root = document.getElementById("root");
