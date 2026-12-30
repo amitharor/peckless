@@ -98,6 +98,7 @@ function fakeGitHub(options: { empty?: boolean; moveOnce?: boolean } = {}) {
         data === undefined ? null : typeof data === "string" ? data : JSON.stringify(data),
         { status },
       );
+    if (method === "GET" && path === "") return reply(200, { private: true });
     if (method === "GET" && path === "/git/ref/heads/main") {
       return head ? reply(200, { object: { sha: head } }) : reply(409, { message: "empty" });
     }
@@ -223,6 +224,15 @@ describe("stats repository", () => {
     const sha = await writeStats(config, stats(snapshot("2026-12-30T10:00:10Z", 3)), github.send);
     expect(sha).toBeTruthy();
     expect(github.files()["data/snapshots.jsonl"]).toBeTruthy();
+  });
+
+  it("says so when the token can't see the repository", async () => {
+    const send = (async () => new Response("{}", { status: 404 })) as typeof fetch;
+    await expect(
+      writeStats(config, stats(snapshot("2026-12-30T10:00:10Z", 3)), send),
+    ).rejects.toThrow(
+      "GitHub can't find amit/stats with this token: give the token access to that repository",
+    );
   });
 
   it("says which call failed, without the token", async () => {

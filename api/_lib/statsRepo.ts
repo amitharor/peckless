@@ -291,6 +291,14 @@ function github(config: StatsConfig, send: Fetch) {
       if (ref.status !== 404 && ref.status !== 409) {
         throw new Error(`GitHub GET ref: ${ref.status}`);
       }
+      // GitHub says "not found" for a repository the token can't see, as well
+      // as for a branch that doesn't exist yet. Only the second is ours to fix.
+      const repository = await call("");
+      if (repository.status === 404) {
+        throw new Error(
+          `GitHub can't find ${config.repo} with this token: give the token access to that repository`,
+        );
+      }
       // An empty repository has no branch, and the Git API can't write to
       // one: the contents API can make its first commit.
       await json("/contents/README.md", {

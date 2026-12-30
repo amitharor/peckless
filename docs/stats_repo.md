@@ -55,6 +55,12 @@ way.
    - `STATS_BRANCH`: optional, `main` by default.
 4. Redeploy. The next finished run writes the first commit.
 
+If nothing appears after a run, look in the project's runtime logs for
+"stats repository update failed". "GitHub can't find ... with this token"
+means the token was given access to a different repository: edit the
+token on GitHub and select the stats repository. The token itself doesn't
+change, so nothing in Vercel does either.
+
 To stop, remove `STATS_GITHUB_TOKEN` and revoke the token on GitHub.
 
 ## Privacy
