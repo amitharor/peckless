@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Page views on the live site are counted with Vercel Web Analytics: the
+  path only, never what you type, and nothing from browsers with Global
+  Privacy Control or Do Not Track on
+  ([what is sent](docs/accounts_and_sync.md#page-views)).
+
 ## 1.2.0
 
 The typing model learns faster, lets go of fixed habits, and checks

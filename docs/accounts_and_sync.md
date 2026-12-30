@@ -95,6 +95,22 @@ sequenceDiagram
   The grants are `db/0004_app_role.sql`, and the browser tests run as this
   role in CI, so a missing grant fails a pull request, not production.
 
+## Page views
+
+The live site counts page views with Vercel Web Analytics, to see how
+many people visit and which screens they use. It is not part of your
+account and has nothing to do with typing.
+
+- **What the app sends:** the page's address without its query string or
+  fragment, so `/connect?client_id=...` is sent as `/connect`. Never what
+  you type, your runs, or which account is signed in.
+- **What Vercel adds:** the referring site, country, device type,
+  browser and operating system, as its Web Analytics reports them.
+- **Opting out:** a browser with Global Privacy Control or Do Not Track
+  on sends nothing.
+- **Where:** only the deployed site. Local development and the tests send
+  nothing. The code is `apps/web/src/analytics.ts`.
+
 ## Your data, your controls
 
 All of these are in the account panel.
