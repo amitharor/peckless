@@ -1,4 +1,5 @@
 import { pool } from "./db.js";
+import { queueStatsUpdate } from "./statsRepo.js";
 
 /**
  * A signed in typist's practice data: one JSON document per kind.
@@ -122,18 +123,22 @@ export async function handleRuns(request: Request, userId: string): Promise<Resp
     if (!Array.isArray(runs) || runs.length > MAX_RUNS_PER_REQUEST) {
       return json({ error: "runs must be a short list" }, 400);
     }
+    let added = 0;
     for (const run of runs as { finishedAt?: unknown; mode?: unknown; summary?: unknown }[]) {
       const finishedAt = new Date(String(run.finishedAt));
       if (Number.isNaN(finishedAt.getTime()) || !MODES.includes(String(run.mode)) || !run.summary) {
         return json({ error: "invalid run" }, 400);
       }
       // Sending the same run twice is harmless.
-      await pool.query(
+      const saved = await pool.query(
         `insert into run (user_id, finished_at, mode, summary) values ($1, $2, $3, $4::jsonb)
          on conflict (user_id, finished_at) do nothing`,
         [userId, finishedAt.toISOString(), run.mode, JSON.stringify(run.summary)],
       );
+      added += saved.rowCount ?? 0;
     }
+    // Long term stats in a GitHub repository, if this account keeps them.
+    if (added > 0) queueStatsUpdate(userId);
     return json({ ok: true });
   }
   return json({ error: "not found" }, 404);
