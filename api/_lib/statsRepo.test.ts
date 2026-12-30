@@ -160,11 +160,12 @@ describe("stats repository", () => {
     );
   });
 
-  it("lists every run oldest first, with blanks for what a run doesn't have", () => {
+  it("lists every run newest first, with blanks for what a run doesn't have", () => {
     const csv = runsCsv(runs).trim().split("\n");
     expect(csv[0]).toBe("finished_at,mode,wpm,raw_wpm,accuracy_percent,seconds,counts");
-    expect(csv[1]).toBe("2026-12-30T10:00:00Z,flow,70,73,95.5,30,true");
+    expect(csv[1]).toBe("2026-12-30T10:02:00Z,flow,74,76,97.1,30,true");
     expect(csv[2]).toBe("2026-12-30T10:01:00Z,learn,,,99,41,true");
+    expect(csv[3]).toBe("2026-12-30T10:00:00Z,flow,70,73,95.5,30,true");
     expect(csv).toHaveLength(4);
   });
 

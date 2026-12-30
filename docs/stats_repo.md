@@ -12,7 +12,7 @@ the deployment. Code: `api/_lib/statsRepo.ts`.
 | File                   | What's in it                                                                                                                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `README.md`            | Where things stand: Flow speed, accuracy, target, runs and time typing, the typing model's lift and habits, Learn progress, the forecast. Charts of Flow speed and of how much the model beats your averages. |
-| `data/runs.csv`        | Every run long enough to measure, oldest first: when, mode, wpm, raw wpm, accuracy, seconds, and whether it counts.                                                                                           |
+| `data/runs.csv`        | Every run long enough to measure, newest first: when, mode, wpm, raw wpm, accuracy, seconds, and whether it counts.                                                                                           |
 | `data/snapshots.jsonl` | One line per update: everything above at that moment, including each habit's effect, the model's lift and calibration, the learning curve and the drill bandit.                                               |
 
 `runs.csv` and the README are rebuilt from the account each time.
