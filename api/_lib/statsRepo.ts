@@ -102,16 +102,15 @@ export function appendSnapshot(previous: string, snapshot: Snapshot): string | n
 
 const cell = (value: unknown) => (value === null || value === undefined ? "" : String(value));
 
-/** Every run, oldest first, as CSV. Rebuilt from the database each time. */
+/** Every run, newest first, as CSV. Rebuilt from the database each time. */
 export function runsCsv(runs: Runs): string {
   const header = "finished_at,mode,wpm,raw_wpm,accuracy_percent,seconds,counts";
-  const rows = [...runs]
-    .reverse()
-    .map((run) =>
-      [run.finishedAt, run.mode, run.wpm, run.rawWpm, run.accuracyPercent, run.seconds, run.counts]
-        .map(cell)
-        .join(","),
-    );
+  // The database hands runs over newest first already.
+  const rows = runs.map((run) =>
+    [run.finishedAt, run.mode, run.wpm, run.rawWpm, run.accuracyPercent, run.seconds, run.counts]
+      .map(cell)
+      .join(","),
+  );
   return `${[header, ...rows].join("\n")}\n`;
 }
 
