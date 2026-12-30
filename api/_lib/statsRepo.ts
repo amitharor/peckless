@@ -1,5 +1,6 @@
 import { waitUntil } from "@vercel/functions";
 import { habits, overview, recentRuns } from "./insights.js";
+import { poster } from "./statsPoster.js";
 
 /**
  * Keeps one typist's long term stats in a GitHub repository: after each
@@ -12,12 +13,15 @@ import { habits, overview, recentRuns } from "./insights.js";
  *   on that repository only
  * - STATS_USER_ID: the Peckless account whose stats go there
  * - STATS_BRANCH: optional, main by default
+ * - STATS_TIME_ZONE: optional, the IANA time zone for dates and the
+ *   practice calendar (America/Toronto, say); UTC by default
  */
 export interface StatsConfig {
   readonly repo: string;
   readonly token: string;
   readonly userId: string;
   readonly branch: string;
+  readonly timeZone: string;
 }
 
 export function statsConfig(
@@ -27,7 +31,15 @@ export function statsConfig(
   const token = env.STATS_GITHUB_TOKEN?.trim();
   const userId = env.STATS_USER_ID?.trim();
   if (!repo || !token || !userId || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
-  return { repo, token, userId, branch: env.STATS_BRANCH?.trim() || "main" };
+  const zone = env.STATS_TIME_ZONE?.trim() || "UTC";
+  let timeZone = "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    timeZone = zone;
+  } catch {
+    // An unknown time zone falls back to UTC rather than stopping updates.
+  }
+  return { repo, token, userId, branch: env.STATS_BRANCH?.trim() || "main", timeZone };
 }
 
 type Overview = Awaited<ReturnType<typeof overview>>;
@@ -114,112 +126,61 @@ export function runsCsv(runs: Runs): string {
   return `${[header, ...rows].join("\n")}\n`;
 }
 
-/** At most this many points per chart, evenly spaced, so charts stay readable. */
-const CHART_POINTS = 60;
-const spaced = <T>(values: T[]): T[] =>
-  values.length <= CHART_POINTS
-    ? values
-    : Array.from(
-        { length: CHART_POINTS },
-        (_, i) => values[Math.round((i * (values.length - 1)) / (CHART_POINTS - 1))] as T,
-      );
-
-const chart = (title: string, yLabel: string, lines: ReadonlyArray<number[]>) => {
-  const all = lines.flat();
-  const top = Math.ceil(Math.max(...all, 1) * 1.1);
-  const bottom = Math.min(0, Math.floor(Math.min(...all, 0)));
-  return [
-    "```mermaid",
-    "xychart-beta",
-    `  title "${title}"`,
-    `  y-axis "${yLabel}" ${bottom} --> ${top}`,
-    ...lines.map((line) => `  line [${line.join(", ")}]`),
-    "```",
-  ].join("\n");
+const MODE_NAMES: Record<string, string> = {
+  flow: "Flow",
+  drill: "Drill",
+  code: "Code",
+  learn: "Learn",
 };
 
-const show = (value: unknown, unit = "") =>
-  value === null || value === undefined ? "not yet" : `${value}${unit}`;
-
-/** The repository's README: where things stand, and how they got here. */
-export function readme(snapshots: ReadonlyArray<Snapshot>, runs: Runs): string {
+/**
+ * The repository's README: the latest run in words, then the poster
+ * (progress.svg), which draws everything else.
+ */
+export function readme(snapshots: ReadonlyArray<Snapshot>, runs: Runs, timeZone: string): string {
   const now = snapshots[snapshots.length - 1];
-  if (!now) return "# Peckless stats\n\nNo runs yet.\n";
-  const flow = [...runs]
-    .reverse()
-    .filter((run) => run.mode === "flow" && run.counts && run.wpm !== null)
-    .map((run) => run.wpm as number);
-  const lifts = snapshots.filter((s) => s.model.keysLearnedFrom > 0);
-  const modes = Object.entries(now.runsByMode)
-    .map(([mode, count]) => `${count} ${mode}`)
-    .join(", ");
-  const parts = [
-    "# Peckless stats",
+  if (!now) return "# Peckless progress\n\nNo runs yet.\n";
+  const latest = runs[0];
+  const when = (iso: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZoneName: "short",
+    }).format(new Date(iso));
+  const line = latest
+    ? [
+        `**Latest run:** ${MODE_NAMES[latest.mode] ?? latest.mode}`,
+        latest.wpm === null ? null : `${latest.wpm} wpm`,
+        latest.accuracyPercent === null ? null : `${latest.accuracyPercent}% first try`,
+        when(latest.finishedAt),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "No runs yet.";
+  return [
+    "# Peckless progress",
     "",
-    `Updated ${now.at.slice(0, 16).replace("T", " ")} UTC by [Peckless](https://peckless.vercel.app) after each finished run. Every run is in [data/runs.csv](data/runs.csv), and where things stood after each one in [data/snapshots.jsonl](data/snapshots.jsonl).`,
+    `${line}.`,
     "",
-    "## Now",
+    `<img src="progress.svg" width="1000" alt="Peckless progress: Flow speed over time, practice calendar, the typing model and totals">`,
     "",
-    "| | |",
-    "| --- | --- |",
-    `| Flow best | ${show(now.flow.best, " wpm")} |`,
-    `| Flow median, last 10 | ${show(now.flow.medianOfLast10, " wpm")} |`,
-    `| Flow median, the 10 before | ${show(now.flow.medianOfThe10Before, " wpm")} |`,
-    `| Accuracy, last 20 runs | ${show(now.accuracyOfLast20, "%")} |`,
-    `| Target | ${now.targetWpm} wpm |`,
-    `| Runs | ${now.runs} (${modes || "none"}) |`,
-    `| Time typing | ${now.minutesTyping} minutes |`,
-    `| Keys typed | ${now.keysTyped} |`,
-  ];
-  if (flow.length > 1) parts.push("", chart("Flow speed, run by run", "wpm", [spaced(flow)]));
-  parts.push(
+    `Redrawn by [Peckless](https://peckless.vercel.app) after each finished run. Every run, newest first: [data/runs.csv](data/runs.csv). Where things stood after each run, including the typing model: [data/snapshots.jsonl](data/snapshots.jsonl).`,
     "",
-    "## The typing model",
-    "",
-    now.model.ready
-      ? `Learned from ${now.model.keysLearnedFrom} keys. On keys it hadn't seen yet, it predicts slips ${now.model.beatsAverageAtSlipsBy}% and key times ${now.model.beatsAverageAtTimingBy}% better than your own averages. Calibration is off by ${show(now.model.calibrationErrorPoints)} points.`
-      : `Learned from ${now.model.keysLearnedFrom} keys; not yet better than your own averages, so it shows no habits.`,
-  );
-  if (lifts.length > 1) {
-    parts.push(
-      "",
-      chart("How much better than your averages (%): slips, then key times", "%", [
-        spaced(lifts.map((s) => s.model.beatsAverageAtSlipsBy)),
-        spaced(lifts.map((s) => s.model.beatsAverageAtTimingBy)),
-      ]),
-    );
-  }
-  if (now.model.habits.length > 0) {
-    parts.push(
-      "",
-      "| Habit | Slip chance | Time per key | Keys seen |",
-      "| --- | --- | --- | --- |",
-      ...now.model.habits.map(
-        (h) => `| ${h.habit} | ${h.slipChanceTimes}× | ${h.timePerKeyTimes}× | ${h.keysSeen} |`,
-      ),
-    );
-  }
-  const curve = now.learningCurve as { practiceMinutesToTarget?: number | null; why?: string };
-  parts.push(
-    "",
-    "## Learn",
-    "",
-    now.learn.started
-      ? `${now.learn.lessons} lessons. ${now.learn.keysLearned} of ${now.learn.keysInPlay} keys in play learned${now.learn.nextKey ? `; next key: ${now.learn.nextKey}` : ""}${now.learn.focus ? `; focus: ${now.learn.focus}` : ""}.`
-      : "Not started.",
-    "",
-    "## Forecast",
-    "",
-    typeof curve.practiceMinutesToTarget === "number"
-      ? `About ${curve.practiceMinutesToTarget} more minutes of practice to reach ${now.targetWpm} wpm, from the learning curve.`
-      : (curve.why ?? "No forecast yet."),
-    "",
-  );
-  return parts.join("\n");
+  ].join("\n");
 }
 
 /** Every file the repository holds, from the current stats and the snapshots so far. */
-export function statsFiles(previousSnapshots: string, snapshot: Snapshot, runs: Runs) {
+export function statsFiles(
+  previousSnapshots: string,
+  snapshot: Snapshot,
+  runs: Runs,
+  timeZone = "UTC",
+) {
   const snapshots = appendSnapshot(previousSnapshots, snapshot);
   if (snapshots === null) return null;
   const parsed = snapshots
@@ -233,7 +194,8 @@ export function statsFiles(previousSnapshots: string, snapshot: Snapshot, runs: 
       }
     });
   return {
-    "README.md": readme(parsed, runs),
+    "README.md": readme(parsed, runs, timeZone),
+    "progress.svg": poster(parsed, runs, timeZone),
     "data/runs.csv": runsCsv(runs),
     "data/snapshots.jsonl": snapshots,
   };
@@ -358,7 +320,12 @@ export async function writeStats(
   const repo = github(config, send);
   for (let attempt = 1; ; attempt++) {
     const head = await repo.head();
-    const files = statsFiles(await repo.read("data/snapshots.jsonl"), stats.snapshot, stats.runs);
+    const files = statsFiles(
+      await repo.read("data/snapshots.jsonl"),
+      stats.snapshot,
+      stats.runs,
+      config.timeZone,
+    );
     if (!files) return null;
     const latest = stats.runs[0];
     const message = latest
