@@ -6,6 +6,10 @@
   path only, never what you type, and nothing from browsers with Global
   Privacy Control or Do Not Track on
   ([what is sent](docs/accounts_and_sync.md#page-views)).
+- Long term stats in a private GitHub repository, updated after every
+  finished run: a README with charts, every run as CSV, and a snapshot of
+  your numbers and the typing model after each one. Off unless set up
+  ([how](docs/stats_repo.md)).
 
 ## 1.2.0
 
