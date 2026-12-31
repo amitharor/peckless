@@ -4,6 +4,18 @@
  * color alone: they also get an underline (see PracticeView.module.css).
  */
 :root {
+  /* The phone app's side rail (phone/PhoneApp.tsx) shares the trailing
+     column iOS keeps for the time and battery on iPhone Duo's outer display,
+     the way a native tab bar does, instead of sitting beside it. Where there
+     is no such column (Safari, which keeps its own controls outside the page)
+     it is a slim 3.5rem. */
+  --rail-width: max(3.5rem, env(safe-area-inset-right));
+  /* Below the time and battery when they sit at the top of that column. */
+  --rail-top: max(
+    0.75rem,
+    env(safe-area-inset-top),
+    min(10.5rem, calc(env(safe-area-inset-right) * 2))
+  );
   --paper: #fbf3e4;
   --paper-raised: #fffaf0;
   --ink: #1b1530;

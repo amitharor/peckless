@@ -1338,7 +1338,7 @@
    ========================================================================== */
 
 :global(html[data-bars="side"]) .page:has(> .header[data-session]) {
-  --session-rail: calc(4.75rem + env(safe-area-inset-right));
+  --session-rail: var(--rail-width);
   padding-right: calc(var(--session-rail) + 1rem);
   gap: var(--space-3);
 }
@@ -1357,24 +1357,25 @@
 
 :global(html[data-bars="side"]) .header[data-session] .done {
   position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: calc(env(safe-area-inset-right) + 0.5rem);
+  top: var(--rail-top);
+  right: calc((var(--rail-width) - 3.25rem) / 2);
   z-index: 1;
-  width: 3.75rem;
+  width: 3.25rem;
   padding: 0;
+  font-size: 0.875rem;
 }
 
 :global(html[data-bars="side"]) .header[data-session] .confirm {
   position: fixed;
-  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.75rem);
-  right: calc(env(safe-area-inset-right) + 0.5rem);
+  top: calc(var(--rail-top) + 3.75rem);
+  right: calc((var(--rail-width) - 3.25rem) / 2);
   z-index: 1;
   flex-direction: column;
   align-items: flex-end;
 }
 
 :global(html[data-bars="side"]) .header[data-session] .restart:not(.armed) {
-  width: 3.75rem;
+  width: 3.25rem;
   padding: 0;
   font-size: 0.875rem;
 }
