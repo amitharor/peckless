@@ -12,7 +12,9 @@
   trailing edge of the outer display and of the inner display on its side,
   wide screens show two panes split at the hinge, sheets open past the
   hinge, and a run on the inner display sideways keeps above the fold.
-  Safari's fold APIs are used when switched on.
+  Safari's fold APIs are used when switched on. As a home screen app, the rail shares
+  the column iOS keeps for the time and battery instead of adding another
+  beside it.
 - The header fits on one row on desktop again; signed out, it wrapped even
   at 1440 px. Signed out, Account now says how to sign in instead of showing
   nothing. Charts shrink when the window does, and Settings choices wrap on
