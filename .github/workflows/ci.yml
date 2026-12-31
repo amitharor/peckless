@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main, "feat/mobile-responsive-architecture"]
+    branches: [main]
 
 permissions:
   contents: read
