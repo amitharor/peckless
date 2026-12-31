@@ -11,7 +11,7 @@
   border: 0;
   border-radius: 99em;
   background: none;
-  color: var(--ink-soft);
+  color: var(--ink);
   font-size: 1.05rem;
   font-weight: 700;
   cursor: pointer;
@@ -20,10 +20,12 @@
 .trigger:hover,
 .triggerOn {
   color: var(--ink);
-  background: var(--paper-raised);
+  background: var(--glass-platter);
 }
 
+/* The current page: a platter with a tinted label, on the header's glass. */
 .triggerOn {
+  color: var(--glass-tint);
   font-weight: 800;
 }
 

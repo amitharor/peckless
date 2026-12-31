@@ -107,10 +107,45 @@ We've made each of these mistakes at least once.
   If a panel feels tight, make it a page. That's why Settings and Account
   are pages now.
 - Decoration that looks generated: gradient backgrounds, a colored bar down
-  the left edge of a box, emoji, glows, frosted glass. None of it.
+  the left edge of a box, emoji, glows, frosted glass. None of it in the
+  content. Glass has one place, below.
 - Showing an error by color alone. Add a wavy line or a dot.
 - Copy. Plain words, sentence case, digits for numbers, no dashes. Say what
   happened and what to do about it.
+
+## Liquid Glass: the controls layer only
+
+Peckless follows Apple's [Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/liquid-glass)
+guidance. Glass is a separate layer for controls and navigation that floats
+above the content; the content itself (cards, charts, the typing text) keeps
+the paper, ink and yolk and never wears glass.
+
+- **Where it is.** The phone app's toolbar group (Settings and your
+  account), its tab bar, the Close symbol on a sheet, and a run's Close,
+  modes and Restart; on a computer, the header's three groups (the modes,
+  the pages, your account), which stay at the top as a long page scrolls
+  wherever the header fits on one row.
+  Nowhere else, and never glass on glass.
+- **One recipe** (`styles/tokens.css`): `--glass` (translucent paper),
+  `--glass-filter` (a blur that also lifts brightness and saturation, the
+  regular variant), `--glass-rim` (a hairline catching the light),
+  `--glass-shadow`, and `--glass-edge`. Each has a dark mode value.
+- **Grouping.** Related controls share one piece of glass, at most three
+  groups to a bar. Symbols and words never share a group: the modes are
+  words, so they are a group of their own. Symbols sit on the glass without
+  borders of their own, and each has an accessible name.
+- **Selection** is a neutral platter (`--glass-platter`) with a tinted
+  symbol and label (`--glass-tint`, a yolk deep enough to read at 4.5:1).
+  Color on glass is for the one primary action alone, such as an armed
+  Restart.
+- **Shapes are concentric:** capsules inside capsules with even padding,
+  and circles for single symbols.
+- **Scroll edge effect.** Where content passes under a bar it fades and
+  blurs into the paper, so the controls stay readable over anything.
+- **Pressed,** a control swells slightly like a lens.
+- **Accessibility.** Reduce Transparency and Increase Contrast turn the
+  glass solid (Increase Contrast also draws its edge in ink), Reduce Motion
+  stops every animation, and Windows' forced colors draws each edge.
 
 ## Pieces to reuse
 
@@ -181,15 +216,16 @@ icon, a name, one line of detail and one link. Adding a new one is the last
 tile, drawn dashed.
 
 **On a touch screen** (`phone/PhoneApp.tsx`): an app, not a smaller page,
-laid out the way Apple asks for iPhone Duo. A large title and a tab bar for
-Today, Progress, Weak spots and Runs, along the bottom of a tall screen and
-as a rail on the trailing edge of a short or sideways one; two panes split
-at the hinge on a wide one; Settings and Account as sheets with Done, over
-the half past the hinge when wide. The
-tabs reuse the Stats sections rather than restyled copies. Typing opens only
-after a hardware keyboard is proved, from one card on Today with the modes
-as tiles and one ink button. Nothing on the phone is hover only, and its own
-text stays at 14 px or more. See [phones and tablets](mobile.md).
+laid out the way Apple asks for iPhone Duo. A large title, a glass toolbar
+group, and a glass tab bar for Today, Progress, Weak spots and Runs:
+floating along the bottom of a phone, at the top of a tablet, and standing
+on the trailing edge of a short or sideways screen. Two panes split at the
+hinge on a wide screen; Settings and Account as sheets with a Close symbol.
+The tabs reuse the Stats sections rather than restyled copies. Typing opens
+only after a hardware keyboard is proved, from one card on Today with the
+modes as tiles and one ink button. Nothing on the phone is hover only; tab
+labels are 12 px as iOS draws them (11 px on the narrowest phones) and the
+rest of its own text is 14 px or more. See [phones and tablets](mobile.md).
 
 **Anything destructive:** at the bottom of the page in its own tinted area,
 with what will happen written right next to the button.

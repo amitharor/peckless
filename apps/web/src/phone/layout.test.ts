@@ -28,10 +28,10 @@ describe("layout", () => {
     expect(layoutFor(852, 393).bars).toBe("side");
   });
 
-  it("in Safari keeps to the top on the outer display, where Safari owns the side", () => {
-    expect(layoutFor(382, 580, false).bars).toBe("top");
-    expect(layoutFor(382, 618, false).bars).toBe("top");
-    expect(layoutFor(385, 571, false).bars).toBe("top");
+  it("in Safari floats the tabs on the outer display, where Safari owns the side", () => {
+    expect(layoutFor(382, 580, false).bars).toBe("float");
+    expect(layoutFor(382, 618, false).bars).toBe("float");
+    expect(layoutFor(385, 571, false).bars).toBe("float");
     // Sideways and tall screens are the same in Safari as installed.
     expect(layoutFor(594, 368, false).bars).toBe("side");
     expect(layoutFor(951, 585, false).bars).toBe("side");

@@ -23,7 +23,7 @@ chunk, loaded only on a touch screen.
 
 Each tab is the same section of Stats as on a computer, so a number never
 means one thing on the phone and another on the desktop. Settings and
-Account open as full screen sheets with Done. Opened on a computer, the tab
+Account open as sheets. Opened on a computer, the tab
 addresses land on Stats; `/stats` on a phone lands on Progress.
 
 ## Typing needs a hardware keyboard
@@ -43,7 +43,7 @@ such as the Settings search, proves nothing.
 Once proved:
 
 - Today offers Flow, Drill, Learn and Code. Start, or Enter, opens the run
-  full screen with Done to go back. Problem words get their drill button.
+  full screen with a Close symbol to go back. Problem words get their drill button.
 - The typing field asks for no on screen keyboard (`inputmode="none"`), so
   even inside a run only hardware keys type.
 - Runs are scored, saved and learned from exactly as on a computer.
@@ -61,32 +61,49 @@ and WebKit's notes for Safari 27.1. Apple asks for two size classes rather
 than a layout per pose, so `phone/layout.ts` decides from the viewport alone
 and writes `data-bars` and `data-columns` on the root for the CSS:
 
-| Viewport (Safari 27.1, CSS px)      | Bars                                                   | Panes |
-| ----------------------------------- | ------------------------------------------------------ | ----- |
-| Outer display upright, 382 × 580    | Row along the top in Safari, rail as a home screen app | One   |
-| Outer display sideways, 594 × 368   | Rail on the right edge                                 | One   |
-| Inner display upright, 669 × 867    | Top and bottom                                         | One   |
-| Inner display sideways, 951 × 585   | Rail on the right edge                                 | Two   |
-| Two apps on the inner display, 385  | Row along the top in Safari, rail as a home screen app | One   |
-| A regular iPhone upright, 393 × 852 | Top and bottom                                         | One   |
-| A phone on its side, 852 × 393      | Rail on the right edge                                 | Two   |
-| An iPad, 820 wide or more           | By its shape                                           | Two   |
+| Viewport (Safari 27.1, CSS px)      | Bars                             | Panes |
+| ----------------------------------- | -------------------------------- | ----- |
+| Outer display upright, 382 × 580    | Bottom in Safari, side as an app | One   |
+| Outer display sideways, 594 × 368   | Side                             | One   |
+| Inner display upright, 669 × 867    | Bottom                           | One   |
+| Inner display sideways, 951 × 585   | Side                             | Two   |
+| Two apps on the inner display, 385  | Bottom in Safari, side as an app | One   |
+| A regular iPhone upright, 393 × 852 | Bottom                           | One   |
+| A phone on its side, 852 × 393      | Side                             | Two   |
+| An iPad upright, 820 × 1180         | Top                              | Two   |
+| An iPad on its side, 1180 × 820     | Side                             | Two   |
 
-- **Bars.** Where height is scarce (sideways, or short for its width like
-  the outer display) the top bar and the tab bar become one rail on the
-  trailing edge, the way iOS moves toolbars and tab bars there on iPhone
-  Duo: the bird, Settings and your account at the top, the four tabs at the
-  bottom as icons. Only a tall screen keeps bars along the top and bottom,
-  as Apple keeps them on the inner display upright. As a home screen app on
-  the outer display, iOS keeps a column on the trailing edge for the time
-  and battery (its right safe area inset, about 84 points); the rail shares
-  that column below them, the way a native tab bar does, rather than
-  sitting beside it. In Safari on the outer display upright, Safari
-  keeps that column for its own buttons and floats its address bar along
-  the bottom, so a rail of the page's own would sit beside Safari's. There
-  the bars take the edge Safari leaves free: one slim row along the top with
-  the four tabs as icons, then Settings and the account. Sideways, where
-  Safari's controls are not on the side, the rail is 3.5rem.
+- **Liquid Glass.** The bars follow Apple's [Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/liquid-glass)
+  guidance ([the rules in Peckless](design.md#liquid-glass-the-controls-layer-only)):
+  they are a layer of glass floating over the content, never part of it.
+  Settings and your account share one piece of glass at the trailing top,
+  symbols only. The tab bar is a capsule of glass with each tab's symbol and
+  label; the current tab has a neutral platter and a tinted symbol and
+  label. Where content scrolls under a bar, a scroll edge effect fades and
+  blurs it into the paper, and once the large title has scrolled away a
+  compact copy of it shows at the top.
+- **Bottom.** On a phone the tab bar floats along the bottom with margins
+  on both sides. In Safari those margins are what let it sit just above
+  Safari's floating address bar and follow it as it grows and shrinks; a
+  bar spanning the full width and touching the bottom makes Safari's bar
+  stop floating instead. Scrolling down to read shrinks it to the current
+  tab, a round piece of glass at the leading corner (`phone/scroll.ts`);
+  scrolling back up, reaching the top, or tapping it brings back the rest.
+  With room (from 600 px wide) each symbol sits beside its label, as a
+  regular width tab bar draws them.
+- **Side.** Where height is scarce (sideways, or short for its width like
+  the outer display as a home screen app) the glass stands on the trailing
+  edge, the way iOS moves toolbars and tab bars there on iPhone Duo: the
+  toolbar group at the top and the tab bar at the bottom, each a vertical
+  capsule of symbols, and the content scrolls beside them. As a home screen
+  app on the outer display, iOS keeps a column on the trailing edge for the
+  time and battery (its right safe area inset, about 84 points); the glass
+  stands in that column below them, as a native tab bar does, rather than
+  beside it. In Safari on the outer display upright, Safari keeps that
+  column for its own buttons and floats its address bar along the bottom,
+  so there the bars stay at the bottom and top like a phone's.
+- **Top.** A tablet held upright has the tab bar near the top, beside the
+  toolbar group, as iPadOS places it.
 - **Panes.** From 800 px wide each tab shows its summary and its detail
   side by side, as Mail does on the inner display: Today's keyboard card and
   speed beside this week, records and progress beside activity and timing,
@@ -97,13 +114,21 @@ and writes `data-bars` and `data-columns` on the root for the CSS:
   so it stays one column, the "stacked layout that becomes two columns when
   wide" Apple describes. Each pane is a CSS container, so a section in it
   lays out as it would on a phone of that width.
-- **Sheets.** Settings and Account fill the outer display, with Done at the
-  top of the rail. On a wide screen they open over the half past the hinge,
-  clear of the fold, with the other half dimmed.
-- **A run.** On a short or sideways screen Done and Restart move to a rail
-  on the trailing edge, and the modes stay above the text they change. On
-  the inner display sideways the text sits in the top half, clear of the
-  hinge when the Duo stands like a laptop.
+- **Sheets.** Settings and Account rise as sheets over the dimmed app, with
+  large rounded corners, a grabber, and the standard Close symbol on glass
+  at the leading top; a swipe down on the grabber or the sheet's toolbar,
+  Escape, or a tap on the dimmed app also closes them. Changes apply as they
+  are made, so there is no Done. At full height a sheet is opaque paper. On
+  the outer display sideways the sheet keeps clear of the status column; on
+  a wide screen it is a form sheet centered over the app, and when the Duo
+  is half folded it opens past the fold. Signing in on a touch screen is a
+  sheet from the bottom too.
+- **A run.** Its toolbar is glass: Close on the leading edge, Restart's
+  symbol on the trailing edge while the clock runs (armed, it turns yolk and
+  says "Tap again to restart"), and the modes on their own capsule between
+  them where there is room, or in a row below on a phone. On the inner
+  display sideways the text sits in the top half, clear of the hinge when
+  the Duo stands like a laptop.
 - **The fold.** Safari 27.1 can report it through the Device Posture and
   Viewport Segments APIs, a developer preview behind feature flags (Settings,
   Apps, Safari, Advanced, Feature Flags). When it does, the panes split at
@@ -114,8 +139,9 @@ and writes `data-bars` and `data-columns` on the root for the CSS:
   rounded corners and the home indicator (`viewport-fit=cover`). Safari 27.1
   does not yet draw a page behind its own controls on the outer display, so
   the page's colour fills that strip.
-- Touch targets are at least 44 px, and the phone app's own text is 14 px
-  or more. Under 760 px wide (or in a pane that narrow) the year calendar
+- Touch targets are at least 44 px. Tab labels are 12 px, as iOS draws
+  them (11 px under 352 px wide), and the rest of the phone app's own text
+  is 14 px or more. Under 760 px wide (or in a pane that narrow) the year calendar
   scrolls sideways starting at today, the calendar and letter pair grid each
   get a list to look up a day or a pair, and runs become a list.
 - Folding, unfolding or turning the device mid run never restarts it: the
@@ -139,10 +165,14 @@ BROWSERS=mobile-webkit pnpm e2e
 
 It opens every tab and Settings at each Safari 27.1 viewport on iPhone Duo
 (382 × 580, 594 × 368, 669 × 867, 951 × 585, 385 × 571) and at 320 × 568 and
-393 × 852, and fails if any element sticks out past the right edge. It checks
-that the bars become a rail where Apple puts them on the side and stay along
-the bottom on tall screens, and that a wide screen's detail pane starts past
-the hinge. The page clips sideways overflow, so the check measures
+393 × 852, and fails if any element sticks out past the right edge, if the
+glass pieces overlap each other or the large title, if a glass control is
+under 44 px, or if a tab label is cut short. It checks that the bars stand
+on the side where Apple puts them and stay along the bottom on tall
+screens, that a wide screen's detail pane starts past the hinge, that the
+tab bar minimizes on a scroll down and returns on a scroll up or a tap,
+that a sheet closes with its Close symbol, Escape and a swipe down, and
+that Increase Contrast turns the glass solid. The page clips sideways overflow, so the check measures
 each element's box rather than the page width, and a test adds a 2000 px box
 to prove the check can fail. It also covers: typing locked until a key press
 with nothing focused, a key press in a field not counting, a run scored the

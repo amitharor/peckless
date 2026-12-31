@@ -6,6 +6,8 @@
 
 .surface {
   display: grid;
+  /* Never wider than its pane, whatever a caption or chart asks for. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin: 0;
   padding: clamp(1.4rem, 2.5vw, 2rem);
@@ -561,7 +563,7 @@
   gap: 1.5rem;
   padding: 2.75rem 0;
   border-top: 1px solid var(--rule);
-  scroll-margin-top: var(--space-3);
+  scroll-margin-top: calc(var(--sticky-top, 0px) + var(--space-3));
 }
 
 .more {
@@ -708,6 +710,7 @@
 /* Next gains: each fix as the wpm it is worth, biggest first. */
 .gains {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   margin: 0;
   padding: 1.3rem 1.4rem;
@@ -722,6 +725,7 @@
 
 .gainList {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.9rem;
   margin: 0;
   padding: 0;
@@ -868,7 +872,7 @@
 /* Range for everything below: the pill floats in reach while scrolling. */
 .filters {
   position: sticky;
-  top: 0.75rem;
+  top: var(--sticky-top, 0.75rem);
   z-index: 3;
   display: flex;
   justify-self: start;
@@ -890,7 +894,7 @@
 
 /* Section titles land below the range pill, not under it. */
 .filters ~ section {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: calc(var(--sticky-top, 0.75rem) + 4.75rem);
 }
 
 @media (max-width: 760px) {

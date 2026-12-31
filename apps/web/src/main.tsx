@@ -6,10 +6,12 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.js";
 import { start, subscribe } from "./account/vault.js";
 import { startAnalytics } from "./analytics.js";
+import { followScroll } from "./layout/scrolled.js";
 import { followAccountTheme } from "./menu/theme.js";
 
 start();
 startAnalytics();
+followScroll();
 subscribe(followAccountTheme);
 
 const root = document.getElementById("root");

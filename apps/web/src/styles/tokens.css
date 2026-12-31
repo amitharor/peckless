@@ -33,6 +33,24 @@
   --shadow: #1b1530;
   --sun: #ffb81c;
 
+  /* Liquid Glass, for the controls and navigation layer only (docs/design.md):
+     the regular variant, which blurs and brightens what scrolls beneath it,
+     a hairline rim that catches the light, and a soft shadow that lifts it
+     off the page. Content never wears it. */
+  --glass: color-mix(in srgb, #fffaf0 64%, transparent);
+  --glass-filter: blur(14px) saturate(1.9) brightness(1.05);
+  --glass-edge: rgb(27 21 48 / 0.09);
+  --glass-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.85), inset 0 -1px 0 rgb(27 21 48 / 0.05),
+    inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  --glass-shadow: 0 10px 30px rgb(27 21 48 / 0.13), 0 1px 3px rgb(27 21 48 / 0.08);
+  /* The neutral platter under a selected item, inside the glass. */
+  --glass-platter: rgb(27 21 48 / 0.075);
+  /* Tinted symbols and labels on glass: the yolk, deep enough to read. */
+  --glass-tint: #94560a;
+  /* The paper the scroll edge effect fades to. */
+  --edge-fade: #fbf3e4;
+
   --font-ui: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --font-type: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
 
@@ -79,6 +97,16 @@
     --edge: #5d5a67;
     --shadow: #2a292f;
     --sun: #403f47;
+    --glass: color-mix(in srgb, #2b2a31 62%, transparent);
+    --glass-filter: blur(14px) saturate(1.6) brightness(0.92);
+    --glass-edge: rgb(255 255 255 / 0.1);
+    --glass-rim:
+      inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.2),
+      inset 0 0 0 1px rgb(255 255 255 / 0.05);
+    --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.32), 0 1px 3px rgb(0 0 0 / 0.25);
+    --glass-platter: rgb(255 255 255 / 0.12);
+    --glass-tint: #f2c35a;
+    --edge-fade: #38373f;
   }
 }
 
@@ -97,6 +125,34 @@
   --edge: #5d5a67;
   --shadow: #2a292f;
   --sun: #403f47;
+  --glass: color-mix(in srgb, #2b2a31 62%, transparent);
+  --glass-filter: blur(14px) saturate(1.6) brightness(0.92);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 0 rgb(0 0 0 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 10px 30px rgb(0 0 0 / 0.32), 0 1px 3px rgb(0 0 0 / 0.25);
+  --glass-platter: rgb(255 255 255 / 0.12);
+  --glass-tint: #f2c35a;
+  --edge-fade: #38373f;
+}
+
+/* Reduce Transparency: the same shapes, solid. Increase Contrast: solid,
+   with a visible edge. The id in :not() outranks the dark theme's rules. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:not(#glass) {
+    --glass: var(--paper-raised);
+    --glass-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root:not(#glass) {
+    --glass: var(--paper-raised);
+    --glass-filter: none;
+    --glass-edge: var(--ink);
+    --glass-platter: color-mix(in srgb, var(--ink) 16%, transparent);
+  }
 }
 
 *,

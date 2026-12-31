@@ -19,7 +19,7 @@ export function AccountPanel({
   onClose: () => void;
   onAccount: () => void;
   current?: boolean;
-  /** A round button with an initial, for a side rail (phone/PhoneApp.tsx). */
+  /** A round symbol or monogram, for the phone app's glass toolbar (phone/PhoneApp.tsx). */
   compact?: boolean;
 }) {
   const vault = useSyncExternalStore(subscribe, getState);
@@ -95,21 +95,21 @@ export function AccountPanel({
         {compact ? (
           account ? (
             <>
-              {(account.name.trim()[0] ?? "A").toUpperCase()}
+              <span className={styles.monogram}>
+                {(account.name.trim()[0] ?? "A").toUpperCase()}
+              </span>
               <span
                 className={vault.status === "offline" ? styles.dotOff : styles.dot}
                 aria-hidden="true"
               />
             </>
           ) : (
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-              <circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
+            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+              {/* A filled person in a circle, the familiar mark for an account. */}
               <path
-                d="M5 19.5a7 7 0 0 1 14 0"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
+                d="M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21ZM12 6.2a3.6 3.6 0 1 1 0 7.2a3.6 3.6 0 1 1 0-7.2ZM5.6 18.4a7.6 5.4 0 0 1 12.8 0a8.6 8.6 0 0 1-12.8 0Z"
+                fill="currentColor"
+                fillRule="evenodd"
               />
             </svg>
           )

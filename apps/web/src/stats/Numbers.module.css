@@ -4,9 +4,11 @@
  */
 .overview {
   display: grid;
+  /* One column that never grows past its pane for a wide child. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   padding: 0.5rem 0 2.75rem;
-  scroll-margin-top: var(--space-3);
+  scroll-margin-top: calc(var(--sticky-top, 0px) + var(--space-3));
   font-variant-numeric: tabular-nums;
 }
 
