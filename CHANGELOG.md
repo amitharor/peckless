@@ -8,6 +8,11 @@
   key press proves a hardware keyboard is connected; the on screen keyboard
   never types, so the record and the model stay true to your hands
   ([how it works](docs/mobile.md)).
+- Laid out for iPhone Duo as Apple describes: the bars become a rail on the
+  trailing edge of the outer display and of the inner display on its side,
+  wide screens show two panes split at the hinge, sheets open past the
+  hinge, and a run on the inner display sideways keeps above the fold.
+  Safari's fold APIs are used when switched on.
 - The header fits on one row on desktop again; signed out, it wrapped even
   at 1440 px. Signed out, Account now says how to sign in instead of showing
   nothing. Charts shrink when the window does, and Settings choices wrap on

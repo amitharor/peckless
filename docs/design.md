@@ -180,9 +180,12 @@ zero, and nothing claimed from too few runs.
 icon, a name, one line of detail and one link. Adding a new one is the last
 tile, drawn dashed.
 
-**On a touch screen** (`phone/PhoneApp.tsx`): an app, not a smaller page.
-A slim bar, a large title, one column, and a tab bar for Today, Progress,
-Weak spots and Runs; Settings and Account slide up as sheets with Done. The
+**On a touch screen** (`phone/PhoneApp.tsx`): an app, not a smaller page,
+laid out the way Apple asks for iPhone Duo. A large title and a tab bar for
+Today, Progress, Weak spots and Runs, along the bottom of a tall screen and
+as a rail on the trailing edge of a short or sideways one; two panes split
+at the hinge on a wide one; Settings and Account as sheets with Done, over
+the half past the hinge when wide. The
 tabs reuse the Stats sections rather than restyled copies. Typing opens only
 after a hardware keyboard is proved, from one card on Today with the modes
 as tiles and one ink button. Nothing on the phone is hover only, and its own
