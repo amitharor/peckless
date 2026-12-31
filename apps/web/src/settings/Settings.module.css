@@ -882,6 +882,7 @@
   .live {
     position: static;
     padding: 0;
+    margin-top: 0.75rem;
   }
   .listenButton {
     display: inline-flex;
@@ -896,6 +897,7 @@
     padding-inline: 0.65rem;
   }
   .search {
+    width: 100%;
     font-size: 16px;
   }
   /* A narrow phone gets the choices in rows rather than one long pill. */
@@ -915,4 +917,18 @@
   .segmented > * {
     flex: 1 1 auto;
   }
+}
+
+/* In the phone app's tabs a section needs no number: there is no index. */
+:global([data-phone-tab]) .number {
+  display: none;
+}
+
+:global([data-phone-tab]) .section {
+  padding-block: 1.75rem;
+}
+
+:global([data-phone-tab]) .section:first-of-type {
+  border-top: 0;
+  padding-top: 0.25rem;
 }
