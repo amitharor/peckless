@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Peckless on phones and tablets. A touch screen chooses between a
+  physical keyboard (saved, synced and learned from, as on a computer) and
+  Touch preview for the on screen keyboard, which shows a result but never
+  saves it or touches the model. The choice is remembered on the device.
+  Start typing and a two tap Restart run on touch screens, room made for the
+  on screen keyboard, safe area padding, a three row header below 1089 px,
+  section lists on Stats and Settings, run cards and look up lists for the
+  calendar and letter pairs on phones ([how it works](docs/mobile.md)).
+- The header fits on one row on desktop again; signed out, it wrapped even
+  at 1440 px. Signed out, Account now says how to sign in instead of showing
+  nothing. Charts shrink when the window does, and Settings choices wrap on
+  narrow phones instead of running off the edge. The finger guide's rule for
+  phones never applied; the guide now hides in Touch preview and while the
+  on screen keyboard is up.
 - Page views on the live site are counted with Vercel Web Analytics: the
   path only, never what you type, and nothing from browsers with Global
   Privacy Control or Do Not Track on

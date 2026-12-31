@@ -212,6 +212,7 @@ docs              contracts, decisions, design system
 | [Scoring contract](docs/data_and_metrics.md)   | Exactly how speed, accuracy and every saved field are measured      |
 | [Performance](docs/performance.md)             | Latency and bundle size, measured                                   |
 | [Accounts and sync](docs/accounts_and_sync.md) | Sign in, offline first sync, and conflict handling                  |
+| [Phones and tablets](docs/mobile.md)           | Touch screens, a Bluetooth keyboard, and what a preview never saves |
 | [Stats on GitHub](docs/stats_repo.md)          | Long term stats in your own repository, after every run             |
 | [AI assistants (MCP)](docs/mcp.md)             | Connecting Claude or another assistant to your practice             |
 | [Design system](docs/design.md)                | The look, the rules and the screen templates                        |

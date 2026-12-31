@@ -28,7 +28,9 @@ pnpm build
 DATABASE_URL=postgres://peckless_app:local-only@localhost:5432/peckless pnpm e2e
 ```
 
-`BROWSERS=chromium` runs one browser instead of three. `.env.example` lists
+`BROWSERS=chromium` runs one browser instead of three, and
+`BROWSERS=mobile-webkit` (or `mobile-chromium`) runs the phone suite
+([phones and tablets](docs/mobile.md#tests)). `.env.example` lists
 every variable the API reads; sign in providers switch on only when both of
 their values are set.
 
