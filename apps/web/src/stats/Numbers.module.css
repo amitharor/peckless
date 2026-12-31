@@ -248,6 +248,23 @@
   }
 }
 
+/* The narrowest phones: the table keeps all three columns by tightening. */
+@media (max-width: 24rem) {
+  .matrix th,
+  .matrix td {
+    padding: 0.5rem 0.3rem;
+  }
+
+  .matrix tbody td {
+    font-size: 1rem;
+  }
+
+  .matrix tbody th,
+  .matrix thead th {
+    font-size: 0.8rem;
+  }
+}
+
 /* Your average of 10 over time, a band under the big number. */
 .trail {
   grid-column: 1 / -1;

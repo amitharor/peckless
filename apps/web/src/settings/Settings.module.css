@@ -898,4 +898,21 @@
   .search {
     font-size: 16px;
   }
+  /* A narrow phone gets the choices in rows rather than one long pill. */
+  .sectionText {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  .sectionText > * {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+    border-radius: 1.25rem;
+  }
+  .segmented > * {
+    flex: 1 1 auto;
+  }
 }

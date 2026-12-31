@@ -104,6 +104,11 @@ export function Columns({
   );
 }
 
+/** Starts a sideways scroller at its right end, where the newest days are. */
+function scrollToEnd(element: HTMLDivElement | null): void {
+  if (element) element.scrollLeft = element.scrollWidth;
+}
+
 /** Practice per day for the last weeks, a square a day, darker for more. */
 export function Calendar({
   minutesByDay,
@@ -150,10 +155,22 @@ export function Calendar({
       months.push({ column: week, name: date.toLocaleDateString(undefined, { month: "short" }) });
     }
   }
+  const label = (day: string) =>
+    new Date(`${day}T12:00`).toLocaleDateString(undefined, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  const practiced = cells.filter((cell) => !cell.future && cell.minutes > 0).reverse();
   return (
     <div className={styles.matrixWrap}>
-      <div className={styles.matrixScroll}>
-        <Stage className={styles.calendar} style={css({ "--weeks": weeks })}>
+      <div className={styles.matrixScroll} ref={scrollToEnd}>
+        <Stage
+          className={styles.calendar}
+          style={css({ "--weeks": weeks })}
+          role="img"
+          aria-label={`Practice per day for the last ${weeks} weeks, darker for more minutes`}
+        >
           {months.map((month) => (
             <span
               key={`${month.column}`}
@@ -173,11 +190,7 @@ export function Calendar({
             </span>
           ))}
           {cells.map((cell, index) => (
-            <button
-              type="button"
-              disabled={cell.future}
-              tabIndex={-1}
-              onClick={() => setSelected(cell.day)}
+            <i
               key={cell.day}
               className={motion.ripple}
               style={{
@@ -186,35 +199,30 @@ export function Calendar({
                 ...nth(Math.floor(index / 7) + (index % 7), { "--step": "14ms" }),
               }}
               data-level={cell.future ? undefined : level(cell.minutes)}
-              aria-label={
-                cell.future ? "Future day" : `${cell.day}: ${Math.round(cell.minutes)} min`
-              }
               title={
-                cell.future
-                  ? undefined
-                  : `${new Date(`${cell.day}T12:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}: ${Math.round(cell.minutes)} min`
+                cell.future ? undefined : `${label(cell.day)}: ${Math.round(cell.minutes)} min`
               }
             />
           ))}
         </Stage>
       </div>
-      <label className={styles.matrixPicker}>
-        Inspect day
-        <select value={selected} onChange={(event) => setSelected(event.target.value)}>
-          <option value="">Choose a day</option>
-          {cells
-            .filter((cell) => !cell.future)
-            .map((cell) => (
+      {practiced.length > 0 && (
+        <label className={styles.matrixPicker}>
+          Look up a day
+          <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+            <option value="">Days you practiced, newest first</option>
+            {practiced.map((cell) => (
               <option key={cell.day} value={cell.day}>
-                {cell.day} · {Math.round(cell.minutes)} min
+                {label(cell.day)} · {Math.round(cell.minutes)} min
               </option>
             ))}
-        </select>
-      </label>
-      {selected && (
-        <output className={styles.matrixNote}>
-          {selected}: {Math.round(minutesByDay.get(selected) ?? 0)} min
-        </output>
+          </select>
+          {selected && (
+            <output className={styles.matrixNote}>
+              {label(selected)}: {Math.round(minutesByDay.get(selected) ?? 0)} min
+            </output>
+          )}
+        </label>
       )}
     </div>
   );
@@ -410,13 +418,24 @@ export function PairGrid({
   cell: (first: string, second: string) => { slow: number; slips: boolean; ms: number } | null;
 }) {
   const [selected, setSelected] = useState("");
-  const value = selected ? cell(selected[0] ?? "", selected[1] ?? "") : null;
+  // On a phone the grid is small to tap; the measured pairs, slowest first, are
+  // easier to pick from a list.
+  const measured = letters
+    .flatMap((first) =>
+      letters.map((second) => ({ pair: first + second, value: cell(first, second) })),
+    )
+    .filter((item): item is { pair: string; value: NonNullable<typeof item.value> } =>
+      Boolean(item.value),
+    )
+    .sort((a, b) => b.value.ms - a.value.ms);
+  const value = measured.find((item) => item.pair === selected)?.value ?? null;
   return (
     <div className={styles.matrixWrap}>
       <div className={styles.matrixScroll}>
         <Stage
           className={styles.pairGrid}
           style={css({ "--size": letters.length + 1 })}
+          role="img"
           aria-label="Time for each letter pair, first letter down the side, stronger color is slower"
         >
           <span />
@@ -429,24 +448,16 @@ export function PairGrid({
             <div key={first} className={styles.pairRow}>
               <span className={styles.pairHead}>{first}</span>
               {letters.map((second, column) => {
-                const value = cell(first, second);
+                const item = cell(first, second);
                 return (
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    onClick={() => setSelected(first + second)}
-                    aria-label={
-                      value
-                        ? `${first}${second}: ${Math.round(value.ms)} ms`
-                        : `${first}${second}: not enough yet`
-                    }
+                  <i
                     key={second}
-                    className={`${value?.slips ? `${styles.pairCell} ${styles.pairSlips}` : styles.pairCell} ${motion.ripple}`}
-                    data-empty={value === null || undefined}
-                    style={nth(row + column, { "--slow": value?.slow ?? 0, "--step": "35ms" })}
+                    className={`${item?.slips ? `${styles.pairCell} ${styles.pairSlips}` : styles.pairCell} ${motion.ripple}`}
+                    data-empty={item === null || undefined}
+                    style={nth(row + column, { "--slow": item?.slow ?? 0, "--step": "35ms" })}
                     title={
-                      value
-                        ? `${first}${second}: ${Math.round(value.ms)} ms`
+                      item
+                        ? `${first}${second}: ${Math.round(item.ms)} ms`
                         : `${first}${second}: not enough yet`
                     }
                   />
@@ -456,26 +467,23 @@ export function PairGrid({
           ))}
         </Stage>
       </div>
-      <label className={styles.matrixPicker}>
-        Inspect letter pair
-        <select value={selected} onChange={(event) => setSelected(event.target.value)}>
-          <option value="">Choose a pair</option>
-          {letters.flatMap((first) =>
-            letters.map((second) => (
-              <option key={first + second} value={first + second}>
-                {first + second}
+      {measured.length > 0 && (
+        <label className={styles.matrixPicker}>
+          Look up a pair
+          <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+            <option value="">Measured pairs, slowest first</option>
+            {measured.map((item) => (
+              <option key={item.pair} value={item.pair}>
+                {item.pair} · {Math.round(item.value.ms)} ms
               </option>
-            )),
+            ))}
+          </select>
+          {selected && value && (
+            <output className={styles.matrixNote}>
+              {selected}: {Math.round(value.ms)} ms{value.slips ? " · often slipped" : ""}
+            </output>
           )}
-        </select>
-      </label>
-      {selected && (
-        <output className={styles.matrixNote}>
-          {selected}:{" "}
-          {value
-            ? `${Math.round(value.ms)} ms${value.slips ? " · frequent slips" : ""}`
-            : "not enough yet"}
-        </output>
+        </label>
       )}
     </div>
   );
