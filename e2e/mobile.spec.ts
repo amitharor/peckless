@@ -108,6 +108,21 @@ test.describe("phone app", () => {
     await expect.poll(async () => (await runs.boundingBox())?.x ?? 0).toBeLessThan(100);
   });
 
+  test("opening the Duo re-lays the app for the inner display", async ({ page }) => {
+    // Closed, as a home screen app on the outer display.
+    await page.setViewportSize({ width: 466, height: 678 });
+    await openPhone(page, "/runs");
+    const runs = page.locator("#runs");
+    await expect(runs).toBeVisible();
+    await expect.poll(async () => (await runs.boundingBox())?.x ?? 0).toBeLessThan(100);
+    // Opened and held sideways: two panes, the run list past the hinge.
+    await page.setViewportSize({ width: 890, height: 626 });
+    await expect.poll(async () => (await runs.boundingBox())?.x ?? 0).toBeGreaterThan(890 / 2);
+    // Closed again.
+    await page.setViewportSize({ width: 466, height: 678 });
+    await expect.poll(async () => (await runs.boundingBox())?.x ?? 0).toBeLessThan(100);
+  });
+
   test("typing stays locked until a hardware keyboard is proved", async ({ page }) => {
     await openPhone(page);
     await expect(page.getByRole("heading", { name: "Connect a keyboard" })).toBeVisible();

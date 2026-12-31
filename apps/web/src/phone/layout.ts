@@ -73,8 +73,14 @@ interface SegmentedWindow {
  * source. Runs on resize, rotation, opening, closing and folding, at most
  * once a frame, and never touches the typing controller.
  */
+// Width from the window, which follows the Duo opening and closing at once;
+// height from the page box, which stays put while Safari's toolbars slide,
+// so a phone never flips to the rail because a toolbar showed.
 const measure = (): Layout =>
-  layoutFor(document.documentElement.clientWidth, document.documentElement.clientHeight);
+  layoutFor(
+    window.innerWidth || document.documentElement.clientWidth,
+    document.documentElement.clientHeight || window.innerHeight,
+  );
 
 export function useDisplayLayout(): Layout {
   const [layout, setLayout] = useState<Layout>(measure);
@@ -106,11 +112,23 @@ export function useDisplayLayout(): Layout {
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
+    // Opening, closing or turning the Duo moves the app between displays.
+    // A resize event alone can arrive before the new size settles, so the
+    // page box, orientation and visual viewport are watched too.
+    const observer = new ResizeObserver(schedule);
+    observer.observe(document.documentElement);
     window.addEventListener("resize", schedule);
+    window.addEventListener("orientationchange", schedule);
+    window.visualViewport?.addEventListener("resize", schedule);
+    screen.orientation?.addEventListener("change", schedule);
     posture?.addEventListener("change", schedule);
     return () => {
       cancelAnimationFrame(frame);
+      observer.disconnect();
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("orientationchange", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+      screen.orientation?.removeEventListener("change", schedule);
       posture?.removeEventListener("change", schedule);
       for (const key of ["bars", "columns", "posture", "fold"]) delete root.dataset[key];
       root.style.removeProperty("--fold-start");

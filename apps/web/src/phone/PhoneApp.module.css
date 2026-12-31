@@ -6,7 +6,6 @@
 .app {
   --bar: 3.75rem;
   --tabs: 4.5rem;
-  --rail: 4.5rem;
   /* Left and right insets differ on iPhone Duo (the camera and status bar
      sit in a column on one side), so each side reads its own. */
   --pad-left: max(1.25rem, env(safe-area-inset-left));
@@ -435,7 +434,7 @@
 
 :global(html[data-bars="side"]) .app {
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
-  padding-right: calc(var(--rail) + env(safe-area-inset-right));
+  padding-right: var(--rail-width);
 }
 
 :global(html[data-bars="side"]) .chrome {
@@ -447,9 +446,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: calc(var(--rail) + env(safe-area-inset-right));
-  padding: max(0.75rem, env(safe-area-inset-top)) env(safe-area-inset-right)
-    max(0.75rem, env(safe-area-inset-bottom)) 0;
+  width: var(--rail-width);
+  padding: var(--rail-top) 0 max(0.75rem, env(safe-area-inset-bottom));
+  overflow-y: auto;
   background: var(--paper-raised);
   border-left: 1px solid var(--rule);
 }
@@ -485,7 +484,7 @@
 }
 
 :global(html[data-bars="side"]) .tab {
-  width: var(--rail);
+  width: 100%;
   min-height: 3.25rem;
 }
 
@@ -494,7 +493,7 @@
 }
 
 :global(html[data-bars="side"]) .tabIcon {
-  width: 3.25rem;
+  width: 3rem;
   height: 2.5rem;
   padding: 0.4rem 0;
 }
@@ -505,6 +504,9 @@
 
 /* Sideways on the outer display is 368 px tall: the bird gives way first. */
 @media (max-height: 26rem) {
+  :global(html[data-bars="side"]) {
+    --rail-top: max(0.5rem, env(safe-area-inset-top), min(4rem, env(safe-area-inset-right)));
+  }
   :global(html[data-bars="side"]) .brand {
     display: none;
   }
@@ -545,9 +547,9 @@
   bottom: 0;
   flex-direction: column;
   justify-content: flex-start;
-  width: calc(var(--rail, 4.5rem) + 1rem + env(safe-area-inset-right));
+  width: var(--rail-width);
   min-height: 0;
-  padding: max(0.75rem, env(safe-area-inset-top)) env(safe-area-inset-right) 0 0;
+  padding: var(--rail-top) 0 0;
   align-items: center;
   border-left: 1px solid var(--rule);
   background: var(--paper-raised);
@@ -555,7 +557,13 @@
 
 :global(html[data-bars="side"][data-columns="1"]) .sheetBody {
   padding-top: max(1rem, env(safe-area-inset-top));
-  padding-right: calc(var(--rail, 4.5rem) + 2.25rem + env(safe-area-inset-right));
+  padding-right: calc(var(--rail-width) + 1.25rem);
+}
+
+:global(html[data-bars="side"][data-columns="1"]) .sheetBar .done {
+  width: 3.25rem;
+  padding: 0;
+  font-size: 0.875rem;
 }
 
 /* On a wide screen a sheet takes the half past the hinge, clear of the fold,
