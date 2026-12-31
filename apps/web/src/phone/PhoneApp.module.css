@@ -14,7 +14,7 @@
   --hinge-gap: 3rem;
   --hinge-start: calc(50vw - var(--hinge-gap) / 2);
   min-height: 100dvh;
-  padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 2rem);
+  padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 3rem);
 }
 
 .chrome {
@@ -269,29 +269,46 @@
   opacity: 0.8;
 }
 
-/* ---- Tab bar ---------------------------------------------------------- */
+/* ---- Tab bar: a floating glass capsule --------------------------------
+   The way iOS 26 draws a tab bar: a capsule of glass floating over the
+   content, with margins on both sides. In Safari the margins matter: a bar
+   that spans the full width and touches the bottom makes Safari's address
+   bar stop floating, while one with margins sits just above it and follows
+   it as it grows and shrinks on scroll, with no script. As a home screen
+   app the inset keeps it clear of the home indicator. */
 
 .tabs {
   position: fixed;
-  inset: auto 0 0;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  left: max(0.75rem, env(safe-area-inset-left));
   z-index: 10;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  justify-content: center;
-  padding: 0.35rem max(0.5rem, env(safe-area-inset-left)) env(safe-area-inset-bottom)
-    max(0.5rem, env(safe-area-inset-right));
-  background: var(--paper-raised);
-  border-top: 1px solid var(--rule);
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  border-radius: 99rem;
+  background: color-mix(in srgb, var(--paper-raised) 84%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, white 38%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
+    0 0.6rem 1.6rem color-mix(in srgb, #1b1530 20%, transparent);
+  /* Only the plain property: the build adds Safari's prefix itself, and
+     writing both made it keep the prefixed one alone, which Chrome ignores. */
+  backdrop-filter: blur(1.5rem) saturate(1.8);
 }
 
 .tab {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.2rem;
-  min-height: var(--tabs);
-  padding: 0;
+  gap: 0.1rem;
+  min-height: 3.5rem;
+  padding: 0.25rem 0.15rem;
   border: 0;
+  border-radius: 99rem;
   background: none;
   color: var(--ink-soft);
   font: inherit;
@@ -299,30 +316,36 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-}
-
-.tabIcon {
-  width: 3.5rem;
-  height: 2rem;
-  padding: 0.25rem 0;
-  border-radius: 99rem;
   transition: background-color 160ms ease;
 }
 
+.tabIcon {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+/* The selected tab: a yolk lens inside the glass. */
 .tab[aria-current="page"] {
-  color: var(--ink);
+  background: color-mix(in srgb, var(--yolk) 88%, transparent);
+  color: #1b1530;
   font-weight: 800;
 }
 
-.tab[aria-current="page"] .tabIcon {
-  background: var(--yolk);
-  color: #1b1530;
+.tab:active {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
-/* A tablet keeps the bar's items together in the middle. */
-@media (min-width: 48rem) {
+/* Reduce Transparency, or no glass to draw: the same capsule, solid. */
+@media (prefers-reduced-transparency: reduce) {
   .tabs {
-    grid-template-columns: repeat(4, 8rem);
+    background: var(--paper-raised);
+    backdrop-filter: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .tabs {
+    background: var(--paper-raised);
   }
 }
 
@@ -404,7 +427,7 @@
   .sheet {
     animation: none;
   }
-  .tabIcon {
+  .tab {
     transition: none;
   }
 }
@@ -477,15 +500,25 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
-  margin-top: auto;
+  max-width: none;
+  margin: auto 0 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 :global(html[data-bars="side"]) .tab {
   width: 100%;
   min-height: 3.25rem;
+  padding: 0;
+  border-radius: 0;
+}
+
+:global(html[data-bars="side"]) .tab[aria-current="page"] {
+  background: none;
 }
 
 :global(html[data-bars="side"]) .tab > span {
@@ -495,7 +528,12 @@
 :global(html[data-bars="side"]) .tabIcon {
   width: 3rem;
   height: 2.5rem;
-  padding: 0.4rem 0;
+  padding: 0.45rem 0;
+}
+
+:global(html[data-bars="side"]) .tab[aria-current="page"] .tabIcon {
+  border-radius: 99rem;
+  background: var(--yolk);
 }
 
 :global(html[data-bars="side"]) .content {
@@ -591,58 +629,21 @@
 }
 
 /* ==========================================================================
-   Top row. In Safari on the outer display upright, Safari keeps the trailing
-   column for its own buttons and floats its address bar along the bottom,
-   so the page's bars take the edge left free: one slim row along the top,
-   the four tabs as icons, then Settings and the account (layout.ts).
+   Floating. In Safari on the outer display upright, Safari keeps the
+   trailing column for its own buttons, so there is no rail and no top bar:
+   the tabs float above Safari's address bar, and Settings and the account
+   sit by the large title and scroll away with it, as the App Store keeps
+   your account by its title (layout.ts).
    ========================================================================== */
 
-:global(html[data-bars="top"]) .app {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+:global(html[data-bars="float"]) .app {
+  position: relative;
 }
 
-:global(html[data-bars="top"]) .chrome {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-height: calc(3.75rem + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) var(--pad-right) 0 max(0.75rem, env(safe-area-inset-left));
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
-}
-
-:global(html[data-bars="top"]) .tabs {
-  position: static;
-  order: 1;
-  display: flex;
-  gap: 0.15rem;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-:global(html[data-bars="top"]) .tab {
-  min-height: 3rem;
-  min-width: 3.25rem;
-}
-
-:global(html[data-bars="top"]) .tab > span {
-  display: none;
-}
-
-:global(html[data-bars="top"]) .tabIcon {
-  width: 3.25rem;
-  height: 2.25rem;
-  padding: 0.3rem 0;
-}
-
-:global(html[data-bars="top"]) .bar {
-  position: static;
-  order: 2;
-  margin-left: auto;
+:global(html[data-bars="float"]) .bar {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 1rem);
+  right: var(--pad-right);
   gap: 0.35rem;
   min-height: 0;
   padding: 0;
@@ -650,24 +651,14 @@
   background: none;
 }
 
-:global(html[data-bars="top"]) .brand {
+:global(html[data-bars="float"]) .brand {
   display: none;
 }
 
-:global(html[data-bars="top"]) .content {
-  padding-top: 1.25rem;
+:global(html[data-bars="float"]) .heading {
+  padding-right: 6.5rem;
 }
 
-/* 320 px: the row's controls stay 44 px, just closer together. */
-@media (max-width: 23rem) {
-  :global(html[data-bars="top"]) .tab {
-    min-width: 2.75rem;
-  }
-  :global(html[data-bars="top"]) .tabIcon {
-    width: 2.75rem;
-  }
-  :global(html[data-bars="top"]) .chrome {
-    gap: 0;
-    padding-right: max(0.75rem, env(safe-area-inset-right));
-  }
+:global(html[data-bars="float"]) .content {
+  padding-top: calc(env(safe-area-inset-top) + 1.25rem);
 }

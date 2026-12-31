@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
  * shorter than other iPhones), the inner display held sideways, and any
  * phone on its side. Only a tall screen keeps bars along the top and bottom.
  * In Safari on the outer display upright, Safari owns that column, so the
- * page's bars go in one row along the top (isStandalone).
+ * tabs float above Safari's address bar instead (isStandalone).
  *
  * Columns: a wide screen (the inner display on its side, a tablet) shows
  * one more level of detail in two panes, a stacked layout that becomes two
@@ -20,7 +20,7 @@ import { useEffect, useState } from "react";
  * one column, whose even grids still split on the hinge.
  */
 
-export type Bars = "side" | "top" | "bottom";
+export type Bars = "side" | "float" | "bottom";
 
 export interface Layout {
   readonly bars: Bars;
@@ -38,7 +38,7 @@ export function layoutFor(width: number, height: number, standalone = true): Lay
   // width. A regular iPhone upright is under 0.55 wide for its height.
   const stubby = height < SHORT || (height < 720 && width / height >= 0.55);
   return {
-    bars: sideways ? "side" : stubby ? (standalone ? "side" : "top") : "bottom",
+    bars: sideways ? "side" : stubby ? (standalone ? "side" : "float") : "bottom",
     columns: width >= TWO_PANES ? 2 : 1,
   };
 }
@@ -47,9 +47,11 @@ export function layoutFor(width: number, height: number, standalone = true): Lay
  * In Safari on the outer display upright, Safari itself takes the trailing
  * column for its own buttons and floats its address bar along the bottom,
  * so a rail of the page's own would sit beside Safari's and the two would
- * take a third of the screen. There the page keeps to the edge Safari leaves
- * free: one slim row along the top. As a home screen app there is no Safari,
- * and the rail shares the column iOS keeps for the time and battery.
+ * take a third of the screen. There the tabs float in a glass capsule just
+ * above Safari's address bar, following it as it grows and shrinks, and
+ * Settings and the account sit by the title. As a home screen app there is
+ * no Safari, and the rail shares the column iOS keeps for the time and
+ * battery.
  */
 export function isStandalone(): boolean {
   return (
