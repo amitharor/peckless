@@ -25,7 +25,6 @@ export interface ResultsProps {
   /** The saved run, checked against your records. */
   readonly run?: Run;
   readonly saved: boolean;
-  readonly preview?: boolean;
   readonly onDrill: () => void;
   readonly onMissed: () => void;
   readonly onAgain: () => void;
@@ -157,47 +156,45 @@ export function Results(props: ResultsProps) {
         </p>
       )}
 
-      {!props.preview && (
-        <section className={styles.card} aria-label="What next">
-          {next ? (
-            <div className={styles.row}>
-              <div className={styles.rowText}>
-                <strong className={styles.rowTitle}>
-                  Drill <span className={styles.chip}>{next.id}</span>
-                </strong>
-                <span className={styles.rowWhy}>{next.why}</span>
-              </div>
-              <button type="button" className={styles.primary} onClick={props.onDrill}>
-                Start drill
-              </button>
+      <section className={styles.card} aria-label="What next">
+        {next ? (
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <strong className={styles.rowTitle}>
+                Drill <span className={styles.chip}>{next.id}</span>
+              </strong>
+              <span className={styles.rowWhy}>{next.why}</span>
             </div>
-          ) : (
-            <div className={styles.row}>
-              <div className={styles.rowText}>
-                <strong className={styles.rowTitle}>No weak spot yet</strong>
-                <span className={styles.rowWhy}>
-                  A key is weak after 8 tries with 2 first try misses, or when it is slower than
-                  your target speed.
-                </span>
-              </div>
+            <button type="button" className={styles.primary} onClick={props.onDrill}>
+              Start drill
+            </button>
+          </div>
+        ) : (
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <strong className={styles.rowTitle}>No weak spot yet</strong>
+              <span className={styles.rowWhy}>
+                A key is weak after 8 tries with 2 first try misses, or when it is slower than your
+                target speed.
+              </span>
             </div>
-          )}
-          {missed.length >= 2 && (
-            <div className={styles.row}>
-              <div className={styles.rowText}>
-                <strong className={styles.rowTitle}>{missed.length} words tripped you up</strong>
-                <span className={styles.rowWhy}>
-                  {missed.slice(0, 8).join(", ")}
-                  {missed.length > 8 && " and more"}
-                </span>
-              </div>
-              <button type="button" className={styles.quiet} onClick={props.onMissed}>
-                Practice them
-              </button>
+          </div>
+        )}
+        {missed.length >= 2 && (
+          <div className={styles.row}>
+            <div className={styles.rowText}>
+              <strong className={styles.rowTitle}>{missed.length} words tripped you up</strong>
+              <span className={styles.rowWhy}>
+                {missed.slice(0, 8).join(", ")}
+                {missed.length > 8 && " and more"}
+              </span>
             </div>
-          )}
-        </section>
-      )}
+            <button type="button" className={styles.quiet} onClick={props.onMissed}>
+              Practice them
+            </button>
+          </div>
+        )}
+      </section>
 
       {!summary.comparable && (
         <p className={styles.note}>
@@ -209,11 +206,7 @@ export function Results(props: ResultsProps) {
       <div className={styles.footer}>
         <span className={styles.saved}>
           <i className={props.saved ? styles.dotOn : styles.dotOff} aria-hidden="true" />
-          {props.preview
-            ? "Touch preview · not saved or used for learning."
-            : props.saved
-              ? "Saved to your account"
-              : "Not saved. Sign in to keep it."}
+          {props.saved ? "Saved to your account" : "Not saved. Sign in to keep it."}
         </span>
         <button type="button" className={styles.again} onClick={props.onAgain}>
           Go again <kbd>Enter</kbd>

@@ -16,6 +16,8 @@ const TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   ".svg": "image/svg+xml",
   ".mp4": "video/mp4",
+  ".png": "image/png",
+  ".webmanifest": "application/manifest+json",
 };
 
 createServer(async (req, res) => {
@@ -46,7 +48,19 @@ createServer(async (req, res) => {
   const path = normalize(new URL(url).pathname);
   const file = join(
     DIST,
-    ["/", "/connect", "/stats", "/history", "/film", "/lab", "/settings", "/account"].includes(path)
+    [
+      "/",
+      "/connect",
+      "/stats",
+      "/history",
+      "/film",
+      "/lab",
+      "/settings",
+      "/account",
+      "/progress",
+      "/weak-spots",
+      "/runs",
+    ].includes(path)
       ? "index.html"
       : path,
   );

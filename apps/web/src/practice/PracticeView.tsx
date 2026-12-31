@@ -53,15 +53,8 @@ import {
 import { AccountPanel } from "../account/AccountPanel.js";
 import { allRuns } from "../account/allRuns.js";
 import { getState, type Run, recordRun, subscribe } from "../account/vault.js";
-import {
-  type InputMode,
-  isTouchScreen,
-  loadInputMode,
-  saveInputMode,
-} from "../layout/inputMode.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
-import { ConfirmButton } from "./ConfirmButton.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { curveFromSpeeds, fastest, type Ghost } from "./ghost.js";
@@ -108,7 +101,6 @@ interface Result {
   readonly mode: Exclude<Mode, "learn">;
   readonly summary: SessionSummary;
   readonly saved: boolean;
-  readonly preview?: boolean;
   readonly previousBest: number | null;
   readonly next: Target | null;
   /** Words with a first try error in this run, to practice on their own. */
@@ -228,12 +220,6 @@ function showScreen(next: Screen): void {
 }
 
 export function PracticeView() {
-  const [touchDevice] = useState(isTouchScreen);
-  const [inputMode, setInputModeState] = useState<InputMode>(() => loadInputMode(touchDevice));
-  const setInputMode = (next: InputMode) => {
-    setInputModeState(next);
-    saveInputMode(next);
-  };
   const [mode, setMode] = useState<Mode>("flow");
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
@@ -275,13 +261,9 @@ export function PracticeView() {
   // While a run is in progress the page steps back: only the text stays loud.
   useEffect(() => {
     if (mode === "learn") return;
-    if (phase === "running" && screen === "practice")
-      document.documentElement.dataset.typing = "true";
+    if (phase === "running") document.documentElement.dataset.typing = "true";
     else delete document.documentElement.dataset.typing;
-    return () => {
-      delete document.documentElement.dataset.typing;
-    };
-  }, [phase, mode, screen]);
+  }, [phase, mode]);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -449,32 +431,6 @@ export function PracticeView() {
             Object.assign(window, { pecklessTrace: { options, events: trace, summary } });
           }
           const rhythm = rhythmOf(state);
-          // An explicitly unranked touchscreen preview never reaches persistence,
-          // learning, bandit rewards, bests, or account synchronization.
-          if (inputMode === "preview") {
-            setResult({
-              mode,
-              summary,
-              saved: false,
-              preview: true,
-              previousBest: null,
-              next: null,
-              missed: [],
-              rhythm,
-              timeline: speedTimeline(state),
-              detail: runDetail(state),
-              words: typedWords(state),
-              lengthMs: state.durationMs,
-              run: {
-                finishedAt: new Date(now).toISOString(),
-                mode,
-                summary: savedSummary(summary, state),
-              },
-            });
-            inputRef.current?.blur();
-            setPhase("done");
-            return;
-          }
           if (rhythm.medianMs !== null) {
             try {
               window.localStorage.setItem(PACE_KEY, String(rhythm.medianMs));
@@ -536,14 +492,12 @@ export function PracticeView() {
         },
       },
     );
-    if (!touchDevice || inputMode === "physical") controller.focus();
+    controller.focus();
     return () => controller.destroy();
   }, [
     target,
     mode,
     screen,
-    inputMode,
-    touchDevice,
     guideOnMiss,
     flowMs,
     typing.stopOnError,
@@ -571,7 +525,7 @@ export function PracticeView() {
   // also offers showing it only after a miss.
   const toggleGuide = () => {
     setPref("guide", guide === "never" ? "always" : "never");
-    if (!touchDevice) inputRef.current?.focus();
+    inputRef.current?.focus();
   };
 
   // On Settings or Account no mode is lit: you are not in one.
@@ -579,7 +533,6 @@ export function PracticeView() {
 
   const isBest =
     result?.mode === "flow" &&
-    !result.preview &&
     result.summary.comparable &&
     (result.previousBest === null || result.summary.wpm > result.previousBest);
   // How this run sits against the best, for a Flow run that counts.
@@ -589,13 +542,7 @@ export function PracticeView() {
       : null;
 
   return (
-    <main
-      className={styles.page}
-      data-screen={screen}
-      data-phase={phase}
-      data-input-mode={inputMode}
-      data-mode={mode}
-    >
+    <main className={styles.page} data-screen={screen}>
       <header className={styles.header}>
         <Mascot className={phase === "done" ? `${styles.mascot} ${styles.hop}` : styles.mascot} />
         <span className={styles.wordmark}>peckless</span>
@@ -646,21 +593,13 @@ export function PracticeView() {
         </nav>
         <HeaderMenu screen={screen} onPage={go} />
         <AccountPanel
-          onClose={() => {
-            if (screen === "practice" && mode !== "learn" && !touchDevice)
-              inputRef.current?.focus();
-          }}
+          onClose={() => inputRef.current?.focus()}
           onAccount={() => go("account")}
           current={screen === "account"}
         />
       </header>
 
-      <TypingField
-        ref={inputRef}
-        onKeyDown={onKeyDown}
-        inactive={screen !== "practice" || mode === "learn"}
-        physical={inputMode === "physical" && touchDevice}
-      />
+      <TypingField ref={inputRef} onKeyDown={onKeyDown} />
       <p ref={noticeRef} className={styles.notice} role="status" hidden />
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: clicking the text only moves focus to the real input */}
@@ -674,65 +613,6 @@ export function PracticeView() {
         data-smooth={typing.smoothCaret ? undefined : "off"}
         onClick={() => inputRef.current?.focus()}
       >
-        <button
-          type="button"
-          className={styles.hideKeyboard}
-          onClick={(event) => {
-            event.stopPropagation();
-            inputRef.current?.blur();
-          }}
-        >
-          Hide keyboard
-        </button>
-        {touchDevice && (
-          <div className={styles.mobileControls}>
-            {phase === "ready" && (
-              <>
-                <fieldset className={styles.inputChoice} aria-label="Input method">
-                  <button
-                    type="button"
-                    aria-pressed={inputMode === "physical"}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setInputMode("physical");
-                    }}
-                  >
-                    Physical keyboard
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={inputMode === "preview"}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setInputMode("preview");
-                    }}
-                  >
-                    Touch preview
-                  </button>
-                </fieldset>
-                {inputMode === "preview" && (
-                  <p className={styles.previewNote}>
-                    Touch preview is not saved or used to train your typing model.
-                  </p>
-                )}
-                <button
-                  type="button"
-                  className={styles.mobileStart}
-                  onClick={() => inputRef.current?.focus({ preventScroll: true })}
-                >
-                  Start typing
-                </button>
-              </>
-            )}
-            {phase === "running" && (
-              <ConfirmButton
-                label="Restart run"
-                confirm="Tap again to restart"
-                onConfirm={() => start(mode, custom)}
-              />
-            )}
-          </div>
-        )}
         {(mode === "flow" || mode === "code") && (
           <div
             className={styles.lengths}
@@ -752,7 +632,7 @@ export function PracticeView() {
                 onClick={(event) => {
                   event.stopPropagation();
                   setPref("flowSeconds", seconds);
-                  if (!touchDevice) inputRef.current?.focus();
+                  inputRef.current?.focus();
                 }}
               >
                 {seconds}
@@ -902,12 +782,8 @@ export function PracticeView() {
           hidden={guide !== "always" || screen !== "practice"}
         />
         <p className={styles.hint}>
-          {phase !== "ready"
-            ? " "
-            : touchDevice && inputMode === "preview"
-              ? "The clock starts on your first key."
-              : "Just start typing. The clock starts on your first key."}
-          {!touchDevice && <span className={styles.focusHint}> Click here to focus.</span>}
+          {phase === "ready" ? "Just start typing. The clock starts on your first key." : " "}
+          <span className={styles.focusHint}> Click here to focus.</span>
         </p>
       </section>
 
@@ -915,40 +791,10 @@ export function PracticeView() {
         {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
         {screen === "film" && <FilmPage onFlow={() => start("flow")} />}
         {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
-        {screen === "account" &&
-          (vault.account ? (
-            <AccountPage />
-          ) : (
-            <section className={styles.accountGuest}>
-              <h1>Account</h1>
-              <p>Sign in using the account button to keep and sync your progress.</p>
-            </section>
-          ))}
+        {screen === "account" && vault.account && <AccountPage />}
       </Suspense>
 
-      {screen === "practice" &&
-        mode === "learn" &&
-        (inputMode === "preview" ? (
-          <section className={styles.accountGuest} aria-label="Learn preview">
-            <h1>Learn touch typing.</h1>
-            <p>
-              Learn teaches finger placement on a physical keyboard. Connect one to begin or
-              continue your lessons.
-            </p>
-            <button
-              type="button"
-              className={styles.mobileStart}
-              onClick={() => setInputMode("physical")}
-            >
-              I have a physical keyboard
-            </button>
-            <button type="button" className={styles.mobileRestart} onClick={() => go("stats")}>
-              View learned keys in Stats
-            </button>
-          </section>
-        ) : (
-          <LearnView revision={vault.revision} touch={touchDevice} onExit={() => start("flow")} />
-        ))}
+      {screen === "practice" && mode === "learn" && <LearnView revision={vault.revision} />}
 
       {screen === "practice" && mode !== "learn" && phase === "done" && result && (
         <Results
@@ -961,13 +807,11 @@ export function PracticeView() {
           tag={
             isBest
               ? "new best"
-              : result.preview
-                ? "touch preview"
-                : result.mode === "drill"
-                  ? "drill done"
-                  : result.mode === "code"
-                    ? LANGUAGE_NAMES[language]
-                    : null
+              : result.mode === "drill"
+                ? "drill done"
+                : result.mode === "code"
+                  ? LANGUAGE_NAMES[language]
+                  : null
           }
           against={against}
           next={
@@ -976,8 +820,7 @@ export function PracticeView() {
               : null
           }
           missed={result.missed}
-          {...(!result.preview ? { run: result.run } : {})}
-          preview={result.preview ?? false}
+          run={result.run}
           saved={result.saved}
           onDrill={() => start("drill")}
           onMissed={() => start("drill", result.missed)}
@@ -985,7 +828,7 @@ export function PracticeView() {
         />
       )}
 
-      {screen === "practice" && inputMode === "physical" && (
+      {screen === "practice" && (
         <footer className={styles.footer}>
           <kbd>Esc</kbd> restarts at any time
         </footer>
