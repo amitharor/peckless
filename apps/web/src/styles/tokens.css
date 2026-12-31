@@ -141,3 +141,16 @@ button {
   --f-middle: #ffa32b;
   --f-index: #ffb81c;
 }
+
+/* Shared viewport and safe-area defaults. Component CSS owns actual overflow. */
+:root {
+  --visual-height: 100dvh;
+  --visual-top: 0px;
+}
+@media (max-width: 48rem) {
+  :root {
+    --space-3: 1rem;
+    --space-4: 1.5rem;
+    --space-5: 2.5rem;
+  }
+}

@@ -346,7 +346,7 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
     let frameId = 0;
     const loop = () => {
       draw(video.ended ? END : video.currentTime);
-      frameId = requestAnimationFrame(loop);
+      if (!video.paused && !video.ended) frameId = requestAnimationFrame(loop);
     };
     const run = () => {
       cancelAnimationFrame(frameId);
@@ -391,8 +391,12 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
     } else {
       video.play().then(run, () => draw(END));
     }
-    const ended = () => setWatched(true);
+    const ended = () => {
+      draw(END);
+      setWatched(true);
+    };
     video.addEventListener("ended", ended);
+    video.addEventListener("play", run);
     // A browser that can't play the film still gets the page it ends on.
     video.addEventListener("error", finish);
 
@@ -400,6 +404,7 @@ export function FilmPage({ onFlow }: { onFlow: () => void }) {
       cancelAnimationFrame(frameId);
       observer.disconnect();
       video.removeEventListener("ended", ended);
+      video.removeEventListener("play", run);
       video.removeEventListener("error", finish);
       video.pause();
       delete root.dataset.film;

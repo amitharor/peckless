@@ -845,3 +845,57 @@
   color: var(--pending);
   cursor: not-allowed;
 }
+
+.sectionPicker {
+  display: none;
+}
+@media (max-width: 60rem) {
+  .sectionPicker {
+    display: grid;
+    gap: 0.4rem;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    max-width: 100%;
+  }
+  .sectionPicker select {
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    font: inherit;
+    color: var(--ink);
+    border-radius: 0.8rem;
+    border: 2px solid var(--rule);
+    background: var(--paper-raised);
+  }
+  .body,
+  .sections {
+    width: 100%;
+    min-width: 0;
+  }
+  .section {
+    padding-block: 1.75rem;
+    gap: 1rem;
+  }
+}
+@media (max-width: 760px) {
+  .live {
+    position: static;
+    padding: 0;
+  }
+  .listenButton {
+    display: inline-flex;
+    align-items: center;
+  }
+  .liveHead {
+    flex-wrap: wrap;
+  }
+  .row .segment,
+  .row .segmentOn {
+    min-height: 44px;
+    padding-inline: 0.65rem;
+  }
+  .search {
+    font-size: 16px;
+  }
+}

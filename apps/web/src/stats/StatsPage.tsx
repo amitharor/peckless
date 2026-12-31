@@ -75,24 +75,24 @@ import { Words } from "./Words.js";
  */
 
 const SECTIONS = [
-  { id: "overview", title: "Overview" },
-  { id: "week", title: "This week" },
-  { id: "touch", title: "Touch typing" },
-  { id: "progress", title: "Progress" },
-  { id: "race", title: "Then and now" },
-  { id: "records", title: "Records" },
-  { id: "spread", title: "Spread" },
-  { id: "activity", title: "Activity" },
-  { id: "tradeoff", title: "Speed and accuracy" },
-  { id: "rhythm", title: "Rhythm" },
-  { id: "habits", title: "What slows you" },
-  { id: "pairs", title: "Letter pairs" },
-  { id: "slips", title: "Slips" },
-  { id: "words", title: "Problem words" },
-  { id: "timing", title: "When you're fastest" },
-  { id: "stamina", title: "Stamina" },
-  { id: "keys", title: "Key speeds" },
-  { id: "runs", title: "Every run" },
+  { id: "overview", title: "Overview", group: "Summary" },
+  { id: "week", title: "This week", group: "Summary" },
+  { id: "touch", title: "Touch typing", group: "Summary" },
+  { id: "progress", title: "Progress", group: "Progress" },
+  { id: "race", title: "Then and now", group: "Progress" },
+  { id: "records", title: "Records", group: "Progress" },
+  { id: "spread", title: "Spread", group: "Progress" },
+  { id: "activity", title: "Activity", group: "Progress" },
+  { id: "tradeoff", title: "Speed and accuracy", group: "Technique" },
+  { id: "rhythm", title: "Rhythm", group: "Technique" },
+  { id: "habits", title: "What slows you", group: "Technique" },
+  { id: "pairs", title: "Letter pairs", group: "Technique" },
+  { id: "slips", title: "Slips", group: "Technique" },
+  { id: "words", title: "Problem words", group: "Technique" },
+  { id: "timing", title: "When you're fastest", group: "Performance" },
+  { id: "stamina", title: "Stamina", group: "Performance" },
+  { id: "keys", title: "Key speeds", group: "Performance" },
+  { id: "runs", title: "Every run", group: "History" },
 ] as const;
 
 type Id = (typeof SECTIONS)[number]["id"];
@@ -1075,7 +1075,7 @@ function Pairs({ profile, now }: { profile: SkillProfile; now: number }) {
       }
       preview={
         pairs.length >= 20 ? (
-          <div className={styles.split}>
+          <div className={`${styles.split} ${styles.pairSplit}`}>
             <figure className={styles.surface}>
               <figcaption className={page.previewLabel}>
                 <span>first letter down, second across</span>
@@ -1501,6 +1501,87 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
           Export CSV
         </button>
       </div>
+      {shown.length > 0 && (
+        <>
+          <label className={styles.mobileSort}>
+            Sort runs
+            <select
+              value={`${sort.key}:${sort.down ? "desc" : "asc"}`}
+              onChange={(event) => {
+                const [key, direction] = event.target.value.split(":");
+                const option = SORTS.find((item) => item.key === key);
+                if (option) setSort({ key: option.key, down: direction === "desc" });
+              }}
+            >
+              {SORTS.flatMap((option) =>
+                ["desc", "asc"].map((direction) => (
+                  <option key={option.key + direction} value={`${option.key}:${direction}`}>
+                    {option.key} · {direction === "desc" ? "highest / newest" : "lowest / oldest"}
+                  </option>
+                )),
+              )}
+            </select>
+          </label>
+          <ul className={styles.mobileRuns} aria-label="Run history">
+            {shown.slice(0, limit).map((item) => {
+              const id = item.run.finishedAt + item.run.mode;
+              const chars = item.s.chars;
+              return (
+                <li key={id} className={styles.mobileRun}>
+                  <details
+                    onToggle={(event) => {
+                      if (event.currentTarget.open) setOpen(id);
+                    }}
+                  >
+                    <summary>
+                      <b>{round(item.s.wpm ?? 0)} wpm</b> · {cap(item.run.mode)} ·{" "}
+                      {item.s.durationMs ? `${item.s.durationMs / 1000}s · ` : ""}
+                      {new Date(item.at).toLocaleDateString()}
+                    </summary>
+                    <dl>
+                      <div>
+                        <dt>When</dt>
+                        <dd>{new Date(item.at).toLocaleString()}</dd>
+                      </div>
+                      <div>
+                        <dt>Raw</dt>
+                        <dd>{item.s.rawWpm === undefined ? "–" : round(item.s.rawWpm)}</dd>
+                      </div>
+                      <div>
+                        <dt>First try</dt>
+                        <dd>
+                          {typeof item.s.firstAttemptAccuracy === "number"
+                            ? percent(item.s.firstAttemptAccuracy, 1)
+                            : "–"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Consistency</dt>
+                        <dd>
+                          {typeof item.s.consistency === "number"
+                            ? `${round(item.s.consistency)}%`
+                            : "–"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Right / wrong / extra / skipped</dt>
+                        <dd>
+                          {chars
+                            ? `${chars.correct}/${chars.incorrect}/${chars.extra}/${chars.missed}`
+                            : "–"}
+                        </dd>
+                      </div>
+                    </dl>
+                    {open === id && item.s.perSecond && (
+                      <RunChart series={item.s.perSecond} small />
+                    )}
+                  </details>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {shown.length === 0 ? (
         <p className={page.lead}>Nothing here yet.</p>
       ) : (

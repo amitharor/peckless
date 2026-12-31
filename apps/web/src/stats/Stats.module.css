@@ -140,7 +140,12 @@
   padding-right: 0.4rem;
 }
 
-.calendar i,
+.calendar button {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.calendar button,
 .legendBox {
   display: block;
   aspect-ratio: 1;
@@ -149,7 +154,7 @@
   background: var(--rule);
 }
 
-.calendar i:not([data-level]) {
+.calendar button:not([data-level]) {
   background: none;
 }
 
@@ -163,22 +168,22 @@
   width: 0.85rem;
 }
 
-.calendar i[data-level="1"],
+.calendar button[data-level="1"],
 .legendBox[data-level="1"] {
   background: color-mix(in oklab, var(--yolk) 35%, var(--paper-raised));
 }
 
-.calendar i[data-level="2"],
+.calendar button[data-level="2"],
 .legendBox[data-level="2"] {
   background: color-mix(in oklab, var(--yolk) 65%, var(--paper-raised));
 }
 
-.calendar i[data-level="3"],
+.calendar button[data-level="3"],
 .legendBox[data-level="3"] {
   background: var(--yolk);
 }
 
-.calendar i[data-level="4"],
+.calendar button[data-level="4"],
 .legendBox[data-level="4"] {
   background: var(--yolk-deep);
 }
@@ -931,4 +936,117 @@
   font-size: 0.95rem;
   font-weight: 500;
   white-space: nowrap;
+}
+
+.matrixWrap {
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.matrixScroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+.pairCell {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.calendar button:disabled {
+  cursor: default;
+}
+.matrixPicker {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+.matrixPicker select,
+.mobileSort select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.4rem;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--paper-raised);
+  border: 2px solid var(--rule);
+  border-radius: 0.6rem;
+}
+.matrixNote {
+  color: var(--ink);
+  font-weight: 700;
+}
+.mobileRuns,
+.mobileSort {
+  display: none;
+}
+@media (max-width: 760px) {
+  .pairSplit > :last-child {
+    order: -1;
+  }
+  .calendar {
+    grid-template-columns: auto repeat(var(--weeks), minmax(14px, 1fr));
+    width: max-content;
+  }
+  .pairGrid {
+    grid-template-columns: repeat(var(--size), minmax(24px, 1fr));
+    min-width: max-content;
+  }
+  .surface {
+    padding: 1rem;
+  }
+  .filters {
+    flex-wrap: wrap;
+    width: 100%;
+    overflow: visible;
+    border-radius: 1rem;
+  }
+  .filters button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .runs .tableWrap {
+    display: none;
+  }
+  .mobileSort {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .mobileRuns {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .mobileRun {
+    border: 1px solid var(--rule);
+    padding: 0.75rem;
+    border-radius: 0.85rem;
+    background: var(--paper-raised);
+    min-width: 0;
+  }
+  .mobileRun summary {
+    min-height: 44px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .mobileRun dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .mobileRun dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+  .mobileRun dt {
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
 }

@@ -3,7 +3,7 @@ name: ci
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "feat/mobile-responsive-architecture"]
 
 permissions:
   contents: read
@@ -89,7 +89,7 @@ jobs:
       fail-fast: false
       matrix:
         # Release candidates and main exercise all supported browsers.
-        browser: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/') && '["chromium"]' || '["chromium","firefox","webkit"]') }}
+        browser: ${{ fromJSON(github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/') && '["chromium","mobile-webkit"]' || '["chromium","firefox","webkit","mobile-webkit"]') }}
     services:
       postgres:
         image: postgres:16

@@ -398,3 +398,24 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (max-width: 60rem) {
+  .controls button {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .left {
+    left: max(12px, env(safe-area-inset-left));
+  }
+  .right {
+    right: max(12px, env(safe-area-inset-right));
+  }
+  .controls {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 30rem) {
+  .tag {
+    display: none;
+  }
+}

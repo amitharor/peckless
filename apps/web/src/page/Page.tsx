@@ -10,6 +10,7 @@ import styles from "../settings/Settings.module.css";
 export interface PageSection {
   readonly id: string;
   readonly title: string;
+  readonly group?: string;
 }
 
 export function Page({
@@ -47,6 +48,42 @@ export function Page({
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
       </div>
+      <label className={styles.sectionPicker}>
+        Jump to section
+        <select
+          value={active}
+          onChange={(event) => {
+            const id = event.target.value;
+            setActive(id);
+            document.getElementById(id)?.scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? "auto"
+                : "smooth",
+            });
+          }}
+        >
+          {sections
+            .filter((section) => !section.group)
+            .map((section) => (
+              <option key={section.id} value={section.id}>
+                {section.title}
+              </option>
+            ))}
+          {Array.from(
+            new Set(sections.flatMap((section) => (section.group ? [section.group] : []))),
+          ).map((group) => (
+            <optgroup key={group} label={group}>
+              {sections
+                .filter((section) => section.group === group)
+                .map((section) => (
+                  <option key={section.id} value={section.id}>
+                    {section.title}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       <div className={styles.body}>
         <nav className={styles.index} aria-label="Sections">
           {sections.map((section, index) => (
@@ -57,7 +94,11 @@ export function Page({
               aria-current={active === section.id ? "true" : undefined}
               onClick={(event) => {
                 event.preventDefault();
-                document.getElementById(section.id)?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById(section.id)?.scrollIntoView({
+                  behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "auto"
+                    : "smooth",
+                });
               }}
             >
               <span className={styles.indexNumber}>{String(index + 1).padStart(2, "0")}</span>
