@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
  * wherever height is the scarce side: the Duo's outer display (wider and
  * shorter than other iPhones), the inner display held sideways, and any
  * phone on its side. Only a tall screen keeps bars along the top and bottom.
+ * In Safari on the outer display upright, Safari owns that column, so the
+ * page's bars go in one row along the top (isStandalone).
  *
  * Columns: a wide screen (the inner display on its side, a tablet) shows
  * one more level of detail in two panes, a stacked layout that becomes two
@@ -18,7 +20,7 @@ import { useEffect, useState } from "react";
  * one column, whose even grids still split on the hinge.
  */
 
-export type Bars = "side" | "bottom";
+export type Bars = "side" | "top" | "bottom";
 
 export interface Layout {
   readonly bars: Bars;
@@ -30,15 +32,30 @@ export const TWO_PANES = 800;
 /** Shorter than this, bars along the top and bottom cost too much height. */
 const SHORT = 640;
 
-export function layoutFor(width: number, height: number): Layout {
+export function layoutFor(width: number, height: number, standalone = true): Layout {
   const sideways = width > height;
   // The outer display upright is about 382 by 580 to 680: short for its
   // width. A regular iPhone upright is under 0.55 wide for its height.
   const stubby = height < SHORT || (height < 720 && width / height >= 0.55);
   return {
-    bars: sideways || stubby ? "side" : "bottom",
+    bars: sideways ? "side" : stubby ? (standalone ? "side" : "top") : "bottom",
     columns: width >= TWO_PANES ? 2 : 1,
   };
+}
+
+/**
+ * In Safari on the outer display upright, Safari itself takes the trailing
+ * column for its own buttons and floats its address bar along the bottom,
+ * so a rail of the page's own would sit beside Safari's and the two would
+ * take a third of the screen. There the page keeps to the edge Safari leaves
+ * free: one slim row along the top. As a home screen app there is no Safari,
+ * and the rail shares the column iOS keeps for the time and battery.
+ */
+export function isStandalone(): boolean {
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
 }
 
 /**
@@ -80,6 +97,7 @@ const measure = (): Layout =>
   layoutFor(
     window.innerWidth || document.documentElement.clientWidth,
     document.documentElement.clientHeight || window.innerHeight,
+    isStandalone(),
   );
 
 export function useDisplayLayout(): Layout {

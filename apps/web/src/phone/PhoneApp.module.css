@@ -589,3 +589,85 @@
 :global(html[data-fold="vertical"][data-columns="2"]) .sheet {
   left: var(--fold-end);
 }
+
+/* ==========================================================================
+   Top row. In Safari on the outer display upright, Safari keeps the trailing
+   column for its own buttons and floats its address bar along the bottom,
+   so the page's bars take the edge left free: one slim row along the top,
+   the four tabs as icons, then Settings and the account (layout.ts).
+   ========================================================================== */
+
+:global(html[data-bars="top"]) .app {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+:global(html[data-bars="top"]) .chrome {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: calc(3.75rem + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) var(--pad-right) 0 max(0.75rem, env(safe-area-inset-left));
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+
+:global(html[data-bars="top"]) .tabs {
+  position: static;
+  order: 1;
+  display: flex;
+  gap: 0.15rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:global(html[data-bars="top"]) .tab {
+  min-height: 3rem;
+  min-width: 3.25rem;
+}
+
+:global(html[data-bars="top"]) .tab > span {
+  display: none;
+}
+
+:global(html[data-bars="top"]) .tabIcon {
+  width: 3.25rem;
+  height: 2.25rem;
+  padding: 0.3rem 0;
+}
+
+:global(html[data-bars="top"]) .bar {
+  position: static;
+  order: 2;
+  margin-left: auto;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:global(html[data-bars="top"]) .brand {
+  display: none;
+}
+
+:global(html[data-bars="top"]) .content {
+  padding-top: 1.25rem;
+}
+
+/* 320 px: the row's controls stay 44 px, just closer together. */
+@media (max-width: 23rem) {
+  :global(html[data-bars="top"]) .tab {
+    min-width: 2.75rem;
+  }
+  :global(html[data-bars="top"]) .tabIcon {
+    width: 2.75rem;
+  }
+  :global(html[data-bars="top"]) .chrome {
+    gap: 0;
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+  }
+}
