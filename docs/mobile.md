@@ -1,41 +1,84 @@
-# Responsive mobile architecture
+# Phones and tablets
 
-This branch does not change the typing controller, core reducers, scorer, ML model, bandit, database schema, sync implementation, or deployment configuration. Mobile layout is handled with CSS and the Visual Viewport API; the viewport observer writes layout variables at most once per animation frame and does not subscribe the typing controller to resize events.
+Peckless teaches touch typing on a physical keyboard. A phone is still useful
+for it: checking Stats, changing settings, or practising with a Bluetooth
+keyboard. This page covers how the app adapts to a touch screen and what it
+keeps apart.
 
-## Input and scoring contract
+## Two ways to type on a touch screen
 
-- Coarse-pointer devices start in **Touch preview**. This is an explicit, unranked preview; its result is presented locally, not recorded as a run, best, pace calibration, profile update, bandit reward or ML training. No preview run is sent to account sync. Ordinary settings changes continue to work and sync.
-- Select **Physical keyboard** to use the existing ranked pipeline. Learn requires this selection; it is a course in physical keyboard finger placement, not touchscreen thumb typing. The selection lasts for the page visit, including rotations and internal navigation. Desktop fine-pointer users start in the existing physical mode.
-- On a coarse pointer, the typing field requests `inputmode=none` in physical mode. The browser may not honor this hint; it does not detect which physical hardware is attached or guarantee that a keyboard won't appear.
-- Preview requires an explicit tap to focus the textarea. The textarea remains at least 16px in font size to avoid iOS form zoom. When the software keyboard visibly reduces the viewport, compact styling removes peripheral controls and suppresses the finger guide; a Hide keyboard button dismisses it. The clock is not paused by closing the keyboard.
-- A touch restart asks for confirmation; an active Learn lesson has a Leave lesson action. Resize does not regenerate target text or remount the controller.
+A touch screen (`pointer: coarse`) offers a choice above the text:
+
+|                                       | Physical keyboard                | Touch preview            |
+| ------------------------------------- | -------------------------------- | ------------------------ |
+| For                                   | A Bluetooth or attached keyboard | The on screen keyboard   |
+| Saved to history and synced           | Yes                              | No                       |
+| Sets bests, pace and the typing model | Yes                              | No                       |
+| Moves Learn or Drill on               | Yes                              | No                       |
+| Result shown                          | Yes                              | Yes, marked as a preview |
+
+Thumbs, autocorrect and predictive text would make the physical keyboard
+record and the model wrong, so a preview run stops before anything is
+recorded. A preview result says so under the numbers.
+
+The choice is kept on the device (`peckless.input.v1` in local storage), not
+synced: the same account can type on a laptop, a phone with a keyboard, and a
+phone without one. A touch screen starts in Touch preview until you pick
+Physical keyboard once. A mouse or trackpad never sees the choice and always
+types the ranked way, whatever the window's width.
+
+With Physical keyboard picked on a touch screen, the typing field asks for no
+on screen keyboard (`inputmode="none"`). That is a request to the browser, not
+detection of the keyboard you have plugged in.
+
+Learn is a course in finger placement, so in Touch preview it shows what it
+teaches and offers to switch rather than starting a lesson.
 
 ## Layout
 
-The existing mascot, colors, font families, text and chart identity remain. The narrow shell stacks navigation and practice controls, respects safe-area insets, and keeps long pages in normal document flow. Desktop sections retain their index and the history table. On narrow screens Stats and Settings offer section pickers; Stats groups its destinations, supports scrolling and explicit values in matrices, prioritizes the slowest-pairs ranking, and presents expandable run cards, preserving filters and CSV export. Film stays on its existing route with wrapping controls, reduced-motion behavior and no continuous frame loop while paused.
+The design is the same Peckless on every screen: the paper, the bird, the
+sun, the fonts and the colours. What changes:
 
-## Verification
+- **Header.** One row from 1089 px wide. Below that, three rows: the name and
+  account, then Stats, Film and Settings, then the modes.
+- **Typing.** On a touch screen there is a Start typing button (a tap is
+  needed to open the on screen keyboard) and, during a run, Restart run. It
+  takes a second tap within four seconds, so a stray touch doesn't throw a
+  run away, and it never closes the keyboard. Escape still restarts with a
+  keyboard. Learn has Leave lesson the same way.
+- **On screen keyboard.** The app watches the visible area (Visual Viewport
+  API) and, when the keyboard covers more than 120 px while the typing field
+  has focus, drops everything but the text and offers Hide keyboard. This
+  runs at most once a frame and never reaches the typing controller, so a
+  resize, rotation or fold never restarts or slows a run.
+- **Safe areas.** Padding respects the notch, rounded corners and the home
+  indicator (`viewport-fit=cover`).
+- **Stats and Settings.** Under 960 px the section index becomes a Jump to
+  section list. Under 760 px the year calendar scrolls sideways, starting at
+  today; the calendar and the letter pair grid each get a list to look up a
+  day you practised or a measured pair (slowest first), since cells that small
+  are hard to tap; and every run becomes a card that opens to its details.
+- **Inputs** are 16 px or more so Safari doesn't zoom in on focus, and touch
+  controls are at least 44 px tall.
 
-Commands:
+## Tests
+
+`e2e/mobile.spec.ts` runs on an iPhone 14 Pro profile in WebKit
+(`mobile-webkit`, on every pull request) or Chromium (`mobile-chromium`):
 
 ```sh
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-node scripts/bundle_budget.mjs
 BROWSERS=mobile-webkit pnpm e2e
-BROWSERS=mobile-chromium pnpm e2e
 ```
 
-The mobile suite uses Playwright's iPhone 14 Pro touch profile with six CSS viewport stress cases: 320×568, 393×852, 440×956, 852×393, 626×890, and 890×951. The latter two are synthetic wider/foldable layouts, not verified specifications of a particular iPhone Duo. The suite covers direct routes and aliases, mode navigation, touch preview isolation, physical scoring, resizing, restart confirmation and mobile section navigation. Full CI uses the pinned Playwright image and PostgreSQL for existing desktop, authentication and sync tests. The existing Flow latency budget also runs on this development branch.
+It opens every page at 320 × 568, 393 × 852, 440 × 956, 852 × 393 and two
+wide touch layouts (626 × 890, 890 × 951) and fails if any element sticks out
+past the right edge. The page clips sideways overflow, so the check measures
+each element's box rather than the page width; a test adds a 2000 px box to
+prove the check can fail. It also covers: a preview run never reaching
+history, a physical run scoring the same across a resize and showing on
+Stats at 320 px wide, the two tap restart, the keyboard choice surviving a
+reload, and a mouse at 1000 px wide getting no touch controls.
 
-Local verification: 224 existing unit tests passed (166 core, 47 web, 11 API); lint, type checks, build and first-route JS bundle budget passed. Browser execution in the local environment was blocked before any assertions by missing WebKit host dependencies and unavailable Chromium binaries. CI and real-device verification remain required; neither emulation nor a responsive screenshot validates the native iOS keyboard.
-
-## Release acceptance (before merging)
-
-- On physical iPhone Safari, check portrait and landscape, browser chrome expanded/collapsed, keyboard shown/hidden, input focus and opening/closing the account panel. Repeat on the actual Duo in both usable screen configurations; capture CSS viewport dimensions with Visual Viewport and compare the layouts. Test with and without a Bluetooth keyboard.
-- Start a physical Flow run on desktop and mobile, rotate or resize mid-run, confirm the target, caret and count survive; finish the same known key trace at an equal duration and compare WPM, accuracy, run detail, history and model increments. Run Learn onboarding, Code and Drill with a physical keyboard. Confirm touch preview does not alter bests, history, learned keys, XP or account sync.
-- Sign in to a test account, complete physical runs on two devices, inspect sync and account switching. Do not use a production account or dataset for regression fixtures.
-- Verify default and dark themes, larger text, VoiceOver, account modal focus, chart selections, settings audio, history details, export, Film play/pause/replay and reduced motion.
-- Check CI's browser, package, lint, experiment and latency checks before merging. Compare desktop screenshots at original widths and record real-device evidence for any unresolved Safari keyboard behavior. No production deployment is needed for these checks.
+Emulation can't open a real iOS keyboard. Before a release, check on a phone:
+the keyboard opening and closing during a run, rotation mid run, a Bluetooth
+keyboard, and light and dark themes.
