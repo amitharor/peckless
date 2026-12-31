@@ -1516,7 +1516,11 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
               {SORTS.flatMap((option) =>
                 ["desc", "asc"].map((direction) => (
                   <option key={option.key + direction} value={`${option.key}:${direction}`}>
-                    {option.key} · {direction === "desc" ? "highest / newest" : "lowest / oldest"}
+                    {option.key === "when"
+                      ? direction === "desc"
+                        ? "newest first"
+                        : "oldest first"
+                      : `${option.label}, ${direction === "desc" ? "highest" : "lowest"} first`}
                   </option>
                 )),
               )}
@@ -1536,7 +1540,10 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
                     <summary>
                       <b>{round(item.s.wpm ?? 0)} wpm</b> · {cap(item.run.mode)} ·{" "}
                       {item.s.durationMs ? `${item.s.durationMs / 1000}s · ` : ""}
-                      {new Date(item.at).toLocaleDateString()}
+                      {new Date(item.at).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })}
                     </summary>
                     <dl>
                       <div>
@@ -1545,14 +1552,14 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
                       </div>
                       <div>
                         <dt>Raw</dt>
-                        <dd>{item.s.rawWpm === undefined ? "–" : round(item.s.rawWpm)}</dd>
+                        <dd>{item.s.rawWpm === undefined ? "none" : round(item.s.rawWpm)}</dd>
                       </div>
                       <div>
                         <dt>First try</dt>
                         <dd>
                           {typeof item.s.firstAttemptAccuracy === "number"
                             ? percent(item.s.firstAttemptAccuracy, 1)
-                            : "–"}
+                            : "none"}
                         </dd>
                       </div>
                       <div>
@@ -1560,7 +1567,7 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
                         <dd>
                           {typeof item.s.consistency === "number"
                             ? `${round(item.s.consistency)}%`
-                            : "–"}
+                            : "none"}
                         </dd>
                       </div>
                       <div>
@@ -1568,7 +1575,7 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
                         <dd>
                           {chars
                             ? `${chars.correct}/${chars.incorrect}/${chars.extra}/${chars.missed}`
-                            : "–"}
+                            : "none"}
                         </dd>
                       </div>
                     </dl>
