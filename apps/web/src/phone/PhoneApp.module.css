@@ -1,70 +1,178 @@
 /*
- * Peckless on a touch screen. The same paper, ink and yolk, built like an
- * app: a slim bar, a large title, one column of findings, a tab bar.
+ * Peckless on a touch screen. The content layer keeps the paper, ink and
+ * yolk; above it floats one layer of Liquid Glass for the controls and
+ * navigation alone (docs/design.md, docs/mobile.md): a toolbar group, the
+ * tab bar, a sheet's toolbar. Glass never sits on glass and never on content.
  */
 
 .app {
-  --bar: 3.75rem;
-  --tabs: 4.5rem;
+  /* The height of a glass control, and of the bars built from them. */
+  --control: 2.75rem;
+  --bar-gap: 0.75rem;
+  --tabs: 4rem;
   /* Left and right insets differ on iPhone Duo (the camera and status bar
      sit in a column on one side), so each side reads its own. */
   --pad-left: max(1.25rem, env(safe-area-inset-left));
   --pad-right: max(1.25rem, env(safe-area-inset-right));
+  --top: calc(env(safe-area-inset-top) + 0.5rem);
   /* The hinge: the middle of the screen, or where Safari says the fold is. */
   --hinge-gap: 3rem;
   --hinge-start: calc(50vw - var(--hinge-gap) / 2);
+  /* Filters and indexes that stick stop below the toolbar. */
+  --sticky-top: calc(var(--top) + var(--control) + 1rem);
   min-height: 100dvh;
-  padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 3rem);
+  padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 3.5rem);
 }
 
-.chrome {
-  display: contents;
+/* ---- The glass ---------------------------------------------------------
+   One recipe, from tokens.css: translucent paper that blurs and brightens
+   what passes beneath, a rim that catches the light, a soft lift. Only the
+   plain backdrop-filter is written: the build adds Safari's prefix, and
+   writing both made it keep the prefixed one alone, which Chrome ignores. */
+
+.group,
+.tabs,
+.glassButton[data-solo] {
+  border: 1px solid var(--glass-edge);
+  background: var(--glass);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  backdrop-filter: var(--glass-filter);
 }
 
-/* ---- Top bar ---------------------------------------------------------- */
+/* ---- Toolbar: a group of symbols at the trailing top ------------------- */
 
-.bar {
-  position: sticky;
-  top: 0;
+.toolbar {
+  position: fixed;
+  top: var(--top);
+  right: var(--pad-right);
+  left: var(--pad-left);
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: calc(var(--bar) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) var(--pad-right) 0 var(--pad-left);
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+  justify-content: flex-end;
+  min-height: calc(var(--control) + 0.5rem);
+  pointer-events: none;
 }
 
-.brand {
-  display: inline-flex;
+.toolbar > * {
+  pointer-events: auto;
+}
+
+.group {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-right: auto;
-  font-size: 1.4rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  gap: 0.15rem;
+  padding: 0.25rem;
+  border-radius: 99rem;
 }
 
-.mascot {
-  width: 2.1rem;
-  height: auto;
-}
-
-.iconButton {
+/* A symbol on glass: no border of its own, the glass is its container. */
+.glassButton,
+.group > button {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
+  box-shadow: none;
   color: var(--ink);
   cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.3, 1.6, 0.5, 1),
+    background-color 160ms ease;
 }
 
-.iconButton:active {
-  background: var(--paper-raised);
+.glassButton[data-solo] {
+  width: calc(var(--control) + 0.25rem);
+  height: calc(var(--control) + 0.25rem);
+}
+
+/* Pressed, the glass swells like a lens and lights up. */
+.glassButton:active,
+.group > button:active {
+  transform: scale(1.12);
+  background: var(--glass-platter);
+}
+
+/* The compact large title, in the middle of the bar once the big one is
+   gone. Plain text on the scroll edge effect, not a control, so no glass. */
+.inlineTitle {
+  position: absolute;
+  left: 50%;
+  max-width: calc(100% - 15rem);
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translate(-50%, 0.4rem);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+  pointer-events: none;
+}
+
+.inlineTitle[data-on] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Too narrow to center it clear of the group: it leads instead. */
+@media (max-width: 22.5rem) {
+  .inlineTitle {
+    left: 0.25rem;
+    max-width: calc(100% - 7.5rem);
+    transform: translateY(0.4rem);
+  }
+  .inlineTitle[data-on] {
+    transform: none;
+  }
+}
+
+/* ---- Scroll edge effects ---------------------------------------------- */
+
+.edgeTop,
+.edgeBottom {
+  position: fixed;
+  right: 0;
+  left: 0;
+  z-index: 9;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+.edgeTop {
+  top: 0;
+  height: calc(var(--top) + var(--control) + 1.75rem);
+  background: linear-gradient(
+    var(--edge-fade) 0,
+    color-mix(in srgb, var(--edge-fade) 82%, transparent) 45%,
+    transparent
+  );
+  mask-image: linear-gradient(#000 55%, transparent);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.edgeTop[data-on] {
+  opacity: 1;
+}
+
+.edgeBottom {
+  bottom: 0;
+  height: calc(var(--tabs) + env(safe-area-inset-bottom) + 2rem);
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--edge-fade) 78%, transparent) 55%,
+    var(--edge-fade)
+  );
+  mask-image: linear-gradient(transparent, #000 45%);
 }
 
 /* ---- Content ---------------------------------------------------------- */
@@ -76,7 +184,7 @@
   width: 100%;
   max-width: 44rem;
   margin: 0 auto;
-  padding: 1.75rem var(--pad-right) 0 var(--pad-left);
+  padding: calc(var(--top) + var(--control) + 1rem) var(--pad-right) 0 var(--pad-left);
 }
 
 .heading {
@@ -85,10 +193,18 @@
 }
 
 .date {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
   color: var(--ink-soft);
   font-size: 1.05rem;
   font-weight: 600;
+}
+
+.mascot {
+  width: 1.6rem;
+  height: auto;
 }
 
 .title {
@@ -269,102 +385,163 @@
   opacity: 0.8;
 }
 
-/* ---- Tab bar: a floating glass capsule --------------------------------
-   The way iOS 26 draws a tab bar: a capsule of glass floating over the
-   content, with margins on both sides. In Safari the margins matter: a bar
-   that spans the full width and touches the bottom makes Safari's address
-   bar stop floating, while one with margins sits just above it and follows
-   it as it grows and shrinks on scroll, with no script. As a home screen
-   app the inset keeps it clear of the home indicator. */
+/* ---- Tab bar: a capsule of glass floating over the content -------------
+   With margins on both sides, as iOS draws it. In Safari the margins
+   matter: a bar spanning the full width and touching the bottom makes
+   Safari's address bar stop floating, while one with margins sits just
+   above it and follows it as it grows and shrinks. The selected tab gets a
+   neutral platter and a tinted symbol and label; color stays sparing. */
 
 .tabs {
   position: fixed;
-  right: max(0.75rem, env(safe-area-inset-right));
+  right: max(1rem, env(safe-area-inset-right));
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
-  left: max(0.75rem, env(safe-area-inset-left));
+  left: max(1rem, env(safe-area-inset-left));
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 26rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  width: auto;
+  max-width: 25rem;
   margin: 0 auto;
-  padding: 0.3rem;
-  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  padding: 0.25rem;
   border-radius: 99rem;
-  background: color-mix(in srgb, var(--paper-raised) 84%, transparent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 38%, transparent),
-    inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent),
-    0 0.6rem 1.6rem color-mix(in srgb, #1b1530 20%, transparent);
-  /* Only the plain property: the build adds Safari's prefix itself, and
-     writing both made it keep the prefixed one alone, which Chrome ignores. */
-  backdrop-filter: blur(1.5rem) saturate(1.8);
+  transition:
+    max-width 320ms cubic-bezier(0.3, 1.2, 0.5, 1),
+    margin 320ms cubic-bezier(0.3, 1.2, 0.5, 1);
 }
 
 .tab {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 0.1rem;
-  min-height: 3.5rem;
-  padding: 0.25rem 0.15rem;
+  gap: 0.05rem;
+  min-width: 0;
+  height: calc(var(--tabs) - 0.5rem - 2px);
+  padding: 0 0.15rem;
   border: 0;
   border-radius: 99rem;
   background: none;
-  color: var(--ink-soft);
+  color: var(--ink);
   font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.005em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    transform 180ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.tabs .tab > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tabIcon {
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.65rem;
+  height: 1.65rem;
 }
 
-/* The selected tab: a yolk lens inside the glass. */
 .tab[aria-current="page"] {
-  background: color-mix(in srgb, var(--yolk) 88%, transparent);
-  color: #1b1530;
-  font-weight: 800;
+  background: var(--glass-platter);
+  color: var(--glass-tint);
 }
 
 .tab:active {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  transform: scale(1.06);
+  background: var(--glass-platter);
 }
 
-/* Reduce Transparency, or no glass to draw: the same capsule, solid. */
-@media (prefers-reduced-transparency: reduce) {
-  .tabs {
-    background: var(--paper-raised);
-    backdrop-filter: none;
+/* The narrowest phones: labels a size down so every one fits whole. */
+@media (max-width: 22rem) {
+  .tab {
+    font-size: 0.6875rem;
+    letter-spacing: 0;
   }
 }
 
-@supports not (backdrop-filter: blur(1px)) {
+/* Minimized: only the current tab, a round piece of glass at the leading
+   corner, until a scroll back up, the top, or a tap brings the rest. */
+.tabs[data-minimized] {
+  max-width: var(--tabs);
+  margin-left: 0;
+}
+
+.tabs[data-minimized] .tab:where(:not([aria-current="page"])) {
+  display: none;
+}
+
+.tabs[data-minimized] .tab {
+  width: calc(var(--tabs) - 0.5rem - 2px);
+  background: none;
+}
+
+.tabs[data-minimized] .tab > span {
+  display: none;
+}
+
+/* Room enough (a phone on its side, the inner display): each symbol beside
+   its label, as a regular width tab bar draws them. */
+@media (min-width: 37.5rem) {
   .tabs {
-    background: var(--paper-raised);
+    max-width: 36rem;
+  }
+  .tab {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 0.45rem;
+    font-size: 0.9375rem;
+  }
+  .tabIcon {
+    width: 1.45rem;
+    height: 1.45rem;
   }
 }
 
-/* ---- Sheets: Settings and Account ------------------------------------- */
+/* ---- Sheets: Settings and Account -------------------------------------
+   The large detent: rounded and raised over the page, which dims behind.
+   At full height a sheet is opaque paper; only its toolbar's Close is glass. */
 
-.sheet {
+.scrim {
   position: fixed;
   inset: 0;
+  z-index: 29;
+  border: 0;
+  background: rgb(14 11 24 / 0.38);
+  cursor: pointer;
+  animation: dim 260ms ease;
+}
+
+@keyframes dim {
+  from {
+    opacity: 0;
+  }
+}
+
+.sheet {
+  --control: 2.75rem;
+  --sheet-radius: 2.25rem;
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 0.6rem);
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 30;
   overflow-y: auto;
   overscroll-behavior: contain;
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
   background: var(--paper);
-  animation: rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 -0.5rem 2.5rem rgb(14 11 24 / 0.22);
+  animation: rise 340ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  transition: transform 240ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
 @keyframes rise {
   from {
-    transform: translateY(2.5rem);
-    opacity: 0;
+    transform: translateY(100%);
   }
 }
 
@@ -372,41 +549,73 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  display: flex;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem;
   align-items: center;
-  justify-content: flex-end;
-  gap: 1rem;
-  min-height: calc(var(--bar, 3.75rem) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) max(1.25rem, env(safe-area-inset-right)) 0
-    max(1.25rem, env(safe-area-inset-left));
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
+  padding: 1rem max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+  touch-action: none;
+  cursor: grab;
 }
 
-.done {
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
-  border: 2px solid var(--edge);
-  border-radius: 99rem;
-  background: var(--yolk);
-  color: #1b1530;
-  font: inherit;
+/* The sheet's own scroll edge effect, once its content passes under. */
+.sheetBar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1.25rem;
+  z-index: -1;
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+  background: linear-gradient(var(--paper) 55%, transparent);
+  backdrop-filter: blur(6px);
+  mask-image: linear-gradient(#000 60%, transparent);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.grabber {
+  position: absolute;
+  top: 0.45rem;
+  left: 50%;
+  width: 2.5rem;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  transform: translateX(-50%);
+}
+
+/* The page inside has its own large title; this compact one shows once
+   that has scrolled under the bar. */
+.sheetTitle {
+  margin: 0;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  overflow: hidden;
+  font-size: 1.125rem;
   font-weight: 800;
-  cursor: pointer;
+  letter-spacing: -0.01em;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sheetBar[data-scrolled]::before,
+.sheetBar[data-titled] .sheetTitle {
+  opacity: 1;
 }
 
 .sheetBody {
+  /* Below the sheet's toolbar. */
+  --sticky-top: 4.75rem;
   /* Settings inside reads the sheet's width, not the window's. */
   container: pane / inline-size;
   width: 100%;
   max-width: 44rem;
   margin: 0 auto;
-  padding: 0 max(1.25rem, env(safe-area-inset-left)) calc(3rem + env(safe-area-inset-bottom))
-    max(1.25rem, env(safe-area-inset-right));
+  padding: 0 max(1.25rem, env(safe-area-inset-right)) calc(3rem + env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
 }
 
 .sheetNote {
-  margin: 2rem 0 0;
+  margin: 1.5rem 0 0;
   color: var(--ink-soft);
   font-size: 1.1rem;
 }
@@ -420,15 +629,41 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--paper);
+  animation: rise 340ms cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .waiting i,
-  .sheet {
+  .sheet,
+  .scrim,
+  .session {
     animation: none;
   }
-  .tab {
+  .tab,
+  .tabs,
+  .glassButton,
+  .group > button,
+  .inlineTitle,
+  .edgeTop,
+  .sheet {
     transition: none;
+  }
+  .tab:active,
+  .glassButton:active,
+  .group > button:active {
+    transform: none;
+  }
+}
+
+/* Forced colors: the system draws every control's edge. */
+@media (forced-colors: active) {
+  .group,
+  .tabs,
+  .glassButton[data-solo] {
+    border: 1px solid CanvasText;
+  }
+  .tab[aria-current="page"] {
+    outline: 2px solid Highlight;
   }
 }
 
@@ -449,76 +684,51 @@
 }
 
 /* ==========================================================================
-   Side rail. Where height is scarce (the Duo's outer display, any screen on
-   its side) the bars become one column on the trailing edge, as iOS lays
-   out toolbars and tab bars there: the top bar's items at the top, the tabs
-   at the bottom, icons only, every one at least 44 px.
+   Side. Where height is scarce (the Duo's outer display, any screen on its
+   side) the glass stands on the trailing edge: the toolbar group at the top
+   and the tab bar at the bottom, each a vertical capsule centered in the
+   column iOS keeps for the time and battery (--rail-width), symbols only,
+   every one at least 44 px. Content scrolls freely beside and under them.
    ========================================================================== */
 
 :global(html[data-bars="side"]) .app {
+  --sticky-top: var(--top);
+  --pad-right: calc(var(--rail-width) + 1rem);
+  --top: max(0.75rem, env(safe-area-inset-top));
+  --tabs: 3.5rem;
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
-  padding-right: var(--rail-width);
 }
 
-:global(html[data-bars="side"]) .chrome {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
-  display: flex;
+:global(html[data-bars="side"]) .toolbar {
+  top: var(--rail-top);
+  right: calc((var(--rail-width) - var(--control) - 0.5rem - 2px) / 2);
+  left: auto;
   flex-direction: column;
-  align-items: center;
-  width: var(--rail-width);
-  padding: var(--rail-top) 0 max(0.75rem, env(safe-area-inset-bottom));
-  overflow-y: auto;
-  background: var(--paper-raised);
-  border-left: 1px solid var(--rule);
 }
 
-:global(html[data-bars="side"]) .bar {
-  position: static;
+:global(html[data-bars="side"]) .group {
   flex-direction: column;
-  gap: 0.6rem;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
 }
 
-:global(html[data-bars="side"]) .brand {
-  margin: 0 0 0.35rem;
-}
-
-:global(html[data-bars="side"]) .wordmark {
+:global(html[data-bars="side"]) .inlineTitle {
   display: none;
 }
 
 :global(html[data-bars="side"]) .tabs {
-  position: static;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.25rem;
+  top: auto;
+  right: calc((var(--rail-width) - var(--control) - 0.5rem - 2px) / 2);
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: auto;
+  grid-auto-flow: row;
+  grid-auto-rows: auto;
   max-width: none;
-  margin: auto 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  backdrop-filter: none;
+  margin: 0;
 }
 
 :global(html[data-bars="side"]) .tab {
-  width: 100%;
-  min-height: 3.25rem;
+  width: var(--control);
+  height: var(--control);
   padding: 0;
-  border-radius: 0;
-}
-
-:global(html[data-bars="side"]) .tab[aria-current="page"] {
-  background: none;
 }
 
 :global(html[data-bars="side"]) .tab > span {
@@ -526,37 +736,35 @@
 }
 
 :global(html[data-bars="side"]) .tabIcon {
-  width: 3rem;
-  height: 2.5rem;
-  padding: 0.45rem 0;
+  width: 1.45rem;
+  height: 1.45rem;
 }
 
-:global(html[data-bars="side"]) .tab[aria-current="page"] .tabIcon {
-  border-radius: 99rem;
-  background: var(--yolk);
+:global(html[data-bars="side"]) .edgeTop {
+  right: var(--rail-width);
+}
+
+:global(html[data-bars="side"]) .edgeBottom {
+  display: none;
 }
 
 :global(html[data-bars="side"]) .content {
-  padding-right: 1.25rem;
+  padding-top: calc(var(--top) + 0.75rem);
 }
 
-/* Sideways on the outer display is 368 px tall: the bird gives way first. */
+/* Sideways on the outer display is 368 px tall: the two groups must still
+   both fit, so the toolbar group starts at the top of the column. */
 @media (max-height: 26rem) {
   :global(html[data-bars="side"]) {
     --rail-top: max(0.5rem, env(safe-area-inset-top), min(4rem, env(safe-area-inset-right)));
   }
-  :global(html[data-bars="side"]) .brand {
-    display: none;
-  }
-  :global(html[data-bars="side"]) .tab {
-    min-height: 2.9rem;
-  }
 }
 
 /* ==========================================================================
-   Two panes. On a regular width screen (the inner display, a tablet) each
-   tab shows its summary and its detail side by side, split at the hinge so
-   a half folded Duo reads like an open book.
+   Wide. On a regular width screen (the inner display on its side, a tablet)
+   each tab shows its summary and its detail side by side, split at the
+   hinge so a half folded Duo reads like an open book. Upright, the tab bar
+   floats at the top as iPadOS places it, beside the toolbar group.
    ========================================================================== */
 
 :global(html[data-fold="vertical"]) .app {
@@ -569,96 +777,62 @@
   margin: 0;
 }
 
-/* ==========================================================================
-   Sheets in the side layout and on a wide screen.
-   ========================================================================== */
+:global(html[data-columns="2"]:not([data-bars="side"])) .app {
+  padding-bottom: calc(3rem + env(safe-area-inset-bottom));
+}
 
-.scrim {
+:global(html[data-columns="2"]:not([data-bars="side"])) .tabs {
+  top: var(--top);
+  bottom: auto;
+  z-index: 11;
+  grid-auto-columns: auto;
+  width: max-content;
+  max-width: calc(100vw - 2 * (var(--pad-right) + 7.5rem));
+  height: calc(var(--control) + 0.5rem + 2px);
+}
+
+:global(html[data-columns="2"]:not([data-bars="side"])) .tab {
+  height: var(--control);
+  padding: 0 0.75rem;
+}
+
+:global(html[data-columns="2"]:not([data-bars="side"])) .inlineTitle,
+:global(html[data-columns="2"]:not([data-bars="side"])) .edgeBottom {
   display: none;
 }
 
-/* On the outer display the sheet's Done moves to the top of a rail. */
-:global(html[data-bars="side"][data-columns="1"]) .sheetBar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  flex-direction: column;
-  justify-content: flex-start;
-  width: var(--rail-width);
-  min-height: 0;
-  padding: var(--rail-top) 0 0;
-  align-items: center;
-  border-left: 1px solid var(--rule);
-  background: var(--paper-raised);
-}
+/* Floating (Safari on the outer display upright) is laid out as the bottom
+   bars are; layout.ts names it so Safari's own controls can be told apart. */
 
-:global(html[data-bars="side"][data-columns="1"]) .sheetBody {
-  padding-top: max(1rem, env(safe-area-inset-top));
-  padding-right: calc(var(--rail-width) + 1.25rem);
-}
+/* ==========================================================================
+   Sheets beyond a phone held upright.
+   ========================================================================== */
 
-:global(html[data-bars="side"][data-columns="1"]) .sheetBar .done {
-  width: 3.25rem;
-  padding: 0;
-  font-size: 0.875rem;
-}
-
-/* On a wide screen a sheet takes the half past the hinge, clear of the fold,
-   and the other half dims behind it. */
-:global(html[data-columns="2"]) .scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 29;
-  display: block;
-  border: 0;
-  background: color-mix(in srgb, var(--ink) 28%, transparent);
-  cursor: pointer;
-}
-
+/* On a wide screen, a form sheet: inset on every side and centered over
+   the dimmed page, as iPadOS presents one. */
 :global(html[data-columns="2"]) .sheet {
-  --hinge-gap: 3rem;
-  --hinge-start: calc(50vw - var(--hinge-gap) / 2);
-  left: calc(var(--hinge-start) + var(--hinge-gap) / 2);
-  border-left: 2px solid var(--edge);
-  box-shadow: -0.4rem 0 0 var(--shadow);
+  top: max(1.5rem, env(safe-area-inset-top));
+  right: auto;
+  bottom: max(1.5rem, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(42rem, calc(100vw - 3rem));
+  border-radius: var(--sheet-radius);
+  translate: -50% 0;
 }
 
+/* Half folded like a book: the sheet takes the page past the fold. */
 :global(html[data-fold="vertical"][data-columns="2"]) .sheet {
-  left: var(--fold-end);
+  left: calc(var(--fold-end) + 1rem);
+  width: auto;
+  right: max(1rem, env(safe-area-inset-right));
+  translate: none;
 }
 
-/* ==========================================================================
-   Floating. In Safari on the outer display upright, Safari keeps the
-   trailing column for its own buttons, so there is no rail and no top bar:
-   the tabs float above Safari's address bar, and Settings and the account
-   sit by the large title and scroll away with it, as the App Store keeps
-   your account by its title (layout.ts).
-   ========================================================================== */
-
-:global(html[data-bars="float"]) .app {
-  position: relative;
-}
-
-:global(html[data-bars="float"]) .bar {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 1rem);
-  right: var(--pad-right);
-  gap: 0.35rem;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-:global(html[data-bars="float"]) .brand {
-  display: none;
-}
-
-:global(html[data-bars="float"]) .heading {
-  padding-right: 6.5rem;
-}
-
-:global(html[data-bars="float"]) .content {
-  padding-top: calc(env(safe-area-inset-top) + 1.25rem);
+/* On the outer display, the sheet keeps clear of the status column. */
+:global(html[data-bars="side"][data-columns="1"]) .sheet {
+  top: max(0.5rem, env(safe-area-inset-top));
+  right: var(--rail-width);
+  border-radius: var(--sheet-radius);
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  left: max(0.5rem, env(safe-area-inset-left));
 }
