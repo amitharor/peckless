@@ -15,7 +15,9 @@
   Safari's fold APIs are used when switched on. As a home screen app, the rail shares
   the column iOS keeps for the time and battery instead of adding another
   beside it. In Safari on the outer display, which keeps that column
-  for its own buttons, the bars are one slim row along the top.
+  for its own buttons, the tabs float just above Safari's address bar. The
+  tab bar is a glass capsule, as iOS 26 draws its own, solid with Reduce
+  Transparency.
 - The header fits on one row on desktop again; signed out, it wrapped even
   at 1440 px. Signed out, Account now says how to sign in instead of showing
   nothing. Charts shrink when the window does, and Settings choices wrap on

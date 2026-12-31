@@ -107,7 +107,10 @@ We've made each of these mistakes at least once.
   If a panel feels tight, make it a page. That's why Settings and Account
   are pages now.
 - Decoration that looks generated: gradient backgrounds, a colored bar down
-  the left edge of a box, emoji, glows, frosted glass. None of it.
+  the left edge of a box, emoji, glows, frosted glass. None of it. The one
+  exception is the phone app's tab bar, a glass capsule like the system's
+  own controls on iOS 26, which floats over content and must stay legible
+  over anything; it turns solid with Reduce Transparency.
 - Showing an error by color alone. Add a wavy line or a dot.
 - Copy. Plain words, sentence case, digits for numbers, no dashes. Say what
   happened and what to do about it.
@@ -183,7 +186,8 @@ tile, drawn dashed.
 **On a touch screen** (`phone/PhoneApp.tsx`): an app, not a smaller page,
 laid out the way Apple asks for iPhone Duo. A large title and a tab bar for
 Today, Progress, Weak spots and Runs, along the bottom of a tall screen and
-as a rail on the trailing edge of a short or sideways one; two panes split
+as a rail on the trailing edge of a short or sideways one (a floating glass
+capsule wherever it sits at the bottom); two panes split
 at the hinge on a wide one; Settings and Account as sheets with Done, over
 the half past the hinge when wide. The
 tabs reuse the Stats sections rather than restyled copies. Typing opens only
