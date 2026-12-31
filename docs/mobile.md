@@ -52,18 +52,63 @@ Once proved:
 - It holds for the visit. A reload asks for a key press again, so a keyboard
   put away since is not taken on trust.
 
-## Layout
+## Layout on iPhone Duo and every other touch screen
 
-- Touch targets are at least 44 px, and the phone app's own text (tabs,
-  the keyboard card, run rows) is 14 px or more.
-- Padding follows the safe areas: the notch or Dynamic Island, rounded
-  corners and the home indicator (`viewport-fit=cover`).
-- Content is one column up to 44 rem wide, centred on a tablet, with the tab
-  bar's items kept together in the middle.
-- Under 760 px the year calendar scrolls sideways starting at today, and the
-  calendar and letter pair grid each get a list to look up a day you
-  practised or a measured pair, slowest first. A desktop keeps the pictures
-  only.
+The layout follows Apple's guidance for iPhone Duo ([Designing for iPhone
+Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo),
+[Preparing your app for iPhone Duo](https://developer.apple.com/documentation/technologyoverviews/preparing-your-app-for-iphone-duo))
+and WebKit's notes for Safari 27.1. Apple asks for two size classes rather
+than a layout per pose, so `phone/layout.ts` decides from the viewport alone
+and writes `data-bars` and `data-columns` on the root for the CSS:
+
+| Viewport (Safari 27.1, CSS px)      | Bars                   | Panes |
+| ----------------------------------- | ---------------------- | ----- |
+| Outer display upright, 382 × 580    | Rail on the right edge | One   |
+| Outer display sideways, 594 × 368   | Rail on the right edge | One   |
+| Inner display upright, 669 × 867    | Top and bottom         | One   |
+| Inner display sideways, 951 × 585   | Rail on the right edge | Two   |
+| Two apps on the inner display, 385  | Rail on the right edge | One   |
+| A regular iPhone upright, 393 × 852 | Top and bottom         | One   |
+| A phone on its side, 852 × 393      | Rail on the right edge | Two   |
+| An iPad, 820 wide or more           | By its shape           | Two   |
+
+- **Bars.** Where height is scarce (sideways, or short for its width like
+  the outer display) the top bar and the tab bar become one rail on the
+  trailing edge, the way iOS moves toolbars and tab bars there on iPhone
+  Duo: the bird, Settings and your account at the top, the four tabs at the
+  bottom as icons. Only a tall screen keeps bars along the top and bottom,
+  as Apple keeps them on the inner display upright.
+- **Panes.** From 800 px wide each tab shows its summary and its detail
+  side by side, as Mail does on the inner display: Today's keyboard card and
+  speed beside this week, records and progress beside activity and timing,
+  key speeds and pairs beside habits and slips, the Learn course beside
+  every run. The gap between the panes sits in the middle of the screen,
+  where the hinge is, so a half folded Duo reads like an open book. Upright
+  the inner display is 669 wide, and two panes would leave each under 300,
+  so it stays one column, the "stacked layout that becomes two columns when
+  wide" Apple describes. Each pane is a CSS container, so a section in it
+  lays out as it would on a phone of that width.
+- **Sheets.** Settings and Account fill the outer display, with Done at the
+  top of the rail. On a wide screen they open over the half past the hinge,
+  clear of the fold, with the other half dimmed.
+- **A run.** On a short or sideways screen Done and Restart move to a rail
+  on the trailing edge, and the modes stay above the text they change. On
+  the inner display sideways the text sits in the top half, clear of the
+  hinge when the Duo stands like a laptop.
+- **The fold.** Safari 27.1 can report it through the Device Posture and
+  Viewport Segments APIs, a developer preview behind feature flags (Settings,
+  Apps, Safari, Advanced, Feature Flags). When it does, the panes split at
+  the fold's real position and a run keeps to the left page when the Duo is
+  held like a book. Without it the hinge is taken to be the middle.
+- **Safe areas.** Left and right insets differ on iPhone Duo, so each side
+  reads its own inset; padding also follows the notch or Dynamic Island,
+  rounded corners and the home indicator (`viewport-fit=cover`). Safari 27.1
+  does not yet draw a page behind its own controls on the outer display, so
+  the page's colour fills that strip.
+- Touch targets are at least 44 px, and the phone app's own text is 14 px
+  or more. Under 760 px wide (or in a pane that narrow) the year calendar
+  scrolls sideways starting at today, the calendar and letter pair grid each
+  get a list to look up a day or a pair, and runs become a list.
 - Folding, unfolding or turning the device mid run never restarts it: the
   text, caret and clock carry on, and charts redraw at the new width.
 
@@ -83,9 +128,12 @@ is no service worker, so it still needs a connection to load.
 BROWSERS=mobile-webkit pnpm e2e
 ```
 
-It opens every tab and Settings at 320 × 568, 393 × 852, 852 × 393 and two
-wide touch layouts (626 × 890, 890 × 626) and fails if any element sticks out
-past the right edge. The page clips sideways overflow, so the check measures
+It opens every tab and Settings at each Safari 27.1 viewport on iPhone Duo
+(382 × 580, 594 × 368, 669 × 867, 951 × 585, 385 × 571) and at 320 × 568 and
+393 × 852, and fails if any element sticks out past the right edge. It checks
+that the bars become a rail where Apple puts them on the side and stay along
+the bottom on tall screens, and that a wide screen's detail pane starts past
+the hinge. The page clips sideways overflow, so the check measures
 each element's box rather than the page width, and a test adds a 2000 px box
 to prove the check can fail. It also covers: typing locked until a key press
 with nothing focused, a key press in a field not counting, a run scored the
@@ -95,4 +143,5 @@ restart, the tab addresses and the back button, the manifest, and a mouse at
 
 Emulation can't attach a real keyboard to an iPhone. Before a release, check
 on a phone: pairing a Bluetooth keyboard and pressing a key, a run with it,
-turning and folding mid run, Add to Home Screen, and light and dark themes.
+turning and folding mid run, Add to Home Screen, the Duo held like a book and
+like a laptop, and light and dark themes.
