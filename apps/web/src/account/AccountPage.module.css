@@ -12,7 +12,7 @@
 
 .card {
   position: sticky;
-  top: var(--space-3);
+  top: var(--sticky-top, var(--space-3));
   display: grid;
   gap: 1.4rem;
   flex: 0 0 21rem;
@@ -126,6 +126,7 @@
 
 .signOut {
   justify-self: start;
+  min-height: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
@@ -272,12 +273,12 @@
   background: var(--paper-raised);
 }
 
+/* The whole address, wrapping at any character on a narrow screen, so it
+   can be read as well as copied. */
 .address code {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-family: var(--font-type);
 }
 
@@ -486,6 +487,44 @@ button:disabled {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
 }
 @media (max-width: 36rem) {
+  .card {
+    padding: 1.25rem;
+  }
+  .row > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * The same narrow rules inside the phone app's Account sheet
+ * (phone/PhoneApp.tsx), which can be narrow on a wide screen.
+ */
+@container pane (max-width: 60rem) {
+  .page {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .card {
+    position: static;
+    flex-basis: auto;
+  }
+}
+
+@container pane (max-width: 36rem) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .primary,
+  .quiet,
+  .destroy,
+  .destroyQuiet,
+  .confirmActions {
+    flex: 1 1 100%;
+  }
+  .danger {
+    padding: 0.4rem 1.1rem;
+  }
   .card {
     padding: 1.25rem;
   }

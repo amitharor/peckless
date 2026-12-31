@@ -62,7 +62,9 @@ export function Records({
                   data-fresh={fresh || undefined}
                   style={nth(index, { "--step": "120ms", "--after": "400ms" })}
                 />
-                <span className={styles.when} data-side={at > 0.8 ? "left" : "right"}>
+                {/* The label reads away from the nearer edge, so even a date range
+                    stays inside a phone's narrow track. */}
+                <span className={styles.when} data-side={until > 0.5 ? "left" : "right"}>
                   {record.until === undefined
                     ? date(record.at)
                     : `${date(record.at)} to ${date(record.until)}`}
