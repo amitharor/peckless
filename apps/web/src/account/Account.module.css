@@ -32,6 +32,33 @@
   background: var(--pending);
 }
 
+/* The rail's account button: an initial in a circle, the sync dot on it. */
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.avatar .dot,
+.avatar .dotOff {
+  position: absolute;
+  right: -0.1rem;
+  bottom: -0.1rem;
+  border: 2px solid var(--paper-raised);
+  box-sizing: content-box;
+}
+
 .panel {
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);

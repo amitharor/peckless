@@ -932,3 +932,134 @@
   border-top: 0;
   padding-top: 0.25rem;
 }
+
+/*
+ * The same narrow rules inside a narrow pane of the phone app
+ * (phone/PhoneApp.tsx), whatever the window's width: a pane on a wide
+ * screen is as narrow as a phone.
+ */
+@container pane (max-width: 60rem) {
+  .index {
+    display: none;
+  }
+
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container pane (max-width: 30rem) {
+  .previewLabel {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .themes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .swatch {
+    height: 4rem;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .segment,
+  .segmentOn {
+    padding: 0 0.8rem;
+  }
+}
+
+@container pane (max-width: 760px) {
+  /* On a phone the preview leads the group and stays at the top while the rows scroll. */
+  .liveGroup {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .live {
+    order: -1;
+    z-index: 2;
+    top: 0;
+    margin-top: 0;
+    padding: 0.5rem 0;
+    background: var(--paper);
+  }
+
+  .listenButton {
+    display: none;
+  }
+}
+
+@container pane (max-width: 60rem) {
+  .sectionPicker {
+    display: grid;
+    gap: 0.4rem;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    max-width: 100%;
+  }
+  .sectionPicker select {
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    font: inherit;
+    color: var(--ink);
+    border-radius: 0.8rem;
+    border: 2px solid var(--rule);
+    background: var(--paper-raised);
+  }
+  .body,
+  .sections {
+    width: 100%;
+    min-width: 0;
+  }
+  .section {
+    padding-block: 1.75rem;
+    gap: 1rem;
+  }
+}
+
+@container pane (max-width: 760px) {
+  .live {
+    position: static;
+    padding: 0;
+    margin-top: 0.75rem;
+  }
+  .listenButton {
+    display: inline-flex;
+    align-items: center;
+  }
+  .liveHead {
+    flex-wrap: wrap;
+  }
+  .row .segment,
+  .row .segmentOn {
+    min-height: 44px;
+    padding-inline: 0.65rem;
+  }
+  .search {
+    width: 100%;
+    font-size: 16px;
+  }
+  /* A narrow phone gets the choices in rows rather than one long pill. */
+  .sectionText {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  .sectionText > * {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+    border-radius: 1.25rem;
+  }
+  .segmented > * {
+    flex: 1 1 auto;
+  }
+}

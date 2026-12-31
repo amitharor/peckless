@@ -6,9 +6,20 @@
 .app {
   --bar: 3.75rem;
   --tabs: 4.5rem;
-  --side: max(1.25rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --rail: 4.5rem;
+  /* Left and right insets differ on iPhone Duo (the camera and status bar
+     sit in a column on one side), so each side reads its own. */
+  --pad-left: max(1.25rem, env(safe-area-inset-left));
+  --pad-right: max(1.25rem, env(safe-area-inset-right));
+  /* The hinge: the middle of the screen, or where Safari says the fold is. */
+  --hinge-gap: 3rem;
+  --hinge-start: calc(50vw - var(--hinge-gap) / 2);
   min-height: 100dvh;
   padding-bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 2rem);
+}
+
+.chrome {
+  display: contents;
 }
 
 /* ---- Top bar ---------------------------------------------------------- */
@@ -21,7 +32,7 @@
   align-items: center;
   gap: 0.5rem;
   min-height: calc(var(--bar) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) var(--side) 0;
+  padding: env(safe-area-inset-top) var(--pad-right) 0 var(--pad-left);
   background: var(--paper);
   border-bottom: 1px solid var(--rule);
 }
@@ -66,7 +77,7 @@
   width: 100%;
   max-width: 44rem;
   margin: 0 auto;
-  padding: 1.75rem var(--side) 0;
+  padding: 1.75rem var(--pad-right) 0 var(--pad-left);
 }
 
 .heading {
@@ -363,6 +374,8 @@
 }
 
 .sheetBody {
+  /* Settings inside reads the sheet's width, not the window's. */
+  container: pane / inline-size;
   width: 100%;
   max-width: 44rem;
   margin: 0 auto;
@@ -397,19 +410,174 @@
   }
 }
 
-/* The narrowest phones: one mode per row, name beside what it does. */
-@media (max-width: 24rem) {
-  .modes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .modeTile {
-    grid-template-columns: 4.25rem minmax(0, 1fr);
-    align-items: baseline;
-    gap: 0.75rem;
-    min-height: 3.5rem;
-    padding: 0.75rem 1rem;
-  }
+/* The narrowest card (the outer display beside its rail): smaller keycaps
+   and tighter tiles, still two by two so the grid splits evenly. */
+.dock {
+  container-type: inline-size;
+}
+
+@container (max-width: 20rem) {
   .keyRow {
     gap: 0.2rem;
   }
+  .modeTile {
+    min-height: 4.5rem;
+    padding: 0.75rem 0.85rem;
+  }
+}
+
+/* ==========================================================================
+   Side rail. Where height is scarce (the Duo's outer display, any screen on
+   its side) the bars become one column on the trailing edge, as iOS lays
+   out toolbars and tab bars there: the top bar's items at the top, the tabs
+   at the bottom, icons only, every one at least 44 px.
+   ========================================================================== */
+
+:global(html[data-bars="side"]) .app {
+  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  padding-right: calc(var(--rail) + env(safe-area-inset-right));
+}
+
+:global(html[data-bars="side"]) .chrome {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(var(--rail) + env(safe-area-inset-right));
+  padding: max(0.75rem, env(safe-area-inset-top)) env(safe-area-inset-right)
+    max(0.75rem, env(safe-area-inset-bottom)) 0;
+  background: var(--paper-raised);
+  border-left: 1px solid var(--rule);
+}
+
+:global(html[data-bars="side"]) .bar {
+  position: static;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:global(html[data-bars="side"]) .brand {
+  margin: 0 0 0.35rem;
+}
+
+:global(html[data-bars="side"]) .wordmark {
+  display: none;
+}
+
+:global(html[data-bars="side"]) .tabs {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:global(html[data-bars="side"]) .tab {
+  width: var(--rail);
+  min-height: 3.25rem;
+}
+
+:global(html[data-bars="side"]) .tab > span {
+  display: none;
+}
+
+:global(html[data-bars="side"]) .tabIcon {
+  width: 3.25rem;
+  height: 2.5rem;
+  padding: 0.4rem 0;
+}
+
+:global(html[data-bars="side"]) .content {
+  padding-right: 1.25rem;
+}
+
+/* Sideways on the outer display is 368 px tall: the bird gives way first. */
+@media (max-height: 26rem) {
+  :global(html[data-bars="side"]) .brand {
+    display: none;
+  }
+  :global(html[data-bars="side"]) .tab {
+    min-height: 2.9rem;
+  }
+}
+
+/* ==========================================================================
+   Two panes. On a regular width screen (the inner display, a tablet) each
+   tab shows its summary and its detail side by side, split at the hinge so
+   a half folded Duo reads like an open book.
+   ========================================================================== */
+
+:global(html[data-fold="vertical"]) .app {
+  --hinge-start: var(--fold-start);
+  --hinge-gap: max(3rem, calc(var(--fold-end) - var(--fold-start)));
+}
+
+:global(html[data-columns="2"]) .content {
+  max-width: none;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Sheets in the side layout and on a wide screen.
+   ========================================================================== */
+
+.scrim {
+  display: none;
+}
+
+/* On the outer display the sheet's Done moves to the top of a rail. */
+:global(html[data-bars="side"][data-columns="1"]) .sheetBar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  width: calc(var(--rail, 4.5rem) + 1rem + env(safe-area-inset-right));
+  min-height: 0;
+  padding: max(0.75rem, env(safe-area-inset-top)) env(safe-area-inset-right) 0 0;
+  align-items: center;
+  border-left: 1px solid var(--rule);
+  background: var(--paper-raised);
+}
+
+:global(html[data-bars="side"][data-columns="1"]) .sheetBody {
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-right: calc(var(--rail, 4.5rem) + 2.25rem + env(safe-area-inset-right));
+}
+
+/* On a wide screen a sheet takes the half past the hinge, clear of the fold,
+   and the other half dims behind it. */
+:global(html[data-columns="2"]) .scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  display: block;
+  border: 0;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  cursor: pointer;
+}
+
+:global(html[data-columns="2"]) .sheet {
+  --hinge-gap: 3rem;
+  --hinge-start: calc(50vw - var(--hinge-gap) / 2);
+  left: calc(var(--hinge-start) + var(--hinge-gap) / 2);
+  border-left: 2px solid var(--edge);
+  box-shadow: -0.4rem 0 0 var(--shadow);
+}
+
+:global(html[data-fold="vertical"][data-columns="2"]) .sheet {
+  left: var(--fold-end);
 }

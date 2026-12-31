@@ -1706,11 +1706,14 @@ export type PhoneTab = "today" | "progress" | "weak" | "runs";
 export function StatsPage({
   onPractice,
   tab,
+  lead,
 }: {
   /** Starts a drill on the given words. */
   onPractice?: (words: ReadonlyArray<string>) => void;
   /** Shows only one tab's sections, without the long page around them. */
   tab?: PhoneTab;
+  /** Goes first in the tab's first pane (Today's keyboard card). */
+  lead?: ReactNode;
 } = {}) {
   const { runs, failed, account } = useRuns();
   const chosenTarget = usePrefs().targetWpm;
@@ -1819,23 +1822,43 @@ export function StatsPage({
     keys: <Keys profile={profile} target={target} now={now} />,
     runs: <Runs typed={ranged} />,
   } satisfies Partial<Record<Id, ReactNode>>;
+  type SectionId = keyof typeof sections;
   if (tab) {
-    const parts: Record<PhoneTab, ReadonlyArray<keyof typeof sections>> = {
-      today: ["week"],
-      progress: ["records", "progress", "race", "activity", "spread", "timing", "stamina"],
-      weak: ["keys", "pairs", "words", "habits", "slips", "rhythm", "tradeoff"],
-      runs: ["touch", "runs"],
+    // Two panes on a wide screen, one after the other on a narrow one: the
+    // summary and controls first, the detail beside them, the way Apple
+    // splits Mail on the Duo's inner display.
+    const panes: Record<PhoneTab, readonly [ReadonlyArray<SectionId>, ReadonlyArray<SectionId>]> = {
+      today: [[], ["week"]],
+      progress: [
+        ["records", "progress", "race"],
+        ["activity", "spread", "timing", "stamina"],
+      ],
+      weak: [
+        ["keys", "pairs", "words"],
+        ["habits", "slips", "rhythm", "tradeoff"],
+      ],
+      runs: [["touch"], ["runs"]],
     };
+    const [first, second] = panes[tab];
     return (
       <div className={styles.phoneTab} data-phone-tab={tab}>
-        {failed || !account ? <p className={styles.phoneNote}>{subtitle}</p> : null}
-        {tab === "today" ? overview : filters}
-        {parts[tab].map((id) => (
-          <Fragment key={id}>{sections[id]}</Fragment>
-        ))}
+        <div className={styles.pane}>
+          {lead}
+          {failed || !account ? <p className={styles.phoneNote}>{subtitle}</p> : null}
+          {tab === "today" ? overview : filters}
+          {first.map((id) => (
+            <Fragment key={id}>{sections[id]}</Fragment>
+          ))}
+        </div>
+        <div className={styles.pane}>
+          {second.map((id) => (
+            <Fragment key={id}>{sections[id]}</Fragment>
+          ))}
+        </div>
       </div>
     );
   }
+
   return (
     <Page title="Stats" subtitle={subtitle} sections={SECTIONS}>
       {filters}
