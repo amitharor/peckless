@@ -228,20 +228,27 @@ test.describe("phone app", () => {
   });
 
   test("the tab bar minimizes on a scroll down and returns on a scroll up", async ({ page }) => {
+    // Mobile WebKit has no wheel, so scroll the page in steps as a swipe would.
+    const scroll = async (by: number) => {
+      for (let step = 0; step < 6; step += 1) {
+        await page.evaluate((amount) => window.scrollBy(0, amount), by / 6);
+        await page.waitForTimeout(40);
+      }
+    };
     await page.setViewportSize({ width: 393, height: 852 });
     await openPhone(page, "/progress");
     await expect(page.locator("#activity")).toBeVisible();
     const tabButtons = tabs(page).getByRole("button");
     await expect(tabButtons.filter({ visible: true })).toHaveCount(4);
-    await page.mouse.wheel(0, 900);
+    await scroll(900);
     await expect(tabs(page)).toHaveAttribute("data-minimized");
     // Only the current tab stays, still a full size control.
     await expect(tabButtons.filter({ visible: true })).toHaveCount(1);
     expect(await glassProblems(page)).toEqual([]);
-    await page.mouse.wheel(0, -300);
+    await scroll(-300);
     await expect(tabs(page)).not.toHaveAttribute("data-minimized");
     // A tap on the minimized tab brings the rest back too.
-    await page.mouse.wheel(0, 900);
+    await scroll(900);
     await expect(tabs(page)).toHaveAttribute("data-minimized");
     await tabButtons.filter({ visible: true }).click();
     await expect(tabButtons.filter({ visible: true })).toHaveCount(4);
