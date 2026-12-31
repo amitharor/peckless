@@ -180,6 +180,14 @@ zero, and nothing claimed from too few runs.
 icon, a name, one line of detail and one link. Adding a new one is the last
 tile, drawn dashed.
 
+**On a touch screen** (`phone/PhoneApp.tsx`): an app, not a smaller page.
+A slim bar, a large title, one column, and a tab bar for Today, Progress,
+Weak spots and Runs; Settings and Account slide up as sheets with Done. The
+tabs reuse the Stats sections rather than restyled copies. Typing opens only
+after a hardware keyboard is proved, from one card on Today with the modes
+as tiles and one ink button. Nothing on the phone is hover only, and its own
+text stays at 14 px or more. See [phones and tablets](mobile.md).
+
 **Anything destructive:** at the bottom of the page in its own tinted area,
 with what will happen written right next to the button.
 

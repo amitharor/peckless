@@ -1,65 +1,78 @@
 # Phones and tablets
 
-Peckless teaches touch typing on a physical keyboard. A phone is still useful
-for it: checking Stats, changing settings, or practising with a Bluetooth
-keyboard. This page covers how the app adapts to a touch screen and what it
-keeps apart.
+On a touch screen Peckless is a different app: a place to look at your
+typing, with typing itself opening only once a hardware keyboard has proved
+it is there. A computer never loads any of it.
 
-## Two ways to type on a touch screen
+## Which app you get
 
-A touch screen (`pointer: coarse`) offers a choice above the text:
+`(pointer: coarse)` decides: a phone, the Duo folded or open, or a tablet
+gets the phone app (`phone/PhoneApp.tsx`), whatever its width. A laptop with
+a touch screen still reports its trackpad and keeps the desktop app, and a
+desktop window of any width stays the desktop app. The phone app is its own
+chunk, loaded only on a touch screen.
 
-|                                       | Physical keyboard                | Touch preview            |
-| ------------------------------------- | -------------------------------- | ------------------------ |
-| For                                   | A Bluetooth or attached keyboard | The on screen keyboard   |
-| Saved to history and synced           | Yes                              | No                       |
-| Sets bests, pace and the typing model | Yes                              | No                       |
-| Moves Learn or Drill on               | Yes                              | No                       |
-| Result shown                          | Yes                              | Yes, marked as a preview |
+## The tabs
 
-Thumbs, autocorrect and predictive text would make the physical keyboard
-record and the model wrong, so a preview run stops before anything is
-recorded. A preview result says so under the numbers.
+| Tab        | Address       | What it holds                                                                |
+| ---------- | ------------- | ---------------------------------------------------------------------------- |
+| Today      | `/`           | The keyboard card, your usual speed with its margin, next gains, this week   |
+| Progress   | `/progress`   | Records, progress, then and now, activity, spread, time of day, stamina      |
+| Weak spots | `/weak-spots` | Key speeds, letter pairs, problem words, habits, slips, rhythm, the tradeoff |
+| Runs       | `/runs`       | The Learn course and every run, each a row that opens to its details         |
 
-The choice is kept on the device (`peckless.input.v1` in local storage), not
-synced: the same account can type on a laptop, a phone with a keyboard, and a
-phone without one. A touch screen starts in Touch preview until you pick
-Physical keyboard once. A mouse or trackpad never sees the choice and always
-types the ranked way, whatever the window's width.
+Each tab is the same section of Stats as on a computer, so a number never
+means one thing on the phone and another on the desktop. Settings and
+Account open as full screen sheets with Done. Opened on a computer, the tab
+addresses land on Stats; `/stats` on a phone lands on Progress.
 
-With Physical keyboard picked on a touch screen, the typing field asks for no
-on screen keyboard (`inputmode="none"`). That is a request to the browser, not
-detection of the keyboard you have plugged in.
+## Typing needs a hardware keyboard
 
-Learn is a course in finger placement, so in Touch preview it shows what it
-teaches and offers to switch rather than starting a lesson.
+Peckless trains fingers on real keys. Thumbs on glass, with autocorrect and
+prediction, would teach the model the wrong hands and make the record
+untrue, so a touch screen never types with its on screen keyboard.
+
+No browser can ask the system which keyboards are connected. What it can
+see is where a key press came from: the on screen keyboard only exists while
+a text field has focus, and the phone app focuses none outside a run. A
+trusted key press that arrives while nothing editable has focus can only
+come from a hardware keyboard (`phone/keyboard.ts`). Until one does, Today
+shows "Connect a keyboard" and there is nothing to start. Typing in a field,
+such as the Settings search, proves nothing.
+
+Once proved:
+
+- Today offers Flow, Drill, Learn and Code. Start, or Enter, opens the run
+  full screen with Done to go back. Problem words get their drill button.
+- The typing field asks for no on screen keyboard (`inputmode="none"`), so
+  even inside a run only hardware keys type.
+- Runs are scored, saved and learned from exactly as on a computer.
+- Restart takes a second tap within four seconds, so a stray touch doesn't
+  throw a run away. Escape still restarts from the keyboard.
+- It holds for the visit. A reload asks for a key press again, so a keyboard
+  put away since is not taken on trust.
 
 ## Layout
 
-The design is the same Peckless on every screen: the paper, the bird, the
-sun, the fonts and the colours. What changes:
+- Touch targets are at least 44 px, and the phone app's own text (tabs,
+  the keyboard card, run rows) is 14 px or more.
+- Padding follows the safe areas: the notch or Dynamic Island, rounded
+  corners and the home indicator (`viewport-fit=cover`).
+- Content is one column up to 44 rem wide, centred on a tablet, with the tab
+  bar's items kept together in the middle.
+- Under 760 px the year calendar scrolls sideways starting at today, and the
+  calendar and letter pair grid each get a list to look up a day you
+  practised or a measured pair, slowest first. A desktop keeps the pictures
+  only.
+- Folding, unfolding or turning the device mid run never restarts it: the
+  text, caret and clock carry on, and charts redraw at the new width.
 
-- **Header.** One row from 1089 px wide. Below that, three rows: the name and
-  account, then Stats, Film and Settings, then the modes.
-- **Typing.** On a touch screen there is a Start typing button (a tap is
-  needed to open the on screen keyboard) and, during a run, Restart run. It
-  takes a second tap within four seconds, so a stray touch doesn't throw a
-  run away, and it never closes the keyboard. Escape still restarts with a
-  keyboard. Learn has Leave lesson the same way.
-- **On screen keyboard.** The app watches the visible area (Visual Viewport
-  API) and, when the keyboard covers more than 120 px while the typing field
-  has focus, drops everything but the text and offers Hide keyboard. This
-  runs at most once a frame and never reaches the typing controller, so a
-  resize, rotation or fold never restarts or slows a run.
-- **Safe areas.** Padding respects the notch, rounded corners and the home
-  indicator (`viewport-fit=cover`).
-- **Stats and Settings.** Under 960 px the section index becomes a Jump to
-  section list. Under 760 px the year calendar scrolls sideways, starting at
-  today; the calendar and the letter pair grid each get a list to look up a
-  day you practised or a measured pair (slowest first), since cells that small
-  are hard to tap; and every run becomes a card that opens to its details.
-- **Inputs** are 16 px or more so Safari doesn't zoom in on focus, and touch
-  controls are at least 44 px tall.
+## Home screen
+
+`manifest.webmanifest` and the Apple tags in `index.html` make Add to Home
+Screen open Peckless full screen with its own icon (`public/icon.svg`,
+rendered to `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`). There
+is no service worker, so it still needs a connection to load.
 
 ## Tests
 
@@ -70,15 +83,16 @@ sun, the fonts and the colours. What changes:
 BROWSERS=mobile-webkit pnpm e2e
 ```
 
-It opens every page at 320 × 568, 393 × 852, 440 × 956, 852 × 393 and two
-wide touch layouts (626 × 890, 890 × 951) and fails if any element sticks out
+It opens every tab and Settings at 320 × 568, 393 × 852, 852 × 393 and two
+wide touch layouts (626 × 890, 890 × 626) and fails if any element sticks out
 past the right edge. The page clips sideways overflow, so the check measures
-each element's box rather than the page width; a test adds a 2000 px box to
-prove the check can fail. It also covers: a preview run never reaching
-history, a physical run scoring the same across a resize and showing on
-Stats at 320 px wide, the two tap restart, the keyboard choice surviving a
-reload, and a mouse at 1000 px wide getting no touch controls.
+each element's box rather than the page width, and a test adds a 2000 px box
+to prove the check can fail. It also covers: typing locked until a key press
+with nothing focused, a key press in a field not counting, a run scored the
+same across a turn of the device and listed on Runs at 320 px, the two tap
+restart, the tab addresses and the back button, the manifest, and a mouse at
+1000 px getting the desktop app.
 
-Emulation can't open a real iOS keyboard. Before a release, check on a phone:
-the keyboard opening and closing during a run, rotation mid run, a Bluetooth
-keyboard, and light and dark themes.
+Emulation can't attach a real keyboard to an iPhone. Before a release, check
+on a phone: pairing a Bluetooth keyboard and pressing a key, a run with it,
+turning and folding mid run, Add to Home Screen, and light and dark themes.
