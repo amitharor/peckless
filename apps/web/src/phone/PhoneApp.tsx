@@ -115,7 +115,7 @@ export function PhoneApp() {
             <AccountPanel
               onClose={() => {}}
               onAccount={() => go({ ...place, sheet: "account" })}
-              compact={layout.bars === "side"}
+              compact={layout.bars !== "bottom"}
             />
           </header>
           <nav className={styles.tabs} aria-label="Sections">

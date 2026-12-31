@@ -70,22 +70,23 @@ test.describe("phone app", () => {
     });
   }
 
-  test("bars follow the screen's shape, as on iPhone Duo", async ({ page }) => {
+  test("bars follow the screen's shape, as on iPhone Duo in Safari", async ({ page }) => {
     const rail = async () => {
       const box = await tabs(page).boundingBox();
       const width = await page.evaluate(() => document.documentElement.clientWidth);
       const height = await page.evaluate(() => document.documentElement.clientHeight);
       if (!box) throw new Error("no tab bar");
-      // A rail sits on the trailing edge and runs down it; a bar spans the bottom.
-      return box.x > width / 2 && box.height > box.width
-        ? "side"
-        : box.y > height / 2 && box.width > box.height
-          ? "bottom"
-          : "other";
+      // A rail sits on the trailing edge and runs down it; a bar spans the
+      // bottom; in Safari on the outer display a row runs along the top.
+      if (box.x > width / 2 && box.height > box.width) return "side";
+      if (box.width > box.height) return box.y > height / 2 ? "bottom" : "top";
+      return "other";
     };
+    // In Safari, which keeps the outer display's trailing column for its own
+    // buttons; as a home screen app this is the rail (layout.test.ts).
     await page.setViewportSize({ width: 382, height: 580 });
     await openPhone(page);
-    expect(await rail()).toBe("side");
+    expect(await rail()).toBe("top");
     await page.setViewportSize({ width: 594, height: 368 });
     await expect.poll(rail).toBe("side");
     await page.setViewportSize({ width: 951, height: 585 });
