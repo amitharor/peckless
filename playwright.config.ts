@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4173;
 const chromePath = process.env.CHROME_PATH;
-/** Limit the run with BROWSERS=chromium,firefox. All three by default. */
-const wanted = (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",");
+/** Limit the run with BROWSERS=chromium,firefox. Desktop engines and mobile WebKit by default. */
+const wanted = (process.env.BROWSERS ?? "chromium,firefox,webkit,mobile-webkit").split(",");
 
 const browsers = {
   chromium: {
@@ -14,6 +14,14 @@ const browsers = {
   },
   firefox: devices["Desktop Firefox"],
   webkit: devices["Desktop Safari"],
+  "mobile-webkit": devices["iPhone 14 Pro"],
+  "mobile-chromium": {
+    ...devices["iPhone 14 Pro"],
+    defaultBrowserType: "chromium" as const,
+    ...(chromePath
+      ? { launchOptions: { executablePath: chromePath, args: ["--no-sandbox"] } }
+      : {}),
+  },
 };
 
 export default defineConfig({
@@ -24,13 +32,23 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
-  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
   projects: Object.entries(browsers)
     .filter(([name]) => wanted.includes(name))
-    .map(([name, use]) => ({ name, use })),
+    .map(([name, use]) => ({
+      name,
+      use,
+      ...(name.startsWith("mobile-")
+        ? { testMatch: "**/mobile.spec.ts" }
+        : { testIgnore: "**/mobile.spec.ts" }),
+    })),
   webServer: {
     // Serves the built app and the API. Needs DATABASE_URL and a built dist.
-    command: "pnpm exec tsx scripts/local_server.ts",
+    command: "node --import tsx scripts/local_server.ts",
     port: PORT,
     reuseExistingServer: !process.env.CI,
     env: {

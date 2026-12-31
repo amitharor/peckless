@@ -2,7 +2,9 @@
   max-width: 68rem;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: var(--space-3) var(--space-3) var(--space-4);
+  padding: max(var(--space-3), env(safe-area-inset-top))
+    max(var(--space-3), env(safe-area-inset-right)) max(var(--space-4), env(safe-area-inset-bottom))
+    max(var(--space-3), env(safe-area-inset-left));
   display: grid;
   /* One column that never grows past the screen for a wide child. */
   grid-template-columns: minmax(0, 1fr);
@@ -629,13 +631,6 @@
   }
 }
 
-/* A phone has its own keyboard on screen; the guide would only take room. */
-@media (pointer: coarse) and (max-width: 44rem) {
-  .keyboard {
-    display: none;
-  }
-}
-
 /* Short windows: drop what is not needed to type. */
 @media (max-height: 46rem) {
   .footer {
@@ -880,12 +875,6 @@
   box-shadow: 0 calc(var(--kh) * 0.08) 0 var(--edge);
 }
 
-@media (pointer: coarse) and (max-width: 44rem) {
-  .dock {
-    display: none;
-  }
-}
-
 /* ==========================================================================
    Final word on the typing surface and the guide: quiet, one accent.
    ========================================================================== */
@@ -925,6 +914,7 @@
 
 /* The dock slides up from the bottom edge and leaves the same way. */
 .dock {
+  padding-bottom: env(safe-area-inset-bottom);
   display: grid;
   transition:
     transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -939,8 +929,13 @@
     visibility 0s linear 260ms;
 }
 
-:global(html:has([data-dock][data-open="true"])) .page {
-  padding-bottom: calc(var(--dock) + 1rem);
+.page:where(
+  [data-screen="practice"][data-mode="learn"]:has([data-dock][data-open="true"]):not(
+    [data-input-mode="preview"]
+  ),
+  :has(.stage:not([hidden]) [data-dock][data-open="true"]):not([data-input-mode="preview"])
+) {
+  padding-bottom: calc(var(--dock) + 1rem + env(safe-area-inset-bottom));
 }
 
 .keyboard {
@@ -1139,5 +1134,276 @@
   .footer,
   .stage > .hint:last-child {
     transition: none;
+  }
+}
+
+.input {
+  font-size: 16px;
+}
+.mobileControls,
+.hideKeyboard {
+  display: none;
+}
+:global(html[data-keyboard-open]) .page .hideKeyboard {
+  display: block;
+  justify-self: start;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--edge);
+  border-radius: 99rem;
+  background: var(--paper-raised);
+}
+.accountGuest {
+  align-self: start;
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+  overflow-wrap: anywhere;
+}
+.accountGuest h1,
+.accountGuest p {
+  margin: 0;
+}
+.mobileStart,
+.mobileRestart,
+.inputChoice button {
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 99rem;
+  border: 2px solid var(--edge);
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--paper-raised);
+}
+.mobileStart,
+.inputChoice button[aria-pressed="true"] {
+  background: var(--yolk);
+  color: #1b1530;
+}
+.page[data-input-mode="preview"] .dock,
+:global(html[data-keyboard-open]) .page .dock {
+  display: none;
+}
+:global(html[data-keyboard-open]) .page:has([data-dock][data-open="true"]) {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (min-width: 75.01rem) {
+  .header {
+    flex-wrap: nowrap;
+    gap: clamp(0.4rem, 0.9vw, 1rem);
+  }
+  .wordmark {
+    font-size: clamp(1.8rem, 2.5vw, 2.5rem);
+  }
+  .mode,
+  .modeOn,
+  .guide,
+  .guideOn {
+    padding-inline: clamp(0.6rem, 1vw, 1.2rem);
+  }
+  .header > button {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 75rem) {
+  .header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.35rem 0.5rem;
+  }
+  .mascot {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .wordmark {
+    grid-column: 2;
+    grid-row: 1;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin: 0;
+    font-size: clamp(1.4rem, 3.7vw, 2rem);
+  }
+  .header > button {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .header > nav:nth-of-type(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+  }
+  .header > :where(nav:nth-of-type(2)) > button {
+    flex: 1;
+    padding-inline: 0.25rem;
+  }
+  .modes {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    justify-content: space-between;
+  }
+  .mode,
+  .modeOn,
+  .guide,
+  .guideOn {
+    min-height: 44px;
+    padding-inline: 0.55rem;
+  }
+  .modes .mode,
+  .modes .modeOn {
+    flex: 1;
+    min-width: 0;
+  }
+  .modes .guide,
+  .modes .guideOn {
+    flex: 1;
+  }
+  .mobileControls {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .inputChoice {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .inputChoice button {
+    flex: 1 1 auto;
+    font-size: 0.95rem;
+  }
+  .previewNote {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
+  .mobileStart,
+  .mobileRestart {
+    justify-self: start;
+  }
+  .stage {
+    align-self: start;
+    min-width: 0;
+  }
+  .page {
+    padding-inline: max(var(--gutter), env(safe-area-inset-left))
+      max(var(--gutter), env(safe-area-inset-right));
+    padding-top: max(0.75rem, 2vh, env(safe-area-inset-top));
+    grid-template-rows: auto 1fr auto;
+    gap: 1rem;
+  }
+  .page::before {
+    width: 42vmin;
+    height: 42vmin;
+    top: -15vmin;
+    right: -8vmin;
+  }
+  .page[data-input-mode="preview"] .guide,
+  .page[data-input-mode="preview"] .guideOn {
+    display: none;
+  }
+  .lengths {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .length,
+  .lengthOn {
+    min-height: 44px;
+  }
+  .why {
+    overflow-wrap: anywhere;
+  }
+  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .header {
+    display: none;
+  }
+  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) {
+    grid-template-rows: 1fr;
+    align-content: start;
+  }
+  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .why,
+  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .lengths,
+  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .footer,
+  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .hint {
+    display: none;
+  }
+  :global(html[data-keyboard-open]) .page[data-screen="practice"] {
+    min-height: var(--visual-height, 100dvh);
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    grid-template-rows: 1fr;
+    gap: 0;
+  }
+  :global(html[data-keyboard-open]) .page[data-screen="practice"] .header,
+  :global(html[data-keyboard-open]) .page[data-screen="practice"] .why,
+  :global(html[data-keyboard-open]) .page[data-screen="practice"] .lengths,
+  :global(html[data-keyboard-open]) .page[data-screen="practice"] .hint,
+  :global(html[data-keyboard-open]) .page[data-screen="practice"] .footer,
+  :global(html[data-keyboard-open])
+    .page[data-screen="practice"]
+    .mobileControls:has(.mobileStart) {
+    display: none;
+  }
+  :global(html[data-keyboard-open]) .stage {
+    gap: 0.4rem;
+  }
+  /* Keep all three active lines whenever possible; no fixed vh assumptions. */
+  .viewport {
+    max-width: 100%;
+  }
+}
+@media (max-width: 30rem) {
+  .page {
+    --size-type: clamp(1.25rem, 5vw, 1.65rem);
+  }
+  .modes {
+    gap: 0.1rem;
+  }
+  .mode,
+  .modeOn,
+  .guide,
+  .guideOn {
+    font-size: 0.95rem;
+    padding-inline: 0.3rem;
+  }
+  .page[data-input-mode="physical"] .modes .guide,
+  .page[data-input-mode="physical"] .modes .guideOn {
+    flex: 1 0 100%;
+  }
+  .page {
+    --kh: clamp(1.2rem, 3.5vh, 2rem);
+    --kg: calc(var(--kh) * 0.14);
+    --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
+    --dock: calc(var(--kh) * 5 + 4 * var(--kg) + 4.2rem);
+  }
+}
+@media (max-height: 32rem) and (max-width: 75rem) {
+  .page {
+    gap: 0.5rem;
+  }
+  .page[data-screen="practice"] .stage {
+    gap: 0.4rem;
+  }
+  .page {
+    --kh: 1.2rem;
+    --kg: calc(var(--kh) * 0.14);
+    --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
+    --dock: calc(var(--kh) * 5 + 4 * var(--kg) + 4.2rem);
   }
 }

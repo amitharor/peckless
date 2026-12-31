@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { useVisualViewport } from "./layout/viewport.js";
 import { PracticeView } from "./practice/PracticeView.js";
 
 const ConnectView = lazy(() =>
@@ -6,6 +7,7 @@ const ConnectView = lazy(() =>
 );
 
 export function App() {
+  useVisualViewport();
   if (window.location.pathname === "/connect") {
     return (
       <Suspense fallback={null}>

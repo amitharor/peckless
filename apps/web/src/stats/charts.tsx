@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { motion, nth, Stage } from "./motion.js";
 import styles from "./Stats.module.css";
 
@@ -114,6 +114,7 @@ export function Calendar({
   weeks?: number;
   now: number;
 }) {
+  const [selected, setSelected] = useState("");
   const today = new Date(now);
   today.setHours(12, 0, 0, 0);
   // Start on the Monday `weeks` weeks back.
@@ -150,43 +151,72 @@ export function Calendar({
     }
   }
   return (
-    <Stage className={styles.calendar} style={css({ "--weeks": weeks })}>
-      {months.map((month) => (
-        <span
-          key={`${month.column}`}
-          className={styles.calendarMonth}
-          style={{ gridColumn: month.column + 2, gridRow: 1 }}
-        >
-          {month.name}
-        </span>
-      ))}
-      {["Mon", "Wed", "Fri"].map((name, index) => (
-        <span
-          key={name}
-          className={styles.calendarDay}
-          style={{ gridColumn: 1, gridRow: 2 + index * 2 }}
-        >
-          {name}
-        </span>
-      ))}
-      {cells.map((cell, index) => (
-        <i
-          key={cell.day}
-          className={motion.ripple}
-          style={{
-            gridColumn: Math.floor(index / 7) + 2,
-            gridRow: (index % 7) + 2,
-            ...nth(Math.floor(index / 7) + (index % 7), { "--step": "14ms" }),
-          }}
-          data-level={cell.future ? undefined : level(cell.minutes)}
-          title={
-            cell.future
-              ? undefined
-              : `${new Date(`${cell.day}T12:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}: ${Math.round(cell.minutes)} min`
-          }
-        />
-      ))}
-    </Stage>
+    <div className={styles.matrixWrap}>
+      <div className={styles.matrixScroll}>
+        <Stage className={styles.calendar} style={css({ "--weeks": weeks })}>
+          {months.map((month) => (
+            <span
+              key={`${month.column}`}
+              className={styles.calendarMonth}
+              style={{ gridColumn: month.column + 2, gridRow: 1 }}
+            >
+              {month.name}
+            </span>
+          ))}
+          {["Mon", "Wed", "Fri"].map((name, index) => (
+            <span
+              key={name}
+              className={styles.calendarDay}
+              style={{ gridColumn: 1, gridRow: 2 + index * 2 }}
+            >
+              {name}
+            </span>
+          ))}
+          {cells.map((cell, index) => (
+            <button
+              type="button"
+              disabled={cell.future}
+              tabIndex={-1}
+              onClick={() => setSelected(cell.day)}
+              key={cell.day}
+              className={motion.ripple}
+              style={{
+                gridColumn: Math.floor(index / 7) + 2,
+                gridRow: (index % 7) + 2,
+                ...nth(Math.floor(index / 7) + (index % 7), { "--step": "14ms" }),
+              }}
+              data-level={cell.future ? undefined : level(cell.minutes)}
+              aria-label={
+                cell.future ? "Future day" : `${cell.day}: ${Math.round(cell.minutes)} min`
+              }
+              title={
+                cell.future
+                  ? undefined
+                  : `${new Date(`${cell.day}T12:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}: ${Math.round(cell.minutes)} min`
+              }
+            />
+          ))}
+        </Stage>
+      </div>
+      <label className={styles.matrixPicker}>
+        Inspect day
+        <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <option value="">Choose a day</option>
+          {cells
+            .filter((cell) => !cell.future)
+            .map((cell) => (
+              <option key={cell.day} value={cell.day}>
+                {cell.day} · {Math.round(cell.minutes)} min
+              </option>
+            ))}
+        </select>
+      </label>
+      {selected && (
+        <output className={styles.matrixNote}>
+          {selected}: {Math.round(minutesByDay.get(selected) ?? 0)} min
+        </output>
+      )}
+    </div>
   );
 }
 
@@ -379,40 +409,74 @@ export function PairGrid({
   letters: ReadonlyArray<string>;
   cell: (first: string, second: string) => { slow: number; slips: boolean; ms: number } | null;
 }) {
+  const [selected, setSelected] = useState("");
+  const value = selected ? cell(selected[0] ?? "", selected[1] ?? "") : null;
   return (
-    <Stage
-      className={styles.pairGrid}
-      style={css({ "--size": letters.length + 1 })}
-      role="img"
-      aria-label="Time for each letter pair, first letter down the side, stronger color is slower"
-    >
-      <span />
-      {letters.map((letter) => (
-        <span key={letter} className={styles.pairHead}>
-          {letter}
-        </span>
-      ))}
-      {letters.map((first, row) => (
-        <div key={first} className={styles.pairRow}>
-          <span className={styles.pairHead}>{first}</span>
-          {letters.map((second, column) => {
-            const value = cell(first, second);
-            return (
-              <i
-                key={second}
-                className={`${value?.slips ? `${styles.pairCell} ${styles.pairSlips}` : styles.pairCell} ${motion.ripple}`}
-                data-empty={value === null || undefined}
-                style={nth(row + column, { "--slow": value?.slow ?? 0, "--step": "35ms" })}
-                title={
-                  value
-                    ? `${first}${second}: ${Math.round(value.ms)} ms`
-                    : `${first}${second}: not enough yet`
-                }
-              />
-            );
-          })}
-        </div>
-      ))}
-    </Stage>
+    <div className={styles.matrixWrap}>
+      <div className={styles.matrixScroll}>
+        <Stage
+          className={styles.pairGrid}
+          style={css({ "--size": letters.length + 1 })}
+          aria-label="Time for each letter pair, first letter down the side, stronger color is slower"
+        >
+          <span />
+          {letters.map((letter) => (
+            <span key={letter} className={styles.pairHead}>
+              {letter}
+            </span>
+          ))}
+          {letters.map((first, row) => (
+            <div key={first} className={styles.pairRow}>
+              <span className={styles.pairHead}>{first}</span>
+              {letters.map((second, column) => {
+                const value = cell(first, second);
+                return (
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => setSelected(first + second)}
+                    aria-label={
+                      value
+                        ? `${first}${second}: ${Math.round(value.ms)} ms`
+                        : `${first}${second}: not enough yet`
+                    }
+                    key={second}
+                    className={`${value?.slips ? `${styles.pairCell} ${styles.pairSlips}` : styles.pairCell} ${motion.ripple}`}
+                    data-empty={value === null || undefined}
+                    style={nth(row + column, { "--slow": value?.slow ?? 0, "--step": "35ms" })}
+                    title={
+                      value
+                        ? `${first}${second}: ${Math.round(value.ms)} ms`
+                        : `${first}${second}: not enough yet`
+                    }
+                  />
+                );
+              })}
+            </div>
+          ))}
+        </Stage>
+      </div>
+      <label className={styles.matrixPicker}>
+        Inspect letter pair
+        <select value={selected} onChange={(event) => setSelected(event.target.value)}>
+          <option value="">Choose a pair</option>
+          {letters.flatMap((first) =>
+            letters.map((second) => (
+              <option key={first + second} value={first + second}>
+                {first + second}
+              </option>
+            )),
+          )}
+        </select>
+      </label>
+      {selected && (
+        <output className={styles.matrixNote}>
+          {selected}:{" "}
+          {value
+            ? `${Math.round(value.ms)} ms${value.slips ? " · frequent slips" : ""}`
+            : "not enough yet"}
+        </output>
+      )}
+    </div>
   );
 }

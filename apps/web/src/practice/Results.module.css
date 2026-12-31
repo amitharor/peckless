@@ -379,3 +379,29 @@
     padding-bottom: 0;
   }
 }
+
+@media (max-width: 44rem) {
+  .strip dd,
+  .strip dt,
+  .strip .sub {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .strip .chars {
+    flex-wrap: wrap;
+  }
+  .strip .sub {
+    font-size: 0.85rem;
+  }
+  .top,
+  .side,
+  .rowText {
+    min-width: 0;
+  }
+  .wordsToggle {
+    min-height: 44px;
+  }
+  .again kbd {
+    display: none;
+  }
+}

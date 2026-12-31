@@ -80,7 +80,15 @@ function useWords(): LessonWords | null {
   return words;
 }
 
-export function LearnView({ revision }: { revision: number }) {
+export function LearnView({
+  revision,
+  physical = false,
+  onExit,
+}: {
+  revision: number;
+  physical?: boolean;
+  onExit: () => void;
+}) {
   const words = useWords();
   const prefs = usePrefs();
   const target = prefs.learnWpm;
@@ -91,6 +99,12 @@ export function LearnView({ revision }: { revision: number }) {
   const [round, setRound] = useState(() => Date.now());
   const [last, setLast] = useState<Last | null>(null);
   const [running, setRunning] = useState(false);
+  useEffect(
+    () => () => {
+      delete document.documentElement.dataset.typing;
+    },
+    [],
+  );
 
   // Another device may have moved the course on; take it up between lessons.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new revision is the signal to reload
@@ -159,6 +173,19 @@ export function LearnView({ revision }: { revision: number }) {
   );
   return (
     <section className={styles.learn} aria-label="Learn">
+      {running && (
+        <div className={practice.mobileControls}>
+          <button
+            type="button"
+            className={practice.mobileRestart}
+            onClick={() => {
+              if (window.confirm("Leave this lesson?")) onExit();
+            }}
+          >
+            Leave lesson
+          </button>
+        </div>
+      )}
       <KeyStrip course={course} target={target} ready={ready} />
       <Focus course={course} focus={plan?.focus ?? null} target={target} />
       {plan ? (
@@ -167,6 +194,7 @@ export function LearnView({ revision }: { revision: number }) {
           text={plan.text}
           learned={learnedKeys}
           prefs={prefs}
+          physical={physical}
           onStart={() => {
             // While a lesson runs the page steps back, as it does in Flow.
             document.documentElement.dataset.typing = "true";
@@ -307,12 +335,14 @@ function Lesson({
   text,
   learned,
   prefs,
+  physical,
   onStart,
   onFinish,
 }: {
   text: string;
   learned: ReadonlySet<string>;
   prefs: ReturnType<typeof usePrefs>;
+  physical: boolean;
   onStart: () => void;
   onFinish: (session: SessionState) => void;
 }) {
@@ -385,7 +415,7 @@ function Lesson({
       data-smooth={prefs.smoothCaret ? undefined : "off"}
       onClick={() => inputRef.current?.focus()}
     >
-      <TypingField ref={inputRef} />
+      <TypingField ref={inputRef} physical={physical} />
       <p ref={noticeRef} className={practice.notice} role="status" hidden />
       <output ref={timerRef} className={styles.hiddenTimer} aria-hidden="true" />
       <div className={practice.viewport}>
