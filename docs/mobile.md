@@ -77,7 +77,12 @@ and writes `data-bars` and `data-columns` on the root for the CSS:
   trailing edge, the way iOS moves toolbars and tab bars there on iPhone
   Duo: the bird, Settings and your account at the top, the four tabs at the
   bottom as icons. Only a tall screen keeps bars along the top and bottom,
-  as Apple keeps them on the inner display upright.
+  as Apple keeps them on the inner display upright. As a home screen app on
+  the outer display, iOS keeps a column on the trailing edge for the time
+  and battery (its right safe area inset, about 84 points); the rail shares
+  that column below them, the way a native tab bar does, rather than
+  sitting beside it. In Safari, which keeps its own controls outside the
+  page, the rail is 3.5rem.
 - **Panes.** From 800 px wide each tab shows its summary and its detail
   side by side, as Mail does on the inner display: Today's keyboard card and
   speed beside this week, records and progress beside activity and timing,
