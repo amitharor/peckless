@@ -568,8 +568,22 @@ export function PracticeView({ session }: { session?: Session } = {}) {
     <main className={styles.page} data-screen={screen}>
       <header className={styles.header} data-session={session ? "" : undefined}>
         {session ? (
-          <button type="button" className={styles.done} onClick={session.onClose}>
-            Done
+          <button
+            type="button"
+            className={styles.close}
+            aria-label="Close"
+            title="Close"
+            onClick={session.onClose}
+          >
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path
+                d="M6.5 6.5l11 11M17.5 6.5l-11 11"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         ) : (
           <>
@@ -629,6 +643,7 @@ export function PracticeView({ session }: { session?: Session } = {}) {
             <ConfirmButton
               label="Restart"
               confirm="Tap again to restart"
+              symbol
               onConfirm={() => start(mode, custom)}
             />
           )
