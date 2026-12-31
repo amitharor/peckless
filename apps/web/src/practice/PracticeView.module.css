@@ -929,12 +929,7 @@
     visibility 0s linear 260ms;
 }
 
-.page:where(
-  [data-screen="practice"][data-mode="learn"]:has([data-dock][data-open="true"]):not(
-    [data-input-mode="preview"]
-  ),
-  :has(.stage:not([hidden]) [data-dock][data-open="true"]):not([data-input-mode="preview"])
-) {
+:global(html:has([data-dock][data-open="true"])) .page {
   padding-bottom: calc(var(--dock) + 1rem + env(safe-area-inset-bottom));
 }
 
@@ -1137,49 +1132,11 @@
   }
 }
 
+/* 16px or more, so Safari never zooms in when the field takes focus. */
 .input {
   font-size: 16px;
 }
-/* Rendered only on touch screens; the width never decides it. */
-.mobileControls {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: start;
-}
-.hideKeyboard {
-  display: none;
-}
-.confirm {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-.armed {
-  background: var(--yolk);
-  color: #1b1530;
-}
-.keepGoing {
-  min-height: 44px;
-  padding: 0.45rem 0.9rem;
-  border: 0;
-  background: none;
-  color: var(--ink-soft);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-:global(html[data-keyboard-open]) .page .hideKeyboard {
-  display: block;
-  justify-self: start;
-  min-height: 44px;
-  padding: 0.35rem 0.9rem;
-  border: 1px solid var(--edge);
-  border-radius: 99rem;
-  background: var(--paper-raised);
-}
+
 .accountGuest {
   align-self: start;
   display: grid;
@@ -1187,34 +1144,14 @@
   max-width: 34rem;
   overflow-wrap: anywhere;
 }
+
 .accountGuest h1,
 .accountGuest p {
   margin: 0;
 }
-.mobileStart,
-.mobileRestart,
-.inputChoice button {
-  min-height: 44px;
-  padding: 0.45rem 0.9rem;
-  border-radius: 99rem;
-  border: 2px solid var(--edge);
-  font-weight: 700;
-  cursor: pointer;
-  background: var(--paper-raised);
-}
-.mobileStart,
-.inputChoice button[aria-pressed="true"] {
-  background: var(--yolk);
-  color: #1b1530;
-}
-.page[data-input-mode="preview"] .dock,
-:global(html[data-keyboard-open]) .page .dock {
-  display: none;
-}
-:global(html[data-keyboard-open]) .page:has([data-dock][data-open="true"]) {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-}
 
+/* The header holds one row from 1089px; the name, Stats and the account sat
+   on a second row below about 1360px before. */
 @media (min-width: 68.01rem) {
   .header {
     flex-wrap: nowrap;
@@ -1234,6 +1171,9 @@
     flex-shrink: 0;
   }
 }
+
+/* A narrow desktop window: the name and account, then the pages, then the
+   modes. Touch screens get the phone app instead (phone/PhoneApp.tsx). */
 @media (max-width: 68rem) {
   .header {
     display: grid;
@@ -1282,117 +1222,23 @@
     overflow: visible;
     justify-content: space-between;
   }
-  .mode,
-  .modeOn,
-  .guide,
-  .guideOn {
-    min-height: 44px;
-    padding-inline: 0.55rem;
-  }
   .modes .mode,
-  .modes .modeOn {
-    flex: 1;
-    min-width: 0;
-  }
+  .modes .modeOn,
   .modes .guide,
   .modes .guideOn {
     flex: 1;
-  }
-  .inputChoice {
-    border: 0;
-    margin: 0;
-    padding: 0;
     min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-  .inputChoice button {
-    flex: 1 1 auto;
-    font-size: 0.95rem;
-  }
-  .previewNote {
-    margin: 0;
-    color: var(--ink-soft);
-    font-size: 0.95rem;
-  }
-  .mobileStart,
-  .mobileRestart {
-    justify-self: start;
-  }
-  .stage {
-    align-self: start;
-    min-width: 0;
-  }
-  .page {
-    padding-inline: max(var(--gutter), env(safe-area-inset-left))
-      max(var(--gutter), env(safe-area-inset-right));
-    padding-top: max(0.75rem, 2vh, env(safe-area-inset-top));
-    grid-template-rows: auto 1fr auto;
-    gap: 1rem;
-  }
-  .page::before {
-    width: 42vmin;
-    height: 42vmin;
-    top: -15vmin;
-    right: -8vmin;
-  }
-  .page[data-input-mode="preview"] .guide,
-  .page[data-input-mode="preview"] .guideOn {
-    display: none;
   }
   .lengths {
     flex-wrap: wrap;
     max-width: 100%;
   }
-  .length,
-  .lengthOn {
-    min-height: 44px;
-  }
   .why {
     overflow-wrap: anywhere;
   }
-  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .header {
-    display: none;
-  }
-  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) {
-    grid-template-rows: 1fr;
-    align-content: start;
-  }
-  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .why,
-  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .lengths,
-  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .footer,
-  :global(html[data-typing="true"]) .page:not([data-mode="learn"]) .hint {
-    display: none;
-  }
-  :global(html[data-keyboard-open]) .page[data-screen="practice"] {
-    min-height: var(--visual-height, 100dvh);
-    padding-top: max(0.5rem, env(safe-area-inset-top));
-    grid-template-rows: 1fr;
-    gap: 0;
-  }
-  :global(html[data-keyboard-open]) .page[data-screen="practice"] .header,
-  :global(html[data-keyboard-open]) .page[data-screen="practice"] .why,
-  :global(html[data-keyboard-open]) .page[data-screen="practice"] .lengths,
-  :global(html[data-keyboard-open]) .page[data-screen="practice"] .hint,
-  :global(html[data-keyboard-open]) .page[data-screen="practice"] .footer,
-  :global(html[data-keyboard-open])
-    .page[data-screen="practice"]
-    .mobileControls:has(.mobileStart) {
-    display: none;
-  }
-  :global(html[data-keyboard-open]) .stage {
-    gap: 0.4rem;
-  }
-  /* Keep all three active lines whenever possible; no fixed vh assumptions. */
-  .viewport {
-    max-width: 100%;
-  }
 }
+
 @media (max-width: 30rem) {
-  .page {
-    --size-type: clamp(1.25rem, 5vw, 1.65rem);
-  }
   .header > nav:nth-of-type(2) {
     justify-content: space-between;
   }
@@ -1400,34 +1246,86 @@
     flex: 1;
     padding-inline: 0.25rem;
   }
-  .modes {
-    gap: 0.1rem;
-  }
   .mode,
   .modeOn,
   .guide,
   .guideOn {
-    font-size: 0.95rem;
     padding-inline: 0.3rem;
   }
-  .page {
-    --kh: clamp(1.2rem, 3.5vh, 2rem);
-    --kg: calc(var(--kh) * 0.14);
-    --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
-    --dock: calc(var(--kh) * 5 + 4 * var(--kg) + 4.2rem);
-  }
 }
-@media (max-height: 32rem) and (max-width: 68rem) {
-  .page {
-    gap: 0.5rem;
-  }
-  .page[data-screen="practice"] .stage {
-    gap: 0.4rem;
-  }
-  .page {
-    --kh: 1.2rem;
-    --kg: calc(var(--kh) * 0.14);
-    --kw: min(calc((100vw - 2 * var(--gutter) - 13 * var(--kg)) / 13.6), calc(var(--kh) * 2.3));
-    --dock: calc(var(--kh) * 5 + 4 * var(--kg) + 4.2rem);
-  }
+
+/* A run opened from the phone app (phone/PhoneApp.tsx): Done on the left,
+   the modes, and during a run only Done and Restart, quietly. */
+.header[data-session] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.header[data-session] .modes {
+  grid-row: auto;
+  grid-column: auto;
+  flex: 1 1 20rem;
+  width: auto;
+  max-width: 36rem;
+  margin: 0;
+}
+
+.done {
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border: 2px solid var(--edge);
+  border-radius: 99rem;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.restart {
+  min-height: 3rem;
+  padding: 0 1.2rem;
+  border: 2px solid var(--edge);
+  border-radius: 99rem;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.armed {
+  background: var(--yolk);
+  color: #1b1530;
+}
+
+.keepGoing {
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+:global(html[data-typing="true"]) .header[data-session] {
+  opacity: 0.6;
+  pointer-events: auto;
+}
+
+:global(html[data-typing="true"]) .header[data-session] .modes {
+  visibility: hidden;
 }

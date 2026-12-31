@@ -1538,12 +1538,20 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
                     }}
                   >
                     <summary>
-                      <b>{round(item.s.wpm ?? 0)} wpm</b> · {cap(item.run.mode)} ·{" "}
-                      {item.s.durationMs ? `${item.s.durationMs / 1000}s · ` : ""}
-                      {new Date(item.at).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                      })}
+                      <b>
+                        {round(item.s.wpm ?? 0)}
+                        <small> wpm</small>
+                      </b>
+                      <span>
+                        {cap(item.run.mode)}
+                        {item.s.durationMs ? ` · ${item.s.durationMs / 1000} s` : ""}
+                      </span>
+                      <time dateTime={item.run.finishedAt}>
+                        {new Date(item.at).toLocaleDateString(undefined, {
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </time>
                     </summary>
                     <dl>
                       <div>
@@ -1692,11 +1700,17 @@ function Runs({ typed }: { typed: ReadonlyArray<Typed> }) {
   );
 }
 
+/** The phone app's tabs, each a part of this page (phone/PhoneApp.tsx). */
+export type PhoneTab = "today" | "progress" | "weak" | "runs";
+
 export function StatsPage({
   onPractice,
+  tab,
 }: {
   /** Starts a drill on the given words. */
   onPractice?: (words: ReadonlyArray<string>) => void;
+  /** Shows only one tab's sections, without the long page around them. */
+  tab?: PhoneTab;
 } = {}) {
   const { runs, failed, account } = useRuns();
   const chosenTarget = usePrefs().targetWpm;
@@ -1741,8 +1755,8 @@ export function StatsPage({
       : !settings().keepAll
         ? "Complete history is off in your account, so new runs are not being added."
         : "How you type, why, and what to practise next.";
-  return (
-    <Page title="Stats" subtitle={subtitle} sections={SECTIONS}>
+  const filters = (
+    <>
       <div className={styles.filters} role="radiogroup" aria-label="Range">
         {RANGES.map((option) => (
           // biome-ignore lint/a11y/useSemanticElements: a button group reads better here than native radios
@@ -1761,44 +1775,88 @@ export function StatsPage({
       <p className={styles.filterNote}>
         Speed from {length} s Flow runs. Keys, pairs, words and habits are all time.
       </p>
-      <Numbers
-        all={typed}
-        ranged={ranged}
-        flow={flow}
-        length={length}
-        rangeLabel={rangeLabel === "all time" ? "all time" : `in the last ${rangeLabel}`}
-        now={now}
-        onLength={setChosen}
-      >
-        {flow.length >= 5 && (
-          <NextGains
-            gains={nextGains(
-              ranged,
-              profile,
-              now,
-              median(flow.slice(-10).map((item) => item.s.wpm ?? 0)) ?? 0,
-            )}
-            wpm={median(flow.slice(-10).map((item) => item.s.wpm ?? 0)) ?? 0}
-          />
-        )}
-      </Numbers>
-      <Week typed={typed} now={now} length={length} />
-      <Touch typed={typed} flow={flow} length={length} />
-      <Progress flow={flow} target={target} length={length} />
-      <ThenAndNow flow={flow} length={length} />
-      <RecordsSection flow={flow} ranged={ranged} length={length} now={now} />
-      <Spread flow={flow} length={length} />
-      <Activity all={typed} ranged={ranged} flow={flow} days={days} now={now} />
-      <Tradeoff flow={flow} />
-      <Rhythm typed={ranged} />
-      <Habits />
-      <Pairs profile={profile} now={now} />
-      <Slips typed={ranged} />
-      <ProblemWords typed={typed} onPractice={onPractice} />
-      <Timing flow={flow} />
-      <Stamina flow={flow} />
-      <Keys profile={profile} target={target} now={now} />
-      <Runs typed={ranged} />
+    </>
+  );
+  const overview = (
+    <Numbers
+      all={typed}
+      ranged={ranged}
+      flow={flow}
+      length={length}
+      rangeLabel={rangeLabel === "all time" ? "all time" : `in the last ${rangeLabel}`}
+      now={now}
+      onLength={setChosen}
+    >
+      {flow.length >= 5 && (
+        <NextGains
+          gains={nextGains(
+            ranged,
+            profile,
+            now,
+            median(flow.slice(-10).map((item) => item.s.wpm ?? 0)) ?? 0,
+          )}
+          wpm={median(flow.slice(-10).map((item) => item.s.wpm ?? 0)) ?? 0}
+        />
+      )}
+    </Numbers>
+  );
+  const sections = {
+    week: <Week typed={typed} now={now} length={length} />,
+    touch: <Touch typed={typed} flow={flow} length={length} />,
+    progress: <Progress flow={flow} target={target} length={length} />,
+    race: <ThenAndNow flow={flow} length={length} />,
+    records: <RecordsSection flow={flow} ranged={ranged} length={length} now={now} />,
+    spread: <Spread flow={flow} length={length} />,
+    activity: <Activity all={typed} ranged={ranged} flow={flow} days={days} now={now} />,
+    tradeoff: <Tradeoff flow={flow} />,
+    rhythm: <Rhythm typed={ranged} />,
+    habits: <Habits />,
+    pairs: <Pairs profile={profile} now={now} />,
+    slips: <Slips typed={ranged} />,
+    words: <ProblemWords typed={typed} onPractice={onPractice} />,
+    timing: <Timing flow={flow} />,
+    stamina: <Stamina flow={flow} />,
+    keys: <Keys profile={profile} target={target} now={now} />,
+    runs: <Runs typed={ranged} />,
+  } satisfies Partial<Record<Id, ReactNode>>;
+  if (tab) {
+    const parts: Record<PhoneTab, ReadonlyArray<keyof typeof sections>> = {
+      today: ["week"],
+      progress: ["records", "progress", "race", "activity", "spread", "timing", "stamina"],
+      weak: ["keys", "pairs", "words", "habits", "slips", "rhythm", "tradeoff"],
+      runs: ["touch", "runs"],
+    };
+    return (
+      <div className={styles.phoneTab} data-phone-tab={tab}>
+        {failed || !account ? <p className={styles.phoneNote}>{subtitle}</p> : null}
+        {tab === "today" ? overview : filters}
+        {parts[tab].map((id) => (
+          <Fragment key={id}>{sections[id]}</Fragment>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <Page title="Stats" subtitle={subtitle} sections={SECTIONS}>
+      {filters}
+      {overview}
+      {sections.week}
+      {sections.touch}
+      {sections.progress}
+      {sections.race}
+      {sections.records}
+      {sections.spread}
+      {sections.activity}
+      {sections.tradeoff}
+      {sections.rhythm}
+      {sections.habits}
+      {sections.pairs}
+      {sections.slips}
+      {sections.words}
+      {sections.timing}
+      {sections.stamina}
+      {sections.keys}
+      {sections.runs}
     </Page>
   );
 }

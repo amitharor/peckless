@@ -24,7 +24,7 @@ export function ConfirmButton({ label, confirm, onConfirm }: Props) {
     <span className={styles.confirm}>
       <button
         type="button"
-        className={armed ? `${styles.mobileRestart} ${styles.armed}` : styles.mobileRestart}
+        className={armed ? `${styles.restart} ${styles.armed}` : styles.restart}
         aria-live="polite"
         onPointerDown={(event) => event.preventDefault()}
         onClick={(event) => {

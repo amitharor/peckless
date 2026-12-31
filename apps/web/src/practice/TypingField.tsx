@@ -1,4 +1,5 @@
 import type { KeyboardEventHandler, Ref } from "react";
+import { isTouchScreen } from "../layout/touch.js";
 import styles from "./PracticeView.module.css";
 
 interface Props {
@@ -22,6 +23,10 @@ export function TypingField({ ref, onKeyDown }: Props) {
       ref={ref}
       className={styles.input}
       rows={1}
+      data-typing-input=""
+      // On a touch screen only a hardware keyboard may type: the on screen
+      // keyboard's thumbs and autocorrect would teach the model the wrong hands.
+      inputMode={isTouchScreen() ? "none" : undefined}
       aria-label="Typing input"
       autoComplete="off"
       autoCorrect="off"

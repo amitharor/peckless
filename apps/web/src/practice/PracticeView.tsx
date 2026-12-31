@@ -55,6 +55,7 @@ import { allRuns } from "../account/allRuns.js";
 import { getState, type Run, recordRun, subscribe } from "../account/vault.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
+import { ConfirmButton } from "./ConfirmButton.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { curveFromSpeeds, fastest, type Ghost } from "./ghost.js";
@@ -94,7 +95,15 @@ const LANGUAGE_NAMES: Readonly<Record<CodeLanguage, string>> = {
   rust: "Rust",
 };
 
-type Mode = "flow" | "code" | "drill" | "learn";
+export type Mode = "flow" | "code" | "drill" | "learn";
+
+/** A run opened from the phone app: typing only, with a way back to the tabs. */
+export interface Session {
+  readonly mode: Mode;
+  /** Words to drill on their own, from Weak spots. */
+  readonly words?: ReadonlyArray<string>;
+  readonly onClose: () => void;
+}
 type Phase = "ready" | "running" | "done";
 
 interface Result {
@@ -204,8 +213,13 @@ const PAGES: ReadonlyArray<Screen> = ["stats", "film", "settings", "account"];
 /** Stats, Film, Settings and Account are pages with their own address. */
 function screenFromPath(): Screen {
   const path = window.location.pathname.replace(/\/+$/, "").slice(1);
-  // History was the old name for Stats; old links still land there.
+  // History was the old name for Stats; old links still land there, and so
+  // do the phone app's tabs opened on a computer.
   if (path === "history") return "stats";
+  if (path === "progress" || path === "weak-spots" || path === "runs") {
+    window.history.replaceState(null, "", "/stats");
+    return "stats";
+  }
   // The film took the Lab's place; old links to the Lab land on it.
   if (path === "lab") {
     window.history.replaceState(null, "", "/film");
@@ -219,8 +233,8 @@ function showScreen(next: Screen): void {
   if (window.location.pathname !== path) window.history.pushState(null, "", path);
 }
 
-export function PracticeView() {
-  const [mode, setMode] = useState<Mode>("flow");
+export function PracticeView({ session }: { session?: Session } = {}) {
+  const [mode, setMode] = useState<Mode>(session?.mode ?? "flow");
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
   const [result, setResult] = useState<Result | null>(null);
@@ -229,10 +243,10 @@ export function PracticeView() {
   const flowMs = flowSeconds * 1000;
   const ghost = useGhost(flowMs, typing.pace === "best");
   const guideOnMiss = guide === "miss";
-  const [screen, setScreen] = useState<Screen>(screenFromPath);
+  const [screen, setScreen] = useState<Screen>(() => (session ? "practice" : screenFromPath()));
   const [language, setLanguage] = useState(loadLanguage);
   /** Words to drill on their own, such as the ones just missed. */
-  const [custom, setCustom] = useState<ReadonlyArray<string> | null>(null);
+  const [custom, setCustom] = useState<ReadonlyArray<string> | null>(session?.words ?? null);
 
   // The profile lives in a ref so that learning from a finished session
   // never rebuilds the text that is on screen.
@@ -261,9 +275,13 @@ export function PracticeView() {
   // While a run is in progress the page steps back: only the text stays loud.
   useEffect(() => {
     if (mode === "learn") return;
-    if (phase === "running") document.documentElement.dataset.typing = "true";
+    if (phase === "running" && screen === "practice")
+      document.documentElement.dataset.typing = "true";
     else delete document.documentElement.dataset.typing;
-  }, [phase, mode]);
+    return () => {
+      delete document.documentElement.dataset.typing;
+    };
+  }, [phase, mode, screen]);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -348,20 +366,25 @@ export function PracticeView() {
   }, []);
 
   useEffect(() => {
+    if (session) return;
     const back = () => setScreen(screenFromPath());
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
-  }, []);
+  }, [session]);
 
-  const start = useCallback((next: Mode, words: ReadonlyArray<string> | null = null) => {
-    showScreen("practice");
-    setScreen("practice");
-    setCustom(words);
-    setMode(next);
-    setPhase("ready");
-    setResult(null);
-    setRound(Date.now());
-  }, []);
+  const inSession = Boolean(session);
+  const start = useCallback(
+    (next: Mode, words: ReadonlyArray<string> | null = null) => {
+      if (!inSession) showScreen("practice");
+      setScreen("practice");
+      setCustom(words);
+      setMode(next);
+      setPhase("ready");
+      setResult(null);
+      setRound(Date.now());
+    },
+    [inSession],
+  );
 
   useEffect(() => {
     // Learn has its own screen and its own typing surface; pages have none.
@@ -543,9 +566,19 @@ export function PracticeView() {
 
   return (
     <main className={styles.page} data-screen={screen}>
-      <header className={styles.header}>
-        <Mascot className={phase === "done" ? `${styles.mascot} ${styles.hop}` : styles.mascot} />
-        <span className={styles.wordmark}>peckless</span>
+      <header className={styles.header} data-session={session ? "" : undefined}>
+        {session ? (
+          <button type="button" className={styles.done} onClick={session.onClose}>
+            Done
+          </button>
+        ) : (
+          <>
+            <Mascot
+              className={phase === "done" ? `${styles.mascot} ${styles.hop}` : styles.mascot}
+            />
+            <span className={styles.wordmark}>peckless</span>
+          </>
+        )}
         <nav className={styles.modes} aria-label="Practice mode">
           <button
             type="button"
@@ -591,12 +624,26 @@ export function PracticeView() {
             Guide
           </button>
         </nav>
-        <HeaderMenu screen={screen} onPage={go} />
-        <AccountPanel
-          onClose={() => inputRef.current?.focus()}
-          onAccount={() => go("account")}
-          current={screen === "account"}
-        />
+        {session ? (
+          phase === "running" && (
+            <ConfirmButton
+              label="Restart"
+              confirm="Tap again to restart"
+              onConfirm={() => start(mode, custom)}
+            />
+          )
+        ) : (
+          <>
+            <HeaderMenu screen={screen} onPage={go} />
+            <AccountPanel
+              onClose={() => {
+                if (screen === "practice" && mode !== "learn") inputRef.current?.focus();
+              }}
+              onAccount={() => go("account")}
+              current={screen === "account"}
+            />
+          </>
+        )}
       </header>
 
       <TypingField ref={inputRef} onKeyDown={onKeyDown} />
@@ -791,7 +838,15 @@ export function PracticeView() {
         {screen === "stats" && <StatsPage onPractice={(words) => start("drill", words)} />}
         {screen === "film" && <FilmPage onFlow={() => start("flow")} />}
         {screen === "settings" && <SettingsPage saved={vault.account !== null} />}
-        {screen === "account" && vault.account && <AccountPage />}
+        {screen === "account" &&
+          (vault.account ? (
+            <AccountPage />
+          ) : (
+            <section className={styles.accountGuest}>
+              <h1>Account</h1>
+              <p>Sign in with the button at the top to keep and sync your progress.</p>
+            </section>
+          ))}
       </Suspense>
 
       {screen === "practice" && mode === "learn" && <LearnView revision={vault.revision} />}
