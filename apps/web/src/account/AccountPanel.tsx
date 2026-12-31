@@ -14,10 +14,13 @@ export function AccountPanel({
   onClose,
   onAccount,
   current = false,
+  compact = false,
 }: {
   onClose: () => void;
   onAccount: () => void;
   current?: boolean;
+  /** A round button with an initial, for a side rail (phone/PhoneApp.tsx). */
+  compact?: boolean;
 }) {
   const vault = useSyncExternalStore(subscribe, getState);
   const [open, setOpen] = useState(false);
@@ -77,11 +80,40 @@ export function AccountPanel({
     <>
       <button
         type="button"
-        className={current ? `${styles.trigger} ${styles.triggerOn}` : styles.trigger}
+        className={
+          compact
+            ? styles.avatar
+            : current
+              ? `${styles.trigger} ${styles.triggerOn}`
+              : styles.trigger
+        }
         aria-current={current ? "page" : undefined}
+        aria-label={compact ? (account ? `Account, ${account.name}` : "Sign in") : undefined}
+        title={compact ? (account ? account.name : "Sign in") : undefined}
         onClick={() => (account ? onAccount() : setOpen(true))}
       >
-        {account ? (
+        {compact ? (
+          account ? (
+            <>
+              {(account.name.trim()[0] ?? "A").toUpperCase()}
+              <span
+                className={vault.status === "offline" ? styles.dotOff : styles.dot}
+                aria-hidden="true"
+              />
+            </>
+          ) : (
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.5" fill="none" stroke="currentColor" strokeWidth="2" />
+              <path
+                d="M5 19.5a7 7 0 0 1 14 0"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )
+        ) : account ? (
           <>
             <span
               className={vault.status === "offline" ? styles.dotOff : styles.dot}

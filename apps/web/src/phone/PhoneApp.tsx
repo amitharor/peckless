@@ -5,6 +5,7 @@ import { Mascot } from "../practice/Mascot.js";
 import { type Mode, PracticeView } from "../practice/PracticeView.js";
 import type { PhoneTab } from "../stats/StatsPage.js";
 import { useHardwareKeyboard } from "./keyboard.js";
+import { useDisplayLayout } from "./layout.js";
 import styles from "./PhoneApp.module.css";
 
 const StatsPage = lazy(() =>
@@ -33,10 +34,10 @@ const TABS: ReadonlyArray<{ id: PhoneTab; path: string; title: string }> = [
 ];
 
 const MODES: ReadonlyArray<{ id: Mode; name: string; what: string }> = [
-  { id: "flow", name: "Flow", what: "A timed run of common words" },
-  { id: "drill", name: "Drill", what: "Words built on your weak keys" },
-  { id: "learn", name: "Learn", what: "The next lesson in the course" },
-  { id: "code", name: "Code", what: "Real looking code, symbols and all" },
+  { id: "flow", name: "Flow", what: "A timed run" },
+  { id: "drill", name: "Drill", what: "Your weak keys" },
+  { id: "learn", name: "Learn", what: "Next lesson" },
+  { id: "code", name: "Code", what: "Real code" },
 ];
 
 interface Place {
@@ -66,6 +67,7 @@ export function PhoneApp() {
     words?: ReadonlyArray<string>;
   } | null>(null);
   const keyboard = useHardwareKeyboard();
+  const layout = useDisplayLayout();
   const vault = useSyncExternalStore(subscribe, getState);
 
   useEffect(() => {
@@ -93,57 +95,69 @@ export function PhoneApp() {
   return (
     <>
       <div className={styles.app} inert={session !== null || place.sheet !== null}>
-        <header className={styles.bar}>
-          <span className={styles.brand}>
-            <Mascot className={styles.mascot} />
-            <span>peckless</span>
-          </span>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label="Settings"
-            onClick={() => go({ ...place, sheet: "settings" })}
-          >
-            <SettingsIcon />
-          </button>
-          <AccountPanel onClose={() => {}} onAccount={() => go({ ...place, sheet: "account" })} />
-        </header>
+        {/* The bars: along the top and bottom of a tall screen, one rail on
+            the trailing edge of a short or sideways one (layout.ts). */}
+        <div className={styles.chrome}>
+          <header className={styles.bar}>
+            <span className={styles.brand}>
+              <Mascot className={styles.mascot} />
+              <span className={styles.wordmark}>peckless</span>
+            </span>
+            <button
+              type="button"
+              className={styles.iconButton}
+              aria-label="Settings"
+              title="Settings"
+              onClick={() => go({ ...place, sheet: "settings" })}
+            >
+              <SettingsIcon />
+            </button>
+            <AccountPanel
+              onClose={() => {}}
+              onAccount={() => go({ ...place, sheet: "account" })}
+              compact={layout.bars === "side"}
+            />
+          </header>
+          <nav className={styles.tabs} aria-label="Sections">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={styles.tab}
+                aria-current={place.tab === item.id ? "page" : undefined}
+                aria-label={item.title}
+                title={item.title}
+                onClick={() => go({ tab: item.id, sheet: null })}
+              >
+                <TabIcon tab={item.id} />
+                <span aria-hidden="true">{item.title}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
 
         <main className={styles.content}>
           <div className={styles.heading}>
             {place.tab === "today" && <p className={styles.date}>{today}</p>}
             <h1 className={styles.title}>{title}</h1>
           </div>
-          {place.tab === "today" && (
-            <KeyboardCard
-              ready={keyboard}
-              onStart={open}
-              active={session === null && place.sheet === null}
-            />
-          )}
           <Suspense fallback={<p className={styles.loading}>Loading…</p>}>
             <StatsPage
               key={place.tab}
               tab={place.tab}
+              lead={
+                place.tab === "today" ? (
+                  <KeyboardCard
+                    ready={keyboard}
+                    onStart={open}
+                    active={session === null && place.sheet === null}
+                  />
+                ) : undefined
+              }
               {...(keyboard ? { onPractice: (words) => open("drill", words) } : {})}
             />
           </Suspense>
         </main>
-
-        <nav className={styles.tabs} aria-label="Sections">
-          {TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={styles.tab}
-              aria-current={place.tab === item.id ? "page" : undefined}
-              onClick={() => go({ tab: item.id, sheet: null })}
-            >
-              <TabIcon tab={item.id} />
-              <span>{item.title}</span>
-            </button>
-          ))}
-        </nav>
       </div>
 
       {place.sheet && (
@@ -210,8 +224,8 @@ function KeyboardCard({
           Connect a keyboard
         </h2>
         <p className={styles.dockText}>
-          Peckless trains your fingers on real keys, so typing on glass would teach it the wrong
-          hands. Pair a keyboard, then press any key.
+          Pair a keyboard, then press any key. Peckless learns only from real keys, never from
+          thumbs on glass.
         </p>
         <p className={styles.waiting} role="status">
           <i aria-hidden="true" />
@@ -288,14 +302,22 @@ function SheetView({
     return () => window.removeEventListener("keydown", close);
   }, [onDone]);
   return (
-    <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
-      <header className={styles.sheetBar}>
-        <button type="button" className={styles.done} onClick={onDone}>
-          Done
-        </button>
-      </header>
-      <div className={styles.sheetBody}>{children}</div>
-    </div>
+    <>
+      <button
+        type="button"
+        className={styles.scrim}
+        aria-label={`Close ${title}`}
+        onClick={onDone}
+      />
+      <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
+        <header className={styles.sheetBar}>
+          <button type="button" className={styles.done} onClick={onDone}>
+            Done
+          </button>
+        </header>
+        <div className={styles.sheetBody}>{children}</div>
+      </div>
+    </>
   );
 }
 

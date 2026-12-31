@@ -45,12 +45,15 @@ async function pressHardwareKey(page: Page) {
 }
 
 test.describe("phone app", () => {
+  // Safari 27.1's viewports on iPhone Duo (from WebKit), then phones.
   for (const viewport of [
+    { width: 382, height: 580 }, // outer display, upright
+    { width: 594, height: 368 }, // outer display, sideways
+    { width: 669, height: 867 }, // inner display, upright
+    { width: 951, height: 585 }, // inner display, sideways
+    { width: 385, height: 571 }, // inner display, two apps side by side
     { width: 320, height: 568 },
     { width: 393, height: 852 },
-    { width: 852, height: 393 },
-    { width: 626, height: 890 },
-    { width: 890, height: 626 },
   ]) {
     test(`every tab fits ${viewport.width} × ${viewport.height}`, async ({ page }) => {
       await page.setViewportSize(viewport);
@@ -66,6 +69,44 @@ test.describe("phone app", () => {
       await noOverflow(page);
     });
   }
+
+  test("bars follow the screen's shape, as on iPhone Duo", async ({ page }) => {
+    const rail = async () => {
+      const box = await tabs(page).boundingBox();
+      const width = await page.evaluate(() => document.documentElement.clientWidth);
+      const height = await page.evaluate(() => document.documentElement.clientHeight);
+      if (!box) throw new Error("no tab bar");
+      // A rail sits on the trailing edge and runs down it; a bar spans the bottom.
+      return box.x > width / 2 && box.height > box.width
+        ? "side"
+        : box.y > height / 2 && box.width > box.height
+          ? "bottom"
+          : "other";
+    };
+    await page.setViewportSize({ width: 382, height: 580 });
+    await openPhone(page);
+    expect(await rail()).toBe("side");
+    await page.setViewportSize({ width: 594, height: 368 });
+    await expect.poll(rail).toBe("side");
+    await page.setViewportSize({ width: 951, height: 585 });
+    await expect.poll(rail).toBe("side");
+    await page.setViewportSize({ width: 669, height: 867 });
+    await expect.poll(rail).toBe("bottom");
+    await page.setViewportSize({ width: 393, height: 852 });
+    await expect.poll(rail).toBe("bottom");
+  });
+
+  test("a wide screen splits into two panes at the hinge", async ({ page }) => {
+    await page.setViewportSize({ width: 951, height: 585 });
+    await openPhone(page, "/runs");
+    const runs = page.locator("#runs");
+    await expect(runs).toBeVisible();
+    const box = await runs.boundingBox();
+    // The detail pane starts past the middle of the screen, where the fold is.
+    expect(box?.x ?? 0).toBeGreaterThan(951 / 2);
+    await page.setViewportSize({ width: 669, height: 867 });
+    await expect.poll(async () => (await runs.boundingBox())?.x ?? 0).toBeLessThan(100);
+  });
 
   test("typing stays locked until a hardware keyboard is proved", async ({ page }) => {
     await openPhone(page);

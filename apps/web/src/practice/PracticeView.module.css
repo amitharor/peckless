@@ -1329,3 +1329,76 @@
 :global(html[data-typing="true"]) .header[data-session] .modes {
   visibility: hidden;
 }
+
+/* ==========================================================================
+   A run on iPhone Duo and other short or sideways screens (phone/layout.ts
+   sets data-bars and data-columns on the root). Done and Restart move to a
+   rail on the trailing edge, as iOS places a toolbar's items there; the
+   modes stay above the text they change.
+   ========================================================================== */
+
+:global(html[data-bars="side"]) .page:has(> .header[data-session]) {
+  --session-rail: calc(4.75rem + env(safe-area-inset-right));
+  padding-right: calc(var(--session-rail) + 1rem);
+  gap: var(--space-3);
+}
+
+:global(html[data-bars="side"]) .header[data-session]::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: var(--session-rail);
+  border-left: 1px solid var(--rule);
+  background: var(--paper-raised);
+}
+
+:global(html[data-bars="side"]) .header[data-session] .done {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: calc(env(safe-area-inset-right) + 0.5rem);
+  z-index: 1;
+  width: 3.75rem;
+  padding: 0;
+}
+
+:global(html[data-bars="side"]) .header[data-session] .confirm {
+  position: fixed;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.75rem);
+  right: calc(env(safe-area-inset-right) + 0.5rem);
+  z-index: 1;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+:global(html[data-bars="side"]) .header[data-session] .restart:not(.armed) {
+  width: 3.75rem;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+:global(html[data-bars="side"]) .header[data-session] .keepGoing {
+  border-radius: 99rem;
+  background: var(--paper-raised);
+  box-shadow: 0 0 0 2px var(--rule);
+}
+
+/* Wide and sideways (the inner display on its side): the text sits in the
+   top half, clear of the hinge when the Duo stands like a laptop, with the
+   guide and hints below. */
+:global(html[data-bars="side"][data-columns="2"]) .page:has(> .header[data-session]) {
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+}
+
+:global(html[data-bars="side"][data-columns="2"]) .page:has(> .header[data-session]) .stage {
+  align-self: start;
+}
+
+/* Half folded like a book, with Safari reporting the fold: the run keeps
+   to the left page. */
+:global(html[data-fold="vertical"][data-posture]) .page:has(> .header[data-session]) .stage {
+  max-width: calc(var(--fold-start) - 2rem);
+}

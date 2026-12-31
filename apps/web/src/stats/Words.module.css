@@ -120,3 +120,40 @@
     grid-area: speed;
   }
 }
+
+/*
+ * The same narrow rules inside a narrow pane of the phone app
+ * (phone/PhoneApp.tsx), whatever the window's width: a pane on a wide
+ * screen is as narrow as a phone.
+ */
+@container pane (max-width: 40rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "word missed"
+      "word speed"
+      "bar bar";
+    gap: 0.2rem 1rem;
+  }
+
+  .word {
+    grid-area: word;
+  }
+
+  .bar {
+    grid-area: bar;
+    margin-top: 0.3rem;
+  }
+
+  .fact {
+    text-align: right;
+  }
+
+  .fact:nth-of-type(3) {
+    grid-area: missed;
+  }
+
+  .fact:nth-of-type(4) {
+    grid-area: speed;
+  }
+}
