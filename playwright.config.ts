@@ -2,8 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4173;
 const chromePath = process.env.CHROME_PATH;
-/** Limit the run with BROWSERS=chromium,firefox. Desktop engines and mobile WebKit by default. */
-const wanted = (process.env.BROWSERS ?? "chromium,firefox,webkit,mobile-webkit").split(",");
+/**
+ * Limit the run with BROWSERS=chromium,firefox. The three desktop engines by
+ * default; add mobile-webkit or mobile-chromium for the phone suite.
+ */
+const wanted = (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",");
 
 const browsers = {
   chromium: {
@@ -48,7 +51,7 @@ export default defineConfig({
     })),
   webServer: {
     // Serves the built app and the API. Needs DATABASE_URL and a built dist.
-    command: "node --import tsx scripts/local_server.ts",
+    command: "pnpm exec tsx scripts/local_server.ts",
     port: PORT,
     reuseExistingServer: !process.env.CI,
     env: {

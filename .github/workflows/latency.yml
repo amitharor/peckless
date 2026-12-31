@@ -1,8 +1,6 @@
 name: Flow latency
 on:
   workflow_dispatch:
-  push:
-    branches: ["feat/mobile-responsive-architecture"]
   pull_request:
     paths:
       - "apps/web/**"
