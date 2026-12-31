@@ -61,16 +61,16 @@ and WebKit's notes for Safari 27.1. Apple asks for two size classes rather
 than a layout per pose, so `phone/layout.ts` decides from the viewport alone
 and writes `data-bars` and `data-columns` on the root for the CSS:
 
-| Viewport (Safari 27.1, CSS px)      | Bars                   | Panes |
-| ----------------------------------- | ---------------------- | ----- |
-| Outer display upright, 382 × 580    | Rail on the right edge | One   |
-| Outer display sideways, 594 × 368   | Rail on the right edge | One   |
-| Inner display upright, 669 × 867    | Top and bottom         | One   |
-| Inner display sideways, 951 × 585   | Rail on the right edge | Two   |
-| Two apps on the inner display, 385  | Rail on the right edge | One   |
-| A regular iPhone upright, 393 × 852 | Top and bottom         | One   |
-| A phone on its side, 852 × 393      | Rail on the right edge | Two   |
-| An iPad, 820 wide or more           | By its shape           | Two   |
+| Viewport (Safari 27.1, CSS px)      | Bars                                                   | Panes |
+| ----------------------------------- | ------------------------------------------------------ | ----- |
+| Outer display upright, 382 × 580    | Row along the top in Safari, rail as a home screen app | One   |
+| Outer display sideways, 594 × 368   | Rail on the right edge                                 | One   |
+| Inner display upright, 669 × 867    | Top and bottom                                         | One   |
+| Inner display sideways, 951 × 585   | Rail on the right edge                                 | Two   |
+| Two apps on the inner display, 385  | Row along the top in Safari, rail as a home screen app | One   |
+| A regular iPhone upright, 393 × 852 | Top and bottom                                         | One   |
+| A phone on its side, 852 × 393      | Rail on the right edge                                 | Two   |
+| An iPad, 820 wide or more           | By its shape                                           | Two   |
 
 - **Bars.** Where height is scarce (sideways, or short for its width like
   the outer display) the top bar and the tab bar become one rail on the
@@ -81,8 +81,12 @@ and writes `data-bars` and `data-columns` on the root for the CSS:
   the outer display, iOS keeps a column on the trailing edge for the time
   and battery (its right safe area inset, about 84 points); the rail shares
   that column below them, the way a native tab bar does, rather than
-  sitting beside it. In Safari, which keeps its own controls outside the
-  page, the rail is 3.5rem.
+  sitting beside it. In Safari on the outer display upright, Safari
+  keeps that column for its own buttons and floats its address bar along
+  the bottom, so a rail of the page's own would sit beside Safari's. There
+  the bars take the edge Safari leaves free: one slim row along the top with
+  the four tabs as icons, then Settings and the account. Sideways, where
+  Safari's controls are not on the side, the rail is 3.5rem.
 - **Panes.** From 800 px wide each tab shows its summary and its detail
   side by side, as Mail does on the inner display: Today's keyboard card and
   speed beside this week, records and progress beside activity and timing,
