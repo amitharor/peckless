@@ -31,6 +31,45 @@ async function noOverflow(page: Page) {
   expect(await overflowing(page)).toEqual([]);
 }
 
+/**
+ * The glass layer's own checks: its pieces never overlap each other or the
+ * large title at rest, every control is at least 44 points, and no tab
+ * label is cut short.
+ */
+async function glassProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = [];
+    const nav = document.querySelector('nav[aria-label="Sections"]');
+    const group = document.querySelector('[role="group"][aria-label="Settings and account"]');
+    const title = document.querySelector("main h1");
+    if (!nav || !group) return ["no glass layer"];
+    const meets = (a: DOMRect, b: DOMRect) =>
+      a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const navBox = nav.getBoundingClientRect();
+    const groupBox = group.getBoundingClientRect();
+    if (meets(navBox, groupBox)) problems.push("tab bar meets the toolbar");
+    if (title && window.scrollY < 4) {
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const text = range.getBoundingClientRect();
+      if (meets(text, groupBox)) problems.push("title meets the toolbar");
+      if (meets(text, navBox)) problems.push("title meets the tab bar");
+    }
+    for (const button of [...nav.querySelectorAll("button"), ...group.querySelectorAll("button")]) {
+      const box = button.getBoundingClientRect();
+      if (box.width === 0) continue;
+      if (box.width < 43.5 || box.height < 43.5)
+        problems.push(`${button.getAttribute("aria-label")} is ${box.width}×${box.height}`);
+    }
+    for (const label of nav.querySelectorAll("button > span")) {
+      const span = label as HTMLElement;
+      if (span.offsetWidth > 0 && span.scrollWidth > span.clientWidth + 1)
+        problems.push(`${span.textContent} is cut short`);
+    }
+    return problems;
+  });
+}
+
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Sections" });
 
 async function openPhone(page: Page, path = "/") {
@@ -63,6 +102,7 @@ test.describe("phone app", () => {
         await tabs(page).getByRole("button", { name }).click();
         await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
         await noOverflow(page);
+        expect(await glassProblems(page)).toEqual([]);
       }
       await page.getByRole("button", { name: "Settings" }).click();
       await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
@@ -134,7 +174,7 @@ test.describe("phone app", () => {
     // Typing into a field could be the on screen keyboard: it proves nothing.
     await page.getByRole("button", { name: "Settings" }).click();
     await page.getByRole("dialog", { name: "Settings" }).getByRole("searchbox").fill("caret");
-    await page.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Connect a keyboard" })).toBeVisible();
 
     await pressHardwareKey(page);
@@ -165,7 +205,7 @@ test.describe("phone app", () => {
     });
     await expect(page.locator(cls("bigNumber"))).toHaveText("32");
     await page.setViewportSize({ width: 320, height: 568 });
-    await typing.getByRole("button", { name: "Done" }).click();
+    await typing.getByRole("button", { name: "Close", exact: true }).click();
     await tabs(page).getByRole("button", { name: "Runs" }).click();
     await expect(page.getByRole("list", { name: "Run history" })).toContainText("32");
     await noOverflow(page);
@@ -185,6 +225,65 @@ test.describe("phone app", () => {
     await page.getByRole("button", { name: "Restart" }).click();
     await page.getByRole("button", { name: "Tap again to restart" }).click();
     await expect(flowText(page).locator(cls("correct"))).toHaveCount(0);
+  });
+
+  test("the tab bar minimizes on a scroll down and returns on a scroll up", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await openPhone(page, "/progress");
+    await expect(page.locator("#activity")).toBeVisible();
+    const tabButtons = tabs(page).getByRole("button");
+    await expect(tabButtons.filter({ visible: true })).toHaveCount(4);
+    await page.mouse.wheel(0, 900);
+    await expect(tabs(page)).toHaveAttribute("data-minimized");
+    // Only the current tab stays, still a full size control.
+    await expect(tabButtons.filter({ visible: true })).toHaveCount(1);
+    expect(await glassProblems(page)).toEqual([]);
+    await page.mouse.wheel(0, -300);
+    await expect(tabs(page)).not.toHaveAttribute("data-minimized");
+    // A tap on the minimized tab brings the rest back too.
+    await page.mouse.wheel(0, 900);
+    await expect(tabs(page)).toHaveAttribute("data-minimized");
+    await tabButtons.filter({ visible: true }).click();
+    await expect(tabButtons.filter({ visible: true })).toHaveCount(4);
+    await expect(page.getByRole("heading", { level: 1, name: "Progress" })).toBeAttached();
+  });
+
+  test("a sheet closes with its Close symbol, Escape, or a swipe down", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    // Measured where it rests, not partway through rising.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openPhone(page);
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(settings).toBeVisible();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(settings).toHaveCount(0);
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(settings).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(settings).toBeVisible();
+    const bar = settings.locator("header").first();
+    const box = await bar.boundingBox();
+    if (!box) throw new Error("no sheet toolbar");
+    await page.mouse.move(box.x + box.width / 2, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 120, { steps: 6 });
+    await page.mouse.move(box.x + box.width / 2, box.y + 260, { steps: 6 });
+    await page.mouse.up();
+    await expect(settings).toHaveCount(0);
+  });
+
+  test("with Increase Contrast the glass turns solid", async ({ page }) => {
+    await page.emulateMedia({ contrast: "more" });
+    await openPhone(page);
+    const look = await tabs(page).evaluate((nav) => {
+      const style = getComputedStyle(nav);
+      return { background: style.backgroundColor, filter: style.backdropFilter };
+    });
+    expect(look.filter).toBe("none");
+    expect(look.background).not.toMatch(/rgba|color\(/);
   });
 
   test("each tab has its own address", async ({ page }) => {

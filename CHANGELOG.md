@@ -15,9 +15,24 @@
   Safari's fold APIs are used when switched on. As a home screen app, the rail shares
   the column iOS keeps for the time and battery instead of adding another
   beside it. In Safari on the outer display, which keeps that column
-  for its own buttons, the tabs float just above Safari's address bar. The
-  tab bar is a glass capsule, as iOS 26 draws its own, solid with Reduce
-  Transparency.
+  for its own buttons, the tabs float just above Safari's address bar.
+- Liquid Glass, as Apple describes it, for the controls and nothing else:
+  on a touch screen the toolbar group, the tab bar (which shrinks to the
+  current tab as you scroll down to read), a sheet's Close and a run's
+  toolbar; on a computer the header, which on a wide window now stays at
+  the top of long pages. Selection is a platter with a tinted label, content fades under
+  the bars as it scrolls, and the glass turns solid with Reduce
+  Transparency or Increase Contrast
+  ([the rules](docs/design.md#liquid-glass-the-controls-layer-only)).
+- Sheets on a touch screen rise from the bottom with a grabber and a Close
+  symbol, close with a swipe down or Escape (Escape could be missed before),
+  and open centered on a tablet. Signing in is a sheet too.
+- Layout fixes at every screen size: Today's numbers and next gains no
+  longer run past the edge of the Duo's outer display on its side, a long
+  record date and long chart captions stay inside a 320 px phone, the
+  Account page stacks inside a narrow sheet on a wide screen, the address
+  for assistants shows in full, and small buttons in Settings and Account
+  are at least 44 px.
 - The header fits on one row on desktop again; signed out, it wrapped even
   at 1440 px. Signed out, Account now says how to sign in instead of showing
   nothing. Charts shrink when the window does, and Settings choices wrap on
