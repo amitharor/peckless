@@ -14,6 +14,8 @@
 
 .box {
   position: relative;
+  /* Lets the chart shrink when the window does, so it can measure and redraw. */
+  min-width: 0;
   touch-action: pan-y;
 }
 

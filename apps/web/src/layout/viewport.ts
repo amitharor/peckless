@@ -1,11 +1,27 @@
 import { useEffect } from "react";
 
-/** A hint, not hardware detection. The choice remains explicit and stable across resize. */
-export function startsWithTouch(): boolean {
-  return window.matchMedia("(pointer: coarse)").matches;
+/** How much the visual viewport must shrink before it counts as a keyboard. */
+export const KEYBOARD_PX = 120;
+
+/**
+ * Whether an on screen keyboard is covering the page. Only while the typing
+ * field has focus, at normal zoom, and the visible area has shrunk by more than
+ * browser toolbars ever take.
+ */
+export function keyboardOpen(view: {
+  typing: boolean;
+  scale: number;
+  windowHeight: number;
+  visibleHeight: number;
+}): boolean {
+  return view.typing && view.scale === 1 && view.windowHeight - view.visibleHeight > KEYBOARD_PX;
 }
 
-/** Layout-only work. Never subscribe React or the typing controller to viewport events. */
+/**
+ * Writes the visible height to CSS and marks the root while a keyboard is up.
+ * Layout only: React and the typing controller never hear about resizes, and
+ * the work runs at most once a frame.
+ */
 export function useVisualViewport(): void {
   useEffect(() => {
     const root = document.documentElement;
@@ -14,16 +30,16 @@ export function useVisualViewport(): void {
     const update = () => {
       frame = 0;
       const height = viewport?.height ?? window.innerHeight;
-      const top = viewport?.offsetTop ?? 0;
       root.style.setProperty("--visual-height", `${Math.round(height)}px`);
-      root.style.setProperty("--visual-top", `${Math.round(top)}px`);
-      // Ignore pinch zoom and ordinary browser chrome; only a focused typing field
-      // with a substantially reduced viewport needs the keyboard layout.
-      const typing = document.activeElement?.matches("[data-typing-input]");
-      const keyboard = Boolean(
-        typing && (viewport?.scale ?? 1) === 1 && window.innerHeight - height > 120,
+      root.toggleAttribute(
+        "data-keyboard-open",
+        keyboardOpen({
+          typing: document.activeElement?.matches("[data-typing-input]") ?? false,
+          scale: viewport?.scale ?? 1,
+          windowHeight: window.innerHeight,
+          visibleHeight: height,
+        }),
       );
-      root.toggleAttribute("data-keyboard-open", keyboard);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -42,7 +58,6 @@ export function useVisualViewport(): void {
       document.removeEventListener("focusin", schedule);
       document.removeEventListener("focusout", schedule);
       root.style.removeProperty("--visual-height");
-      root.style.removeProperty("--visual-top");
       root.removeAttribute("data-keyboard-open");
     };
   }, []);

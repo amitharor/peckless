@@ -1,12 +1,34 @@
 import { expect, type Page, test } from "@playwright/test";
 import { cls, flowText, openApp, targetOf } from "./helpers.js";
 
+/**
+ * Elements that stick out past the right edge of the window. The page clips
+ * sideways overflow, so the document never gets wider and scrollWidth can't
+ * show it; measure the boxes instead. Anything inside its own scroller or
+ * clipping box is deliberate and skipped.
+ */
+async function overflowing(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth;
+    const contained = (element: Element) => {
+      for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+        if (getComputedStyle(at).overflowX !== "visible") return true;
+      }
+      return false;
+    };
+    const found: string[] = [];
+    for (const element of document.body.querySelectorAll("*")) {
+      const box = element.getBoundingClientRect();
+      if (box.width === 0 || box.right <= width + 1) continue;
+      if (getComputedStyle(element).visibility === "hidden" || contained(element)) continue;
+      found.push(`${element.tagName.toLowerCase()}.${String(element.className).slice(0, 40)}`);
+    }
+    return found;
+  });
+}
+
 async function noOverflow(page: Page) {
-  const dimensions = await page.evaluate(() => ({
-    width: document.documentElement.clientWidth,
-    content: document.documentElement.scrollWidth,
-  }));
-  expect(dimensions.content).toBeLessThanOrEqual(dimensions.width + 1);
+  expect(await overflowing(page)).toEqual([]);
 }
 
 test.describe("touch layouts", () => {
@@ -86,21 +108,63 @@ test.describe("touch layouts", () => {
     await page.setViewportSize({ width: 393, height: 852 });
     await page.getByRole("button", { name: "Stats", exact: true }).click();
     await expect(page.getByRole("list", { name: "Run history" })).toContainText("32");
+    // Stats with a real run in it, at the narrowest phone.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(page.getByLabel("Look up a day")).toBeVisible();
+    await noOverflow(page);
   });
 
-  test("touch restart requires confirmation", async ({ page }) => {
+  test("touch restart takes a second tap", async ({ page }) => {
     await openApp(page);
     await page.getByRole("button", { name: "Start typing", exact: true }).click();
     await page.keyboard.type((await targetOf(page)).slice(0, 5));
     const count = await flowText(page).locator(cls("correct")).count();
     expect(count).toBeGreaterThan(0);
-    page.once("dialog", (dialog) => dialog.dismiss());
     await page.getByRole("button", { name: "Restart run" }).click();
+    await page.getByRole("button", { name: "Keep going" }).click();
     await expect(flowText(page).locator(cls("correct"))).toHaveCount(count);
-    page.once("dialog", (dialog) => dialog.accept());
+    await expect(page.locator("[data-typing-input]")).toBeFocused();
     await page.getByRole("button", { name: "Restart run" }).click();
+    await page.getByRole("button", { name: "Tap again to restart" }).click();
     await expect(flowText(page).locator(cls("correct"))).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Start typing", exact: true })).toBeVisible();
+  });
+
+  test("the keyboard choice is remembered on this device", async ({ page }) => {
+    await openApp(page);
+    const physical = page.getByRole("button", { name: "Physical keyboard", exact: true });
+    await physical.click();
+    await page.reload();
+    await expect(physical).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Touch preview", exact: true }).click();
+    await page.reload();
+    await expect(physical).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("the overflow check catches a box that sticks out", async ({ page }) => {
+    await openApp(page);
+    await page.evaluate(() => {
+      const wide = document.createElement("div");
+      wide.style.width = "2000px";
+      wide.style.height = "1px";
+      document.querySelector("main")?.append(wide);
+    });
+    expect(await overflowing(page)).toHaveLength(1);
+  });
+
+  test("a mouse at tablet width keeps the desktop controls", async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: 1000, height: 800 },
+      hasTouch: false,
+      isMobile: false,
+    });
+    const page = await context.newPage();
+    await openApp(page);
+    await expect(page.getByRole("button", { name: "Touch preview" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Start typing" })).toHaveCount(0);
+    await expect(page.getByText("Click here to focus.")).toBeAttached();
+    await noOverflow(page);
+    await context.close();
   });
 
   test("settings has mobile section navigation", async ({ page }) => {

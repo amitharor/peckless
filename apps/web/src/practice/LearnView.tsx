@@ -21,6 +21,7 @@ import {
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { recordRun } from "../account/vault.js";
 import { usePrefs } from "../settings/prefs.js";
+import { ConfirmButton } from "./ConfirmButton.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { GuideDock } from "./Keyboard.js";
@@ -82,11 +83,12 @@ function useWords(): LessonWords | null {
 
 export function LearnView({
   revision,
-  physical = false,
+  touch = false,
   onExit,
 }: {
   revision: number;
-  physical?: boolean;
+  /** A touch screen typing on a physical keyboard: keep the on screen one away. */
+  touch?: boolean;
   onExit: () => void;
 }) {
   const words = useWords();
@@ -173,17 +175,9 @@ export function LearnView({
   );
   return (
     <section className={styles.learn} aria-label="Learn">
-      {running && (
+      {running && touch && (
         <div className={practice.mobileControls}>
-          <button
-            type="button"
-            className={practice.mobileRestart}
-            onClick={() => {
-              if (window.confirm("Leave this lesson?")) onExit();
-            }}
-          >
-            Leave lesson
-          </button>
+          <ConfirmButton label="Leave lesson" confirm="Tap again to leave" onConfirm={onExit} />
         </div>
       )}
       <KeyStrip course={course} target={target} ready={ready} />
@@ -194,7 +188,7 @@ export function LearnView({
           text={plan.text}
           learned={learnedKeys}
           prefs={prefs}
-          physical={physical}
+          physical={touch}
           onStart={() => {
             // While a lesson runs the page steps back, as it does in Flow.
             document.documentElement.dataset.typing = "true";
