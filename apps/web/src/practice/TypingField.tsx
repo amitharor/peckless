@@ -3,8 +3,6 @@ import styles from "./PracticeView.module.css";
 
 interface Props {
   readonly ref: Ref<HTMLTextAreaElement>;
-  readonly inactive?: boolean;
-  readonly physical?: boolean;
   readonly onKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
 }
 
@@ -18,16 +16,12 @@ interface Props {
  * tell the common ones (1Password, LastPass, Bitwarden, Dashlane) and
  * Grammarly to stay out as well.
  */
-export function TypingField({ ref, onKeyDown, inactive = false, physical = false }: Props) {
+export function TypingField({ ref, onKeyDown }: Props) {
   return (
     <textarea
       ref={ref}
       className={styles.input}
       rows={1}
-      data-typing-input=""
-      inputMode={physical ? "none" : "text"}
-      tabIndex={inactive ? -1 : undefined}
-      disabled={inactive}
       aria-label="Typing input"
       autoComplete="off"
       autoCorrect="off"

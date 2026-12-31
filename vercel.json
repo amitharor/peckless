@@ -40,6 +40,18 @@
     {
       "source": "/account",
       "destination": "/index.html"
+    },
+    {
+      "source": "/progress",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/weak-spots",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/runs",
+      "destination": "/index.html"
     }
   ]
 }
