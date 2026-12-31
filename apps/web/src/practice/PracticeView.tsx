@@ -53,9 +53,15 @@ import {
 import { AccountPanel } from "../account/AccountPanel.js";
 import { allRuns } from "../account/allRuns.js";
 import { getState, type Run, recordRun, subscribe } from "../account/vault.js";
-import { startsWithTouch } from "../layout/viewport.js";
+import {
+  type InputMode,
+  isTouchScreen,
+  loadInputMode,
+  saveInputMode,
+} from "../layout/inputMode.js";
 import { HeaderMenu } from "../menu/HeaderMenu.js";
 import { FLOW_LENGTHS, type Prefs, setPref, usePrefs } from "../settings/prefs.js";
+import { ConfirmButton } from "./ConfirmButton.js";
 import { savedSummary } from "./clock.js";
 import { PracticeController } from "./controller.js";
 import { curveFromSpeeds, fastest, type Ghost } from "./ghost.js";
@@ -222,10 +228,12 @@ function showScreen(next: Screen): void {
 }
 
 export function PracticeView() {
-  const [touchDevice] = useState(startsWithTouch);
-  const [inputMode, setInputMode] = useState<"physical" | "preview">(() =>
-    startsWithTouch() ? "preview" : "physical",
-  );
+  const [touchDevice] = useState(isTouchScreen);
+  const [inputMode, setInputModeState] = useState<InputMode>(() => loadInputMode(touchDevice));
+  const setInputMode = (next: InputMode) => {
+    setInputModeState(next);
+    saveInputMode(next);
+  };
   const [mode, setMode] = useState<Mode>("flow");
   const [round, setRound] = useState(() => Date.now());
   const [phase, setPhase] = useState<Phase>("ready");
@@ -676,59 +684,55 @@ export function PracticeView() {
         >
           Hide keyboard
         </button>
-        <div className={styles.mobileControls}>
-          {phase === "ready" && (
-            <>
-              <fieldset className={styles.inputChoice} aria-label="Input method">
+        {touchDevice && (
+          <div className={styles.mobileControls}>
+            {phase === "ready" && (
+              <>
+                <fieldset className={styles.inputChoice} aria-label="Input method">
+                  <button
+                    type="button"
+                    aria-pressed={inputMode === "physical"}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setInputMode("physical");
+                    }}
+                  >
+                    Physical keyboard
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={inputMode === "preview"}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setInputMode("preview");
+                    }}
+                  >
+                    Touch preview
+                  </button>
+                </fieldset>
+                {inputMode === "preview" && (
+                  <p className={styles.previewNote}>
+                    Touch preview is not saved or used to train your typing model.
+                  </p>
+                )}
                 <button
                   type="button"
-                  aria-pressed={inputMode === "physical"}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setInputMode("physical");
-                  }}
+                  className={styles.mobileStart}
+                  onClick={() => inputRef.current?.focus({ preventScroll: true })}
                 >
-                  Physical keyboard
+                  Start typing
                 </button>
-                <button
-                  type="button"
-                  aria-pressed={inputMode === "preview"}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setInputMode("preview");
-                  }}
-                >
-                  Touch preview
-                </button>
-              </fieldset>
-              {inputMode === "preview" && (
-                <p className={styles.previewNote}>
-                  Touch preview is not saved or used to train your typing model.
-                </p>
-              )}
-              <button
-                type="button"
-                className={styles.mobileStart}
-                onClick={() => inputRef.current?.focus({ preventScroll: true })}
-              >
-                Start typing
-              </button>
-            </>
-          )}
-          {phase === "running" && (
-            <button
-              type="button"
-              className={styles.mobileRestart}
-              onPointerDown={(event) => event.preventDefault()}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (window.confirm("Restart this run?")) start(mode, custom);
-              }}
-            >
-              Restart run
-            </button>
-          )}
-        </div>
+              </>
+            )}
+            {phase === "running" && (
+              <ConfirmButton
+                label="Restart run"
+                confirm="Tap again to restart"
+                onConfirm={() => start(mode, custom)}
+              />
+            )}
+          </div>
+        )}
         {(mode === "flow" || mode === "code") && (
           <div
             className={styles.lengths}
@@ -898,8 +902,12 @@ export function PracticeView() {
           hidden={guide !== "always" || screen !== "practice"}
         />
         <p className={styles.hint}>
-          {phase === "ready" ? "Just start typing. The clock starts on your first key." : " "}
-          <span className={styles.focusHint}> Click here to focus.</span>
+          {phase !== "ready"
+            ? " "
+            : touchDevice && inputMode === "preview"
+              ? "The clock starts on your first key."
+              : "Just start typing. The clock starts on your first key."}
+          {!touchDevice && <span className={styles.focusHint}> Click here to focus.</span>}
         </p>
       </section>
 
@@ -939,11 +947,7 @@ export function PracticeView() {
             </button>
           </section>
         ) : (
-          <LearnView
-            revision={vault.revision}
-            physical={touchDevice}
-            onExit={() => start("flow")}
-          />
+          <LearnView revision={vault.revision} touch={touchDevice} onExit={() => start("flow")} />
         ))}
 
       {screen === "practice" && mode !== "learn" && phase === "done" && result && (

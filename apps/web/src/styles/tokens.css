@@ -145,7 +145,6 @@ button {
 /* Shared viewport and safe-area defaults. Component CSS owns actual overflow. */
 :root {
   --visual-height: 100dvh;
-  --visual-top: 0px;
 }
 @media (max-width: 48rem) {
   :root {
